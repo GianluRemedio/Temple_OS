@@ -1,7 +1,7 @@
 #ifndef KERNEL_H_
 #define KERNEL_H_
 
-#include "k_gestor.h"
+#include "k_global.h"
 #include "iniciar_k.h"
 t_log* kernel_logger;
 t_log* kernel_log_debug;
