@@ -17,10 +17,13 @@ if(kernel_log_debug == NULL){
 }
 }
 void iniciar_config(){
-    kernel_config = config_create("./kernel.config");
-if(kernel_config == NULL){
-    printf("Error al intentar cargar el config.");
-    exit(EXIT_FAILURE);
+    kernel_config = config_create("../kernel.config");
+    if(kernel_config == NULL){
+        kernel_config = config_create("./kernel.config");
+        if(kernel_config == NULL){
+            perror("No se pudo cargar el archivo de configuracion");
+            exit(EXIT_FAILURE);
+        }
 }
 IP_MEMORIA = config_get_string_value(kernel_config, "IP_MEMORIA");
 PUERTO_MEMORIA = config_get_string_value(kernel_config, "PUERTO_MEMORIA");
