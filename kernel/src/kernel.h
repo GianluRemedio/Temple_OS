@@ -18,4 +18,12 @@ char* ALFA;
 char* TIEMPO_SUSPENSION;
 char* LOG_LEVEL;
 
+int escucha_interrupt_fd;
+int escucha_dispatch_fd;
+int escucha_io_fd;
+int cl_io_fd;
+int cl_interrupt_fd;
+int cl_dispatch_fd;
+int memoria_fd;
+
 #endif
