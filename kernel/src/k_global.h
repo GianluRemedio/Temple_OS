@@ -1,5 +1,5 @@
-#ifndef K_GESTOR_H_
-#define K_GESTOR_H_
+#ifndef K_GLOBAL_H_
+#define K_GLOBAL_H_
 // Variables globales.
 // -Para evitar errores de variables declaradas doble.
 // -Para modularizar el trabajo. Evitar dependencias circulares.
