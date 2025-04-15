@@ -3,7 +3,7 @@
 
 #include "k_gestor.h"
 void iniciar_kernel();
-t_log* iniciar_loggers();
+void iniciar_loggers();
 void iniciar_config();
 void imprimir_configs();
 

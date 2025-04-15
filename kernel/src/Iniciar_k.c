@@ -1,10 +1,10 @@
 #include "iniciar_k.h"
 void iniciar_kernel(){
-    t_log* logger=iniciar_loggers();
-    iniciar_config(logger);
+    iniciar_loggers();
+    iniciar_config();
     imprimir_configs();
 }
-t_log* iniciar_loggers(){
+iniciar_loggers(){
     kernel_logger = log_create("cliente.log", "CL_LOG", 1, LOG_LEVEL_INFO);
 if(kernel_logger == NULL){
     perror("Log nulo, no se pudo crear o encontrar el archivo.");
@@ -14,10 +14,10 @@ kernel_log_debug = log_create("cliente.log", "CL,LOG", 1, LOG_LEVEL_TRACE);
 if(kernel_log_debug == NULL){
     perror("Log Nulo. No se pudo crear o encontrar el archivo");
     exit(EXIT_FAILURE);
-    return kernel_logger;
+
 }
 }
-void iniciar_config(t_log* logger){
+void iniciar_config(){
     kernel_config = config_create("./kernel.config");
 if(kernel_config == NULL){
     printf("Error al intentar cargar el config.");
