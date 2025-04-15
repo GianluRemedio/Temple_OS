@@ -1,1 +1,18 @@
 #include <utils/utils.h>
+#include <commons/log.h>
+#include <commons/config.h>
+
+t_log* memoria_logger;
+t_log* memoria_log_debug;
+t_config* memoria_config;
+
+char* PUERTO_ESCUCHA;
+char* TAM_MEMORIA;
+char* TAM_PAGINA;
+char* ENTRADAS_POR_TABLA;
+char* CANTIDAD_NIVELES;
+char* RETARDO_MEMORIA;
+char* PATH_SWAPFILE;
+char* RETARDO_SWAP;
+char* LOG_LEVEL;
+char* DUMP_PATH;
