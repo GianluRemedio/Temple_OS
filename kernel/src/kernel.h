@@ -1,7 +1,7 @@
 #ifndef KERNEL_H_
 #define KERNEL_H_
 
-#include "k_gestor.h"
+#include "k_global.h"
 #include "iniciar_k.h"
 t_log* kernel_logger;
 t_log* kernel_log_debug;
@@ -17,5 +17,13 @@ char* ALGORITMO_COLA_NEW;
 char* ALFA;
 char* TIEMPO_SUSPENSION;
 char* LOG_LEVEL;
+
+int escucha_interrupt_fd;
+int escucha_dispatch_fd;
+int escucha_io_fd;
+int cl_io_fd;
+int cl_interrupt_fd;
+int cl_dispatch_fd;
+int memoria_fd;
 
 #endif

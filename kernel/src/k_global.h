@@ -1,5 +1,5 @@
-#ifndef K_GESTOR_H_
-#define K_GESTOR_H_
+#ifndef K_GLOBAL_H_
+#define K_GLOBAL_H_
 // Variables globales.
 // -Para evitar errores de variables declaradas doble.
 // -Para modularizar el trabajo. Evitar dependencias circulares.
@@ -15,6 +15,14 @@
 extern t_log* kernel_logger;
 extern t_log* kernel_log_debug;
 extern t_config* kernel_config;
+
+extern int escucha_interrupt_fd;
+extern int escucha_dispatch_fd;
+extern int escucha_io_fd;
+extern int cl_io_fd;
+extern int cl_interrupt_fd;
+extern int cl_dispatch_fd;
+extern int memoria_fd;
 
 extern char* IP_MEMORIA;
 extern char* PUERTO_MEMORIA;
