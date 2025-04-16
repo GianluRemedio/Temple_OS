@@ -2,15 +2,15 @@
 
 
 
-int main(int argc, char* argv[]) {
-    cargar_config("cpu.config");
+int main(void) {
 
-    logger = log_create("cpu.log", "CPU", true, get_log_level_from_string(LOG_LEVEL));
-    log_info(logger, "CPU iniciada");
+    iniciar_loggers();
+    iniciar_config();
+    log_info(cpu_logger, "CPU iniciada");
 
     socket_memoria = crear_conexion_cliente(IP_MEMORIA, PUERTO_MEMORIA);
-    socket_dispatch = crear_conexion_cliente(IP_KERNEL, PUERTO_KERNEL_DISPATCH);
-    socket_interrupt = crear_conexion_cliente(IP_KERNEL, PUERTO_KERNEL_INTERRUPT);
+    socket_dispatch = crear_conexion_cliente(IP_KERNEL, PUERTO_ESCUCHA_DISPATCH);
+    socket_interrupt = crear_conexion_cliente(IP_KERNEL, PUERTO_ESCUCHA_INTERRUPT);
 
     // Esperar mensajes, por ahora no hace más que conectarse.
    /*  // Limpieza
@@ -21,4 +21,4 @@ int main(int argc, char* argv[]) {
     log_destroy(logger); */
 
     return 0;
-
+} 

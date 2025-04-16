@@ -11,12 +11,13 @@
 extern char* IP_MEMORIA;
 extern char* PUERTO_MEMORIA;
 extern char* IP_KERNEL;
-extern char* PUERTO_KERNEL_DISPATCH;
-extern char* PUERTO_KERNEL_INTERRUPT;
+extern char* PUERTO_ESCUCHA_DISPATCH;
+extern char* PUERTO_ESCUCHA_INTERRUPT;
 extern char* LOG_LEVEL;
 
-extern t_log* logger;
-extern t_config* config;
+extern t_log* cpu_logger;
+extern t_log* cpu_debug_logger;
+extern t_config* cpu_config;
 
 extern int socket_memoria;
 extern int socket_dispatch;
