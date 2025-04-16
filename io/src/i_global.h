@@ -16,5 +16,5 @@ extern char* IP_KERNEL;
 extern char* PUERTO_KERNEL;
 extern char* LOG_LEVEL;
 
-extern int conexion;
+extern int io_fd;
 #endif
