@@ -107,3 +107,56 @@ typedef struct {
 	t_buffer* buffer;
 } t_paquete;
 
+t_buffer* recibir_buffer(int conexion){
+	t_buffer* un_buffer = malloc(sizeof(t_buffer));
+
+	if(recv(conexion, &(un_buffer->size), sizeof(int), MSG_WAITALL) > 0){
+		un_buffer->stream=malloc(un_buffer->size);
+		if(recv(conexion, un_buffer->stream, un_buffer->size, MSG_WAITALL) > 0){
+			return un_buffer;
+		}
+		else{
+			perror("Error al recibir el stream");
+			exit(EXIT_FAILURE);
+		}
+	}
+	else{
+		perror("Error al recibir el size");
+		exit(EXIT_FAILURE);
+	}
+	return un_buffer;
+}
+
+void* extraer_stream(t_buffer* un_buffer){
+	if(un_buffer->size==0){
+		printf("\n [ERROR] El buffer no tiene nada\n");
+		exit(EXIT_FAILURE);
+	}
+	if(un_buffer->size<0){
+		printf("\n [ERROR] El buffer tiene un tamaño negativo\n");
+		exit(EXIT_FAILURE);
+	}
+
+	int size_stream;
+	memcpy(&size_stream, un_buffer->stream, sizeof(int));
+	void* stream = malloc(size_stream);
+	memcpy(stream, un_buffer->stream+sizeof(int), size_stream);
+
+	int nuevo_size = un_buffer->size - size_stream - sizeof(int);
+	if(nuevo_size==0){
+		un_buffer->size=0;
+		free(un_buffer->stream);
+		un_buffer->stream=NULL;
+		return stream;
+	}
+	if(nuevo_size<0){
+		printf("\n [ERROR_STREAM] El buffer tiene un tamaño negativo\n");
+		exit(EXIT_FAILURE);
+	}
+	void* nuevo_stream = malloc(nuevo_size);
+	memcpy(nuevo_stream, un_buffer->stream+sizeof(int)+size_stream, nuevo_size);
+	free(un_buffer->stream);
+	un_buffer->size=nuevo_size;
+	un_buffer->stream=nuevo_stream;
+	return stream;
+}

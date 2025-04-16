@@ -1,8 +1,9 @@
-#ifdef MEMORIA_H_
+#ifndef MEMORIA_H_
 #define MEMORIA_H_
 
-#include "iniciar_m.h"
 #include "m_global.h"
+#include "iniciar_m.h"
+
 
 t_log* memoria_logger;
 t_log* memoria_log_debug;
@@ -19,4 +20,6 @@ char* RETARDO_SWAP;
 char* LOG_LEVEL;
 char* DUMP_PATH;
 
+int puerto_escucha_cpu_fd;
+int puerto_escucha_kernel_fd;
 #endif
