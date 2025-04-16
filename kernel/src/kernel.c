@@ -8,7 +8,7 @@ int main(int argc, char* argv[]) {
     escucha_dispatch_fd = iniciar_servidor(PUERTO_ESCUCHA_DISPATCH, kernel_logger);
     escucha_interrupt_fd = iniciar_servidor(PUERTO_ESCUCHA_INTERRUPT, kernel_logger);
     //Iniciar como cliente de memoria
-    memoria_fd = crear_conexion_cliente(PUERTO_MEMORIA, IP_MEMORIA);
+    //memoria_fd = crear_conexion_cliente(PUERTO_MEMORIA, IP_MEMORIA);
 
     //esperar que se conecte io
     cl_io_fd = esperar_cliente(escucha_io_fd, kernel_logger);
