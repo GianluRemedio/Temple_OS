@@ -3,7 +3,7 @@
 int main(int argc, char* argv[]) {
     //iniciar io
     iniciar_io();
-
-    conexion= crear_conexion_cliente(IP_KERNEL, PUERTO_KERNEL);
+    //Conectarse con el servidor
+    io_fd= crear_conexion_cliente(IP_KERNEL, PUERTO_KERNEL);
 
 }

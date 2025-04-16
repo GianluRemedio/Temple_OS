@@ -12,5 +12,5 @@ char* IP_KERNEL;
 char* PUERTO_KERNEL;
 char* LOG_LEVEL;
 
-int conexion;
+int io_fd;
 #endif

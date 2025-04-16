@@ -15,8 +15,9 @@ int crear_conexion_cliente(char *ip, char* puerto)
 	hints.ai_family = AF_INET;
 	hints.ai_socktype = SOCK_STREAM;
 	hints.ai_flags = AI_PASSIVE;
-
+	
 	err=getaddrinfo(ip, puerto, &hints, &server_info);
+
 	if(err!=0){
 		perror("Error en getaddrinfo");
 		exit(EXIT_FAILURE);
@@ -49,8 +50,9 @@ int iniciar_servidor(char* puerto, t_log* logger)//TO DO: fijarse si hay que met
 	hints.ai_family = AF_INET;
 	hints.ai_socktype = SOCK_STREAM;
 	hints.ai_flags = AI_PASSIVE;
-
+	
 	err=getaddrinfo(NULL, puerto, &hints, &servinfo);
+
 	if(err!=0){
 		perror("Error en getaddrinfo");
 		exit(EXIT_FAILURE);
