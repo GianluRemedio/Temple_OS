@@ -7,7 +7,6 @@
 #include <commons/log.h>
 #include <stdio.h>
 #include <stdlib.h>
-#include <commons/log.h>
 #include <commons/config.h>
 #include "iniciar_m.h" 
 
@@ -26,4 +25,6 @@ extern char* RETARDO_SWAP;
 extern char* LOG_LEVEL;
 extern char* DUMP_PATH;
 
+extern int puerto_escucha_cpu_fd;
+extern int puerto_escucha_kernel_fd;
 #endif
