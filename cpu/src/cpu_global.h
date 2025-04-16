@@ -6,7 +6,6 @@
 #include <commons/log.h>
 #include <stdio.h>
 #include <stdlib.h>
-#include <commons/log.h>
 #include <commons/config.h>
 
 extern char* IP_MEMORIA;

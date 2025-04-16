@@ -1,14 +1,23 @@
-#ifndef INICIAR_CPU_H_
-#define INICIAR_CPU_H_
-
+#ifndef CPU_H_
+#define CPU_H_
 
 #include "cpu_global.h"
-#include <arpa/inet.h>
+#include "iniciar_cpu.h"
 
 
-void cargar_config(char* path_config);
-//int conectar_a_servidor(char* ip, int puerto, char* nombre);
-int get_log_level_from_string(const char* level);
+char* IP_MEMORIA;
+char* PUERTO_MEMORIA;
+char* IP_KERNEL;
+char* PUERTO_KERNEL_DISPATCH;
+char* PUERTO_KERNEL_INTERRUPT;
+char* LOG_LEVEL;
+
+t_log* logger;
+t_config* config;
+
+int socket_memoria;
+int socket_dispatch;
+int socket_interrupt;
 
 
 #endif
