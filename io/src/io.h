@@ -1,10 +1,8 @@
-#include <utils/utils.h>
+#ifndef IO_H_
+#define IO_H_
 
-
-#include <commons/log.h>
-#include <commons/config.h>
-
-//variables globales
+#include "i_global.h"
+#include "iniciar_io.h"
 
 t_log* io_logger;
 t_log* io_log_debug;
@@ -13,3 +11,6 @@ t_config* io_config;
 char* IP_KERNEL;
 char* PUERTO_KERNEL;
 char* LOG_LEVEL;
+
+int conexion;
+#endif

@@ -96,3 +96,14 @@ void liberar_conexion(int socket)
 {
 	close(socket);
 }
+
+//cosas necesarias para mandar y recibir mensajes
+typedef struct {
+	uint32_t size;
+	char* stream;
+} t_buffer;
+typedef struct {
+	uint32_t codigo_operacion;
+	t_buffer* buffer;
+} t_paquete;
+

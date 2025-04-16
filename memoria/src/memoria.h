@@ -1,6 +1,8 @@
-#include <utils/utils.h>
-#include <commons/log.h>
-#include <commons/config.h>
+#ifdef MEMORIA_H_
+#define MEMORIA_H_
+
+#include "iniciar_m.h"
+#include "m_global.h"
 
 t_log* memoria_logger;
 t_log* memoria_log_debug;
@@ -16,3 +18,5 @@ char* PATH_SWAPFILE;
 char* RETARDO_SWAP;
 char* LOG_LEVEL;
 char* DUMP_PATH;
+
+#endif
