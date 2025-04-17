@@ -1,4 +1,4 @@
-#include "iniciar_m.h"
+#include "../includes/iniciar_m.h"
 
 void iniciar_memoria() {
     iniciar_loggers();

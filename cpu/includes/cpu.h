@@ -3,9 +3,10 @@
 
 #include "cpu_global.h"
 #include "iniciar_cpu.h"
+#include "cpu_kernel_dispatch.h"
+#include "cpu_kernel_interrupt.h"
+#include "cpu_memoria.h"
 
-void iniciar_loggers();  
-void iniciar_config(); 
 
 char* IP_MEMORIA;
 char* PUERTO_MEMORIA;
@@ -18,9 +19,9 @@ t_log* cpu_logger;
 t_log* cpu_debug_logger;
 t_config* cpu_config;
 
-int socket_memoria;
-int socket_dispatch;
-int socket_interrupt;
+int socket_memoria_fd;
+int socket_kernel_dispatch_fd;
+int socket_kernel_interrupt_fd;
 
 
 #endif

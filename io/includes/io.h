@@ -3,6 +3,7 @@
 
 #include "i_global.h"
 #include "iniciar_io.h"
+#include "io_kernel.h"
 
 t_log* io_logger;
 t_log* io_log_debug;
@@ -12,5 +13,5 @@ char* IP_KERNEL;
 char* PUERTO_KERNEL;
 char* LOG_LEVEL;
 
-int io_fd;
+int cl_io_fd;
 #endif

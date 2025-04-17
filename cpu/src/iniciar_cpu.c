@@ -1,5 +1,5 @@
-#include "iniciar_cpu.h"
-#include <string.h>
+#include "../includes/iniciar_cpu.h"
+
 
  void iniciar_loggers(){ 
     cpu_logger = log_create("cliente.log", "CL_LOG", 1, LOG_LEVEL_INFO);
@@ -42,7 +42,10 @@
 
 }
                   
-    
+void inicializar_cpu(){
+    iniciar_loggers();
+    iniciar_config();
+}
 
 
    
