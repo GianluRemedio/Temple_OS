@@ -1,4 +1,4 @@
-#include "kernel.h"
+#include "../includes/kernel.h"
 int main(int argc, char* argv[]) {
     //INICIAR KERNEL
     iniciar_kernel();
@@ -15,5 +15,24 @@ int main(int argc, char* argv[]) {
     //esperar que se conecte cpu
     cl_dispatch_fd = esperar_cliente(escucha_dispatch_fd, kernel_logger);
     cl_interrupt_fd = esperar_cliente(escucha_interrupt_fd, kernel_logger);
+
+    //Atender los mensajes de cpu - DISPATCH
+    pthread_t hilo_cpu_dispatch;
+    pthread_create(&hilo_cpu_dispatch, NULL, (void*)atender_kernel_cpu_dispatch, NULL);
+    pthread_detach(hilo_cpu_dispatch);
+    //Atender los mensajes de cpu- INTERRUPT
+    pthread_t hilo_cpu_interrupt;
+    pthread_create(&hilo_cpu_interrupt,NULL,(void*)atender_kernel_cpu_interrupt,NULL);
+    pthread_detach(hilo_cpu_interrupt);
+    //Atender los mensajes de io
+    pthread_t hilo_io;
+    pthread_create(&hilo_io,NULL,(void*)atender_kernel_io,NULL);
+    pthread_detach(hilo_io);
+    //Atender los mensajes de memoria
+    pthread_t hilo_memoria;
+    pthread_create(&hilo_memoria,NULL,(void*)atender_kernel_memoria,NULL);
+    pthread_join(hilo_memoria,NULL);
+
+
 return EXIT_SUCCESS;
 }

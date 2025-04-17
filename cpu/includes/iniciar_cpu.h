@@ -5,6 +5,7 @@
 #include "iniciar_cpu.h"
 
 
+void inicializar_cpu();  
 void iniciar_loggers();  
 void iniciar_config(); 
 

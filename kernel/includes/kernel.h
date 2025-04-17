@@ -3,6 +3,11 @@
 
 #include "k_global.h"
 #include "iniciar_k.h"
+
+#include "kernel_cpu_dispatch.h"
+#include "kernel_cpu_interrupt.h"
+#include "kernel_io.h"
+#include "kernel_memoria.h"
 t_log* kernel_logger;
 t_log* kernel_log_debug;
 t_config* kernel_config;

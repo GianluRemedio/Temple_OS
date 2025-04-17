@@ -9,6 +9,9 @@
 #include <stdlib.h>
 #include <commons/config.h>
 #include "iniciar_m.h" 
+#include "memoria_cpu.h" 
+#include "memoria_kernel.h" 
+#include <pthread.h>
 
 extern t_log* memoria_logger;
 extern t_log* memoria_log_debug;

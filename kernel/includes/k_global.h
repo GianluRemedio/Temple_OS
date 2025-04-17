@@ -10,6 +10,11 @@
 #include <stdlib.h>
 #include <commons/config.h>
 #include "iniciar_k.h" 
+#include "kernel_cpu_dispatch.h"
+#include "kernel_cpu_interrupt.h"
+#include "kernel_io.h"
+#include "kernel_memoria.h"
+#include <pthread.h>
 
 extern t_log* kernel_logger;
 extern t_log* kernel_log_debug;

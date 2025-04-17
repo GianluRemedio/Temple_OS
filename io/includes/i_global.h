@@ -7,6 +7,8 @@
 #include <commons/log.h>
 #include <commons/config.h>
 #include "iniciar_io.h"
+#include "io_kernel.h"
+#include <pthread.h>
 //variables globales
 extern t_log* io_logger;
 extern t_log* io_log_debug;
@@ -16,5 +18,5 @@ extern char* IP_KERNEL;
 extern char* PUERTO_KERNEL;
 extern char* LOG_LEVEL;
 
-extern int io_fd;
+extern int cl_io_fd;
 #endif

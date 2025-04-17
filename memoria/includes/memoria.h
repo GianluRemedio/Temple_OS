@@ -3,7 +3,8 @@
 
 #include "m_global.h"
 #include "iniciar_m.h"
-
+#include "memoria_cpu.h"
+#include "memoria_kernel.h"
 
 t_log* memoria_logger;
 t_log* memoria_log_debug;

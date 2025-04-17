@@ -1,4 +1,4 @@
-#include "iniciar_k.h"
+#include "../includes/iniciar_k.h"
 void iniciar_kernel(){
     iniciar_loggers();
     iniciar_config();
