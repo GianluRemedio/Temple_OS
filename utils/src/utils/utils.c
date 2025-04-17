@@ -23,7 +23,7 @@ int crear_conexion_cliente(char *ip, char* puerto)
 	hints.ai_family = AF_INET;
 	hints.ai_socktype = SOCK_STREAM;
 	hints.ai_flags = AI_PASSIVE;
-	
+
 	err=getaddrinfo(ip, puerto, &hints, &server_info);
 
 	if(err!=0){
@@ -58,7 +58,7 @@ int iniciar_servidor(char* puerto, t_log* logger)//TO DO: fijarse si hay que met
 	hints.ai_family = AF_INET;
 	hints.ai_socktype = SOCK_STREAM;
 	hints.ai_flags = AI_PASSIVE;
-	
+
 	err=getaddrinfo(NULL, puerto, &hints, &servinfo);
 
 	if(err!=0){
@@ -108,15 +108,6 @@ void liberar_conexion(int socket)
 }
 
 //cosas necesarias para mandar y recibir mensajes
-typedef struct {
-	uint32_t size;
-	char* stream;
-} t_buffer;
-typedef struct {
-	uint32_t codigo_operacion;
-	t_buffer* buffer;
-} t_paquete;
-
 t_buffer* recibir_buffer(int conexion){
 	t_buffer* un_buffer = malloc(sizeof(t_buffer));
 
@@ -169,4 +160,101 @@ void* extraer_stream(t_buffer* un_buffer){
 	un_buffer->size=nuevo_size;
 	un_buffer->stream=nuevo_stream;
 	return stream;
+}
+
+int extraer_int(t_buffer* un_buffer){
+	int* valor_entero= extraer_stream(un_buffer);
+	int valor_a_retornar = *valor_entero;
+	free(valor_entero);
+	return valor_a_retornar;
+}
+
+char* extraer_string(t_buffer* un_buffer){
+	char* string= extraer_stream(un_buffer);
+	char* string_a_retornar = malloc(strlen(string)+1);
+	strcpy(string_a_retornar, string);
+	free(string);
+	return string_a_retornar;
+}
+uint32_t extraer_uint32(t_buffer* un_buffer){
+	uint32_t* valor_entero= extraer_stream(un_buffer);
+	uint32_t valor_a_retornar = *valor_entero;
+	free(valor_entero);
+	return valor_a_retornar;
+}
+
+void liberar_buffer(t_buffer* un_buffer){
+	if(un_buffer->stream!=NULL){
+		free(un_buffer->stream);
+	}
+	free(un_buffer);
+}
+void liberar_paquete(t_paquete* un_paquete){
+	if(un_paquete->buffer!=NULL){
+		liberar_buffer(un_paquete->buffer);
+	}
+	free(un_paquete);
+}
+
+t_buffer* crear_buffer(){
+	t_buffer* un_buffer = malloc(sizeof(t_buffer));
+	un_buffer->size = 0;
+	un_buffer->stream = NULL;
+	return un_buffer;
+}
+
+void agregar_a_buffer(t_buffer* un_buffer, void* valor, int size){
+	if(un_buffer->size==0){
+		un_buffer->stream=malloc(sizeof(int)+size);
+		memcpy(un_buffer->stream, &size, sizeof(int));
+		memcpy(un_buffer->stream+sizeof(int), valor, size);
+	}
+	else{
+		un_buffer->stream=realloc(un_buffer->stream, un_buffer->size+sizeof(int)+size);
+		memcpy(un_buffer->stream+un_buffer->size, &size, sizeof(int));
+		memcpy(un_buffer->stream+un_buffer->size+sizeof(int), valor, size);
+	}
+	un_buffer->size+=sizeof(int)+size;
+}
+
+void agregar_int_a_buffer(t_buffer* un_buffer, int valor){
+	agregar_a_buffer(un_buffer, &valor, sizeof(int));
+}
+void agregar_uint32_a_buffer(t_buffer* un_buffer, uint32_t valor){
+	agregar_a_buffer(un_buffer, &valor, sizeof(uint32_t));
+}
+void agregar_string_a_buffer(t_buffer* un_buffer, char* string){
+	agregar_a_buffer(un_buffer, string, strlen(string)+1);
+}
+
+t_paquete* crear_paquete_con_codigo_de_operacion(op_code cod_op, t_buffer* un_buffer){
+	t_paquete* un_paquete = malloc(sizeof(t_paquete));
+	un_paquete->codigo_operacion = cod_op;
+	un_paquete->buffer = un_buffer;
+	return un_paquete;
+}
+void destruir_paquete(t_paquete* un_paquete){
+	liberar_buffer(un_paquete->buffer);
+	free(un_paquete);
+}
+
+void* serializar_paquete(t_paquete* un_paquete){
+	int size = 2*sizeof(uint32_t) + un_paquete->buffer->size;
+	void* stream = malloc(size);
+	int offset = 0;
+
+	memcpy(stream + offset, &(un_paquete->codigo_operacion), sizeof(uint32_t));
+	offset += sizeof(uint32_t);
+	memcpy(stream + offset, &(un_paquete->buffer->size), sizeof(uint32_t));
+	offset += sizeof(uint32_t);
+	memcpy(stream + offset, un_paquete->buffer->stream, un_paquete->buffer->size);
+	offset += un_paquete->buffer->size;
+	return stream;
+}
+
+void enviar_paquete(t_paquete* un_paquete, int socket){
+	void* stream = serializar_paquete(un_paquete);
+	int size = 2*sizeof(uint32_t) + un_paquete->buffer->size;
+	send(socket, stream, size, 0);
+	free(stream);
 }
