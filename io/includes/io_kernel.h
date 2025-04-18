@@ -6,6 +6,6 @@
 
 
 void atender_io_kernel();
-
+void enviar_nombre_a_kernel();
 
 #endif

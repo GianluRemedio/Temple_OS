@@ -32,10 +32,11 @@ typedef struct {
 typedef enum
 {
 	MENSAJE,
-	PAQUETE
+	PAQUETE,
+	ENVIAR_NOMBRE_DE_IO_A_KERNEL
 }op_code;
 
-void saludar(char* quien);
+
 int crear_conexion_cliente(char *ip, char* puerto);
 int iniciar_servidor(char* puerto, t_log* logger);
 int esperar_cliente(int socket_servidor, t_log* logger);
@@ -45,6 +46,7 @@ int recibir_operacion(int);
 // ----------- Funciones Buffer -----------
 
 t_buffer* crear_buffer();
+void liberar_paquete(t_paquete* un_paquete);
 void liberar_buffer(t_buffer* un_buffer);
 t_buffer* recibir_buffer(int conexion);
 
