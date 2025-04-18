@@ -31,9 +31,8 @@ typedef struct {
 
 typedef enum
 {
-	MENSAJE,
-	PAQUETE,
-	ENVIAR_NOMBRE_DE_IO_A_KERNEL
+	ENVIAR_NOMBRE_DE_IO_A_KERNEL,//[char* nombre_io]
+	BLOQUEAR_DISPOSITIVO_IO,//[int pid, int tiempo_bloqueo]
 }op_code;
 
 
@@ -43,10 +42,10 @@ int esperar_cliente(int socket_servidor, t_log* logger);
 void liberar_conexion(int socket);
 int recibir_operacion(int);
 
-// ----------- Funciones Buffer -----------
+// ----------- Funciones Buffer -----------S
 
 t_buffer* crear_buffer();
-void liberar_paquete(t_paquete* un_paquete);
+
 void liberar_buffer(t_buffer* un_buffer);
 t_buffer* recibir_buffer(int conexion);
 
@@ -63,8 +62,8 @@ char* extraer_string(t_buffer* un_buffer);
 // ----------- Funciones Paquete -----------
 
 t_paquete* crear_paquete_con_codigo_de_operacion(op_code cod_op, t_buffer* un_buffer);
-void destruir_paquete(t_paquete* un_paquete);
+// void destruir_paquete(t_paquete* un_paquete);
 void* serializar_paquete(t_paquete* un_paquete);
 void enviar_paquete(t_paquete* un_paquete, int socket);
-
+void liberar_paquete(t_paquete* un_paquete);
 #endif

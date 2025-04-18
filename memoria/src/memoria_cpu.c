@@ -5,12 +5,6 @@ void atender_memoria_cpu(){
 	while (salida) {
 		int cod_op = recibir_operacion(cl_cpu_fd);
 		switch (cod_op) {
-		case MENSAJE:
-        //
-			break;
-		case PAQUETE:
-        //
-			break;
 		case -1:
 			log_error(memoria_logger, "DESCONEXION DE CPU.");
 			salida = 0;

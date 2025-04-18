@@ -5,12 +5,6 @@ void atender_cpu_kernel_interrupt(){
 	while (salida) {
 		int cod_op = recibir_operacion(socket_kernel_interrupt_fd);
 		switch (cod_op) {
-		case MENSAJE:
-        //
-			break;
-		case PAQUETE:
-        //
-			break;
 		case -1:
 			log_error(cpu_logger, "DESCONEXION KERNEL - INTERRUPT.");
 			salida = 0;

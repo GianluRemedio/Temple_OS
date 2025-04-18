@@ -5,11 +5,8 @@ void atender_io_kernel(){
 	while (salida) {
 		int cod_op = recibir_operacion(cl_io_fd); //este
 		switch (cod_op) {
-		case MENSAJE:
-        //
-			break;
-		case PAQUETE:
-        //
+		case BLOQUEAR_DISPOSITIVO_IO:
+			recibir_bloqueo(cl_io_fd);
 			break;
 		case -1:
 			log_error(io_logger, "DESCONEXION DE KERNEL.");
@@ -36,4 +33,14 @@ void enviar_nombre_a_kernel(){
 	log_info(io_log_debug, "envio paquete ");
 	liberar_paquete(paquete);
 	log_info(io_log_debug, "libero paquete ");
+}
+
+void recibir_bloqueo(int socket) {//? no se si es necesario el socket como argumento, Y ademas hay que ver si hay multiples dispositivos de entrada
+	t_buffer* buffer= recibir_buffer(socket);
+	int pid = extraer_int(buffer);
+	int tiempo_bloqueo = extraer_int(buffer);
+	//TODO: VER COMO ES EL TEMA DEL LOG OBLIGATORIO: Inicio de IO: “## PID: <PID> - Inicio de IO - Tiempo: <TIEMPO_IO>”.
+	log_info(io_log_debug, "El pid es: %d", pid);
+	log_info(io_log_debug, "El tiempo de bloqueo es: %d", tiempo_bloqueo);
+	liberar_buffer(buffer);
 }
