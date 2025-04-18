@@ -11,9 +11,12 @@ int main(int argc, char* argv[]) {
     memoria_fd = crear_conexion_cliente(IP_MEMORIA,PUERTO_MEMORIA );
 
     //esperar que se conecte io
+    log_info(kernel_log_debug,"Kernel: Esperando conexion de IO");
     cl_io_fd = esperar_cliente(escucha_io_fd, kernel_logger);
     //esperar que se conecte cpu
+    log_info(kernel_log_debug,"Kernel: Esperando conexion de CPU dispatch");
     cl_dispatch_fd = esperar_cliente(escucha_dispatch_fd, kernel_logger);
+    log_info(kernel_log_debug,"Kernel: Esperando conexion de CPU interrupt");
     cl_interrupt_fd = esperar_cliente(escucha_interrupt_fd, kernel_logger);
 
     //Atender los mensajes de cpu - DISPATCH
@@ -28,6 +31,7 @@ int main(int argc, char* argv[]) {
     pthread_t hilo_io;
     pthread_create(&hilo_io,NULL,(void*)atender_kernel_io,NULL);
     pthread_detach(hilo_io);
+    log_info(kernel_log_debug,"Kernel: Esperando mensajes de  IO");
     //Atender los mensajes de memoria
     pthread_t hilo_memoria;
     pthread_create(&hilo_memoria,NULL,(void*)atender_kernel_memoria,NULL);

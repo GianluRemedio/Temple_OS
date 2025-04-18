@@ -6,6 +6,6 @@
 
 
 void atender_kernel_io();
-
+void recibir_nombre_io(int socket);
 
 #endif

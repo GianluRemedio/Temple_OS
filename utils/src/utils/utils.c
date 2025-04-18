@@ -233,10 +233,10 @@ t_paquete* crear_paquete_con_codigo_de_operacion(op_code cod_op, t_buffer* un_bu
 	un_paquete->buffer = un_buffer;
 	return un_paquete;
 }
-void destruir_paquete(t_paquete* un_paquete){
-	liberar_buffer(un_paquete->buffer);
-	free(un_paquete);
-}
+// void destruir_paquete(t_paquete* un_paquete){
+// 	liberar_buffer(un_paquete->buffer);
+// 	free(un_paquete);
+// }
 
 void* serializar_paquete(t_paquete* un_paquete){
 	int size = 2*sizeof(uint32_t) + un_paquete->buffer->size;
