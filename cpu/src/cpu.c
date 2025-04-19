@@ -3,14 +3,14 @@ int main(void) {
     //INICIAR CPU
     inicializar_cpu();
     
-    log_info(cpu_logger, "CPU iniciada");
+    
     //UNIRSE A MEMORIA
     socket_memoria_fd = crear_conexion_cliente(IP_MEMORIA, PUERTO_MEMORIA);
     //UNIRSE A KERNEL DISPATCH
     socket_kernel_dispatch_fd = crear_conexion_cliente(IP_KERNEL, PUERTO_ESCUCHA_DISPATCH);
     // UNIRSE A KERNEL INTERRUPT
     socket_kernel_interrupt_fd = crear_conexion_cliente(IP_KERNEL, PUERTO_ESCUCHA_INTERRUPT);
-
+    log_info(cpu_debug_logger, "CPU iniciada");
 
     //Atender los mensajes de kernel - DISPATCH
     pthread_t hilo_kernel_dispatch;

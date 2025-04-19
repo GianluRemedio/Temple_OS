@@ -8,16 +8,16 @@ int main(int argc, char* argv[]) {
     escucha_dispatch_fd = iniciar_servidor(PUERTO_ESCUCHA_DISPATCH, kernel_logger);
     escucha_interrupt_fd = iniciar_servidor(PUERTO_ESCUCHA_INTERRUPT, kernel_logger);
     //Iniciar como cliente de memoria
-    memoria_fd = crear_conexion_cliente(IP_MEMORIA,PUERTO_MEMORIA );
+    memoria_fd = crear_conexion_cliente(IP_MEMORIA,PUERTO_MEMORIA);
 
     //esperar que se conecte io
-    log_info(kernel_log_debug,"Kernel: Esperando conexion de IO");
     cl_io_fd = esperar_cliente(escucha_io_fd, kernel_logger);
+    log_info(kernel_log_debug, "Se conecto CPU!");
     //esperar que se conecte cpu
-    log_info(kernel_log_debug,"Kernel: Esperando conexion de CPU dispatch");
     cl_dispatch_fd = esperar_cliente(escucha_dispatch_fd, kernel_logger);
-    log_info(kernel_log_debug,"Kernel: Esperando conexion de CPU interrupt");
+    log_info(kernel_log_debug, "Se conecto CPU - DISPATCH!");
     cl_interrupt_fd = esperar_cliente(escucha_interrupt_fd, kernel_logger);
+    log_info(kernel_log_debug, "Se conecto CPU - INTERRUPT!");
 
     //Atender los mensajes de cpu - DISPATCH
     pthread_t hilo_cpu_dispatch;
