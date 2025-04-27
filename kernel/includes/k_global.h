@@ -9,16 +9,24 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <commons/config.h>
-#include "iniciar_k.h" 
+#include "iniciar_k.h"
 #include "kernel_cpu_dispatch.h"
 #include "kernel_cpu_interrupt.h"
 #include "kernel_io.h"
 #include "kernel_memoria.h"
 #include <pthread.h>
-
+#include <errno.h>
 extern t_log* kernel_logger;
 extern t_log* kernel_log_debug;
 extern t_config* kernel_config;
+
+extern t_list* lista_io;
+
+typedef struct {
+    int socket;
+    char* nombre_io;
+} t_io;
+
 
 extern int escucha_interrupt_fd;
 extern int escucha_dispatch_fd;
@@ -39,4 +47,4 @@ extern char* ALFA;
 extern char* TIEMPO_SUSPENSION;
 extern char* LOG_LEVEL;
 
-#endif 
+#endif

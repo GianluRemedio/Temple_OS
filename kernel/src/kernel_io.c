@@ -1,15 +1,20 @@
 #include "../includes/kernel_io.h"
 
-void atender_kernel_io(){
+void atender_kernel_io(int fd_io) {
 	bool salida = 1;
 	while (salida) {
-		int cod_op = recibir_operacion(cl_io_fd);
+		int cod_op = recibir_operacion(fd_io);
 		//todo: ver si hay que poner aca esta linea: *t_buffer buffer= recibir_buffer(socket); , ya que creo que todos los llamados lo utilizan
 		switch (cod_op) {
 		case ENVIAR_NOMBRE_DE_IO_A_KERNEL:
-			recibir_nombre_io(cl_io_fd);
+			recibir_nombre_io(fd_io);
 			break;
 		case -1:
+			if (errno == EAGAIN || errno == EWOULDBLOCK) {
+				// No hay conexiones pendientes todavía → no logueo como error
+				free(fd_io);
+				continue;
+			}
 			log_error(kernel_logger, "DESCONEXION DE IO.");
 			salida = 0;
 		//  exit(EXIT_FAILURE);
@@ -22,10 +27,15 @@ void atender_kernel_io(){
 }
 
 
-void recibir_nombre_io(int socket) {//? no se si es necesario el socket como argumento, ya que el socket de io es variable global
+void recibir_nombre_io(int socket) {
 	t_buffer* buffer= recibir_buffer(socket);
 	char* nombre_io = extraer_string(buffer);
 	log_info(kernel_log_debug, "El nombre del io es: %s", nombre_io);
+	bool fd_correspondiente(void* ptr) {
+		t_io* io = (t_io*) ptr;
+        return io->socket == socket;
+    }
+	list_find(lista_io, fd_correspondiente);
 	liberar_buffer(buffer);
 }
 
