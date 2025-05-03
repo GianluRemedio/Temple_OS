@@ -12,7 +12,7 @@ int main(int argc, char* argv[]) {
 
     //esperar que se conecte io
     cl_io_fd = esperar_cliente(escucha_io_fd, kernel_logger);
-    log_info(kernel_log_debug, "Se conecto CPU!");
+    log_info(kernel_log_debug, "Se conecto IO!");
     //esperar que se conecte cpu
     cl_dispatch_fd = esperar_cliente(escucha_dispatch_fd, kernel_logger);
     log_info(kernel_log_debug, "Se conecto CPU - DISPATCH!");
