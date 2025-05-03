@@ -3,6 +3,8 @@ void iniciar_kernel(){
     iniciar_loggers();
     iniciar_config();
     imprimir_configs();
+
+    lista_io = list_create();
 }
 void iniciar_loggers(){
     kernel_logger = log_create("cliente.log", "CL_LOG", 1, LOG_LEVEL_INFO);
