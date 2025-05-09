@@ -1,49 +1,56 @@
 #include "../includes/kernel_io.h"
-
 void* atender_kernel_io(void* arg) {
     int fd_io = *(int*)arg;
-    free(arg);  // Liberar fd_io después de desreferenciarlo, ya que fue asignado con malloc en main.
-    bool salida = 1;
+    free(arg);  // Liberar fd_io después de desreferenciarlo
+
+    int salida = 1;
     while (salida) {
         int cod_op = recibir_operacion(fd_io);
-        //todo: ver si hay que poner aca esta linea: *t_buffer buffer= recibir_buffer(socket); , ya que creo que todos los llamados lo utilizan
+
         switch (cod_op) {
         case ENVIAR_NOMBRE_DE_IO_A_KERNEL:
             recibir_nombre_io(fd_io);
             break;
         case -1:
-            if (errno == EAGAIN || errno == EWOULDBLOCK) {
-                log_error(kernel_logger, "DESCONEXION DE IO.");
-                salida = 0;
-                // No hay conexiones pendientes todavía → no logueo como error
-                continue;
-            }
+            log_error(kernel_logger, "IO desconectado.");
+            salida = 0;
             break;
         default:
-            log_warning(kernel_logger,"Operacion desconocida. No quieras meter la pata");
+            log_warning(kernel_logger, "Operación desconocida recibida de IO.");
             break;
         }
     }
+
+    return NULL;
 }
 
 void recibir_nombre_io(int socket) {
     t_buffer* buffer = recibir_buffer(socket);
     if (buffer == NULL) {
-        log_error(kernel_logger, "Error al recibir buffer.");
+        log_error(kernel_logger, "Error al recibir buffer con nombre de IO.");
         return;
     }
 
     char* nombre_io = extraer_string(buffer);
-    log_info(kernel_log_debug, "El nombre del io es: %s", nombre_io);
+    log_info(kernel_log_debug, "El nombre del IO es: %s", nombre_io);
 
+    // Buscar el IO correspondiente por socket
     bool fd_correspondiente(void* ptr) {
         t_io* io = (t_io*) ptr;
         return io->socket == socket;
     }
-    list_find(lista_io, fd_correspondiente);
 
+    t_io* io_encontrado = list_find(lista_io, fd_correspondiente);
+    if (io_encontrado != NULL) {
+        io_encontrado->nombre_io = strdup(nombre_io);
+    }
+
+    free(nombre_io);
     liberar_buffer(buffer);
 }
+
+// Enviar un mensaje de bloqueo de kernel a IO
+// Envia el PID y el tiempo de bloqueo al IO correspondiente
 
 void enviar_bloqueo_io(int socket, int pid, int tiempo_bloqueo) {
     t_buffer* buffer = crear_buffer();
