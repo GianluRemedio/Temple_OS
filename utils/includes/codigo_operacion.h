@@ -1,0 +1,25 @@
+#ifndef CODIGOS_OPERACION_H_
+#define CODIGOS_OPERACION_H_
+
+// Kernel a Memoria
+#define OBTENER_INSTRUCCION 1
+#define CREAR_PROCESO 2
+#define FINALIZAR_PROCESO 3
+#define SUSPENDER_PROCESO 4
+#define DES_SUSPENDER_PROCESO 5
+#define MEMORY_DUMP 6
+
+// CPU a Memoria
+#define LEER_MEMORIA 7
+#define ESCRIBIR_MEMORIA 8
+#define OBTENER_MARCO_PAGINA 9
+
+// Kernel hacia CPU
+#define EJECUTAR_PROCESO 10
+#define DESALOJAR_PROCESO 11
+
+// Mensajes de control
+#define DESCONEXION -1
+#define OPERACION_DESCONOCIDA 99
+
+#endif 
