@@ -1,6 +1,6 @@
 #include "../includes/io.h"
 
-char* nombre;
+
 
 int main(int argc, char* argv[]) {
     if (argc < 2) {
@@ -8,7 +8,7 @@ int main(int argc, char* argv[]) {
         return EXIT_FAILURE;
     }
 
-    nombre = argv[1];
+    nombre_io = argv[1];
 
     iniciar_io();
 

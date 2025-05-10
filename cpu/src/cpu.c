@@ -1,6 +1,11 @@
 #include "../includes/cpu.h"
-int main(void) {
-    //INICIAR CPU
+int main(int argc, char* argv[]) {
+
+    if (argc < 2) {
+        fprintf(stderr, "Uso: %s <nombre_cpu>\n", argv[0]);
+        return EXIT_FAILURE;
+    }
+    nombre_cpu = argv[1];
     inicializar_cpu();
     
     
@@ -12,6 +17,8 @@ int main(void) {
     socket_kernel_interrupt_fd = crear_conexion_cliente(IP_KERNEL, PUERTO_ESCUCHA_INTERRUPT);
     log_info(cpu_debug_logger, "CPU iniciada");
 
+    enviar_nombre_a_kernel_dispatch();
+    enviar_nombre_a_kernel_interrupt();
     //Atender los mensajes de kernel - DISPATCH
     pthread_t hilo_kernel_dispatch;
     pthread_create(&hilo_kernel_dispatch,NULL,(void*)atender_cpu_kernel_dispatch,NULL);

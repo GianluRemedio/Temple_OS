@@ -16,3 +16,13 @@ void atender_cpu_kernel_dispatch(){
 		}
 	}
 }
+void enviar_nombre_a_kernel_dispatch() {
+    t_buffer* buffer = crear_buffer();
+    agregar_string_a_buffer(buffer, nombre_cpu);
+
+    t_paquete* paquete = crear_paquete_con_codigo_de_operacion(ENVIAR_NOMBRE_DE_DISPATCH_A_KERNEL, buffer);
+    enviar_paquete(paquete, cl_dispatch_fd);
+    liberar_paquete(paquete);
+
+    log_info(cpu_debug_logger, "Nombre del DISPATCH enviado al Kernel: %s", nombre_cpu);
+}

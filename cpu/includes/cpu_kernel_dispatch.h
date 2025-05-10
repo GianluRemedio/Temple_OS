@@ -6,6 +6,6 @@
 
 
 void atender_cpu_kernel_dispatch();
-
+void enviar_nombre_a_kernel_dispatch();
 
 #endif

@@ -6,6 +6,6 @@
 
 
 void atender_kernel_cpu_dispatch();
-
+void recibir_nombre_dispatch(int socket);
 
 #endif

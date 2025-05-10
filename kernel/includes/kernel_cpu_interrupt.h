@@ -6,6 +6,6 @@
 
 
 void atender_kernel_cpu_interrupt();
-
+void recibir_nombre_interrupt(int socket);
 
 #endif
