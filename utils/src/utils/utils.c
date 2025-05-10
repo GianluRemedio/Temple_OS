@@ -172,11 +172,13 @@ int extraer_int(t_buffer* un_buffer) {
 }
 
 char* extraer_string(t_buffer* un_buffer) {
-	char* string = extraer_stream(un_buffer);
-	char* copia = strdup(string);
-	free(string);
-	return copia;
+    char* string = extraer_stream(un_buffer);
+    if (string == NULL) return NULL;
+    char* copia = strdup(string);
+    free(string);
+    return copia;
 }
+
 
 uint32_t extraer_uint32(t_buffer* un_buffer) {
 	uint32_t* valor = extraer_stream(un_buffer);
@@ -249,4 +251,19 @@ void* serializar_paquete(t_paquete* un_paquete) {
 	int size = 2 * sizeof(uint32_t) + un_paquete->buffer->size;
 	send(socket, stream, size, 0);
 	free(stream);
+}
+
+
+void enviar_confirmacion_handshake(int socket) {
+    t_buffer* buffer = crear_buffer();
+    t_paquete* paquete = crear_paquete_con_codigo_de_operacion(HANDSHAKE_OK, buffer);
+    enviar_paquete(paquete, socket);
+    liberar_paquete(paquete);
+}
+
+void enviar_error_handshake(int socket) {
+	t_buffer* buffer = crear_buffer();
+	t_paquete* paquete = crear_paquete_con_codigo_de_operacion(HANDSHAKE_ERROR, buffer);
+	enviar_paquete(paquete, socket);
+	liberar_paquete(paquete);
 }

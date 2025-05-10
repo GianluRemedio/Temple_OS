@@ -31,8 +31,12 @@ typedef struct {
 
 typedef enum
 {
+	HANDSHAKE_OK,//para confirmar handshake
+	HANDSHAKE_ERROR,//si falla handshake
+	// Operaciones de Kernel e io
 	ENVIAR_NOMBRE_DE_IO_A_KERNEL,//[char* nombre_io]
 	BLOQUEAR_DISPOSITIVO_IO,//[int pid, int tiempo_bloqueo]
+	FINALIZAR_BLOQ_IO,//[int pid]
 }op_code;
 
 
@@ -41,7 +45,7 @@ int iniciar_servidor(char* puerto, t_log* logger);
 int esperar_cliente(int socket_servidor, t_log* logger);
 void liberar_conexion(int socket);
 int recibir_operacion(int);
-
+void enviar_confirmacion_handshake(int socket);
 // ----------- Funciones Buffer -----------S
 
 t_buffer* crear_buffer();

@@ -8,6 +8,13 @@ void * atender_io_kernel() {
             case BLOQUEAR_DISPOSITIVO_IO:
                 recibir_bloqueo(cl_io_fd);
                 break;
+            case HANDSHAKE_OK:
+                log_info(io_logger, "Handshake con Kernel OK.");
+                break;
+            case HANDSHAKE_ERROR:
+                log_error(io_logger, "Handshake con Kernel fallido.");
+                salida = false;
+                break;
             case -1:
                 log_error(io_logger, "Desconectado del Kernel.");
                 salida = false;
@@ -17,6 +24,7 @@ void * atender_io_kernel() {
                 break;
         }
     }
+    return NULL;
 }
 
 void enviar_nombre_a_kernel() {
@@ -44,6 +52,15 @@ void recibir_bloqueo(int socket) {
     log_info(io_logger, "## PID: %d - Inicio de IO - Tiempo: %d", pid, tiempo_bloqueo);
 
     usleep(tiempo_bloqueo * 1000);  // Simula el bloqueo
-
+    log_info(io_logger, "## PID: %d - Fin de IO", pid);
+    finalizar_bloqueo(socket, pid);  // Enviar mensaje de finalización al Kernel
     liberar_buffer(buffer);
+}
+
+void finalizar_bloqueo(int socket, int pid) {
+    t_buffer* buffer = crear_buffer();
+    agregar_int_a_buffer(buffer, pid);
+    t_paquete* paquete = crear_paquete_con_codigo_de_operacion(FINALIZAR_BLOQ_IO, buffer);
+    enviar_paquete(paquete, socket);
+    liberar_paquete(paquete);
 }

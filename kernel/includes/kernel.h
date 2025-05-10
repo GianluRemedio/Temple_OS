@@ -3,34 +3,16 @@
 
 #include "k_global.h"
 #include "iniciar_k.h"
-
 #include "kernel_cpu_dispatch.h"
 #include "kernel_cpu_interrupt.h"
 #include "kernel_io.h"
 #include "kernel_memoria.h"
-t_log* kernel_logger;
-t_log* kernel_log_debug;
-t_config* kernel_config;
 
-char* IP_MEMORIA;
-char* PUERTO_MEMORIA;
-char* PUERTO_ESCUCHA_DISPATCH;
-char* PUERTO_ESCUCHA_INTERRUPT;
-char* PUERTO_ESCUCHA_IO;
-char* ALGORITMO_PLANIFICACION;
-char* ALGORITMO_COLA_NEW;
-char* ALFA;
-char* TIEMPO_SUSPENSION;
-char* LOG_LEVEL;
+// Declaraciones de funciones implementadas en kernel.c
+t_io* crear_io(int socket);
+void anadir_io(t_io* io);
+void liberar_io(t_io* io);
+void liberar_lista_io();
+void* escuchar_conexiones_io(void* _);
 
-int escucha_interrupt_fd;
-int escucha_dispatch_fd;
-int escucha_io_fd;
-int cl_io_fd;
-int cl_interrupt_fd;
-int cl_dispatch_fd;
-int memoria_fd;
-
-
-
-#endif
+#endif // KERNEL_H_

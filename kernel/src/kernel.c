@@ -1,11 +1,11 @@
 #include "../includes/kernel.h"
 
-t_list* lista_io = NULL;
-
 t_io* crear_io(int socket) {
     t_io* io = malloc(sizeof(t_io));
     io->socket = socket;
     io->nombre_io = NULL;
+    io->bloqueado = false;
+    io->lista_procesos_esperando_io = list_create();
     return io;
 }
 
@@ -16,6 +16,8 @@ void anadir_io(t_io* io) {
 void liberar_io(t_io* io) {
     if (io != NULL) {
         free(io->nombre_io);
+        close(io->socket);
+        list_destroy(io->lista_procesos_esperando_io);
         free(io);
     }
 }
@@ -53,7 +55,6 @@ void* escuchar_conexiones_io(void* _) {
 int main(int argc, char* argv[]) {
     iniciar_kernel();
 
-    lista_io = list_create();
 
     // Iniciar servidores
     escucha_io_fd = iniciar_servidor(PUERTO_ESCUCHA_IO, kernel_logger);
