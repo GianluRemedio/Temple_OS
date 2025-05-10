@@ -1,7 +1,7 @@
 #ifndef I_GLOBAL_H_
 #define I_GLOBAL_H_
 
-#include <utils/utils.h>
+#include <../../utils/includes/utils.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <commons/log.h>
