@@ -110,7 +110,6 @@ int esperar_cliente(int socket_servidor, t_log* logger) {
 		log_error(logger, "Error al aceptar cliente");
 		return -1;
 	}
-	log_info(logger, "Se conectó un cliente");
 	return socket_cliente;
 }
 

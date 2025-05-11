@@ -8,6 +8,7 @@
 #include <commons/log.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <commons/string.h>
 #include <commons/config.h>
 #include "iniciar_k.h"
 #include "kernel_cpu_dispatch.h"
@@ -21,12 +22,18 @@ extern t_log* kernel_log_debug;
 extern t_config* kernel_config;
 
 extern t_list* lista_io;
+extern t_list* lista_cpu;
 
 typedef struct {
     int socket;
     char* nombre_io;
 } t_io;
-
+typedef struct {
+    int socket_dispatch;  // Socket para conexión Dispatch
+    int socket_interrupt; // Socket para conexión Interrupt
+    char* nombre_cpu;     // Identificador de la CPU
+    t_log* logger_cpu;
+} t_cpu;
 
 extern int escucha_interrupt_fd;
 extern int escucha_dispatch_fd;

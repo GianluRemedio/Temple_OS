@@ -1,7 +1,5 @@
 #include "../includes/kernel.h"
 
-t_list* lista_io = NULL;
-
 t_io* crear_io(int socket) {
     t_io* io = malloc(sizeof(t_io));
     io->socket = socket;
@@ -27,7 +25,13 @@ void liberar_lista_io() {
     }
     list_destroy(lista_io);
 }
-
+t_cpu* crear_cpu(int socket_dispatch, int socket_interrupt) {
+    t_cpu* cpu = malloc(sizeof(t_cpu));
+    cpu->socket_dispatch = socket_dispatch;
+    cpu->socket_interrupt = socket_interrupt;
+    cpu->nombre_cpu = NULL;
+    return cpu;
+}
 // Hilo para aceptar múltiples conexiones IO
 void* escuchar_conexiones_io(void* _) {
     while (1) {
@@ -48,13 +52,71 @@ void* escuchar_conexiones_io(void* _) {
     }
     return NULL;
 }
+void* escuchar_conexiones_dispatch(void* _) {
+    while (1) {
+        int socket_dispatch = esperar_cliente(escucha_dispatch_fd, kernel_logger);
+        if (socket_dispatch != -1) {
+            log_info(kernel_logger, "Se conectó una nueva CPU - Dispatch");
 
+                t_cpu* nueva_cpu = crear_cpu(socket_dispatch, -1);
+                list_add(lista_cpu, nueva_cpu);
+
+                // Lanzar hilo para atender Dispatch de esta CPU
+                pthread_t hilo_dispatch;
+                int* fd_dispatch = malloc(sizeof(int));
+                *fd_dispatch = socket_dispatch;
+                pthread_create(&hilo_dispatch, NULL, atender_kernel_cpu_dispatch, fd_dispatch);
+                pthread_detach(hilo_dispatch);
+            } else {
+                log_error(kernel_logger, "Error al recibir el nombre de la CPU.");
+                close(socket_dispatch);
+            }
+
+    }
+    return NULL;
+}
+
+void* escuchar_conexiones_interrupt(void* _) {
+    while (1) {
+        int socket_interrupt = esperar_cliente(escucha_interrupt_fd, kernel_logger);
+        if (socket_interrupt != -1) {
+            log_info(kernel_logger, "Se conectó una nueva CPU - Interrupt");
+
+            // Esperar hasta que la CPU esté registrada antes de asignar Interrupt
+            t_cpu* cpu_encontrado = NULL;
+            while (cpu_encontrado == NULL) {
+                bool fd_correspondiente(void* ptr) {
+                    t_cpu* cpu = (t_cpu*) ptr;
+                    return cpu->socket_interrupt == -1;
+                }
+
+                cpu_encontrado = list_find(lista_cpu, fd_correspondiente);
+
+                if (cpu_encontrado == NULL) {
+                    log_warning(kernel_logger, "Esperando que CPU Dispatch se registre...");
+                    usleep(50000);  // Esperar 50ms antes de reintentar
+                }
+            }
+
+            // Asignar el socket de Interrupt
+            cpu_encontrado->socket_interrupt = socket_interrupt;
+
+            // Lanzar hilo para atender Interrupt
+            pthread_t hilo_interrupt;
+            int* fd_interrupt = malloc(sizeof(int));
+            *fd_interrupt = socket_interrupt;
+            pthread_create(&hilo_interrupt, NULL, atender_kernel_cpu_interrupt, fd_interrupt);
+            pthread_detach(hilo_interrupt);
+        }
+    }
+    return NULL;
+}
 
 int main(int argc, char* argv[]) {
     iniciar_kernel();
 
     lista_io = list_create();
-
+    lista_cpu = list_create();
     // Iniciar servidores
     escucha_io_fd = iniciar_servidor(PUERTO_ESCUCHA_IO, kernel_logger);
     escucha_dispatch_fd = iniciar_servidor(PUERTO_ESCUCHA_DISPATCH, kernel_logger);
@@ -77,23 +139,15 @@ int main(int argc, char* argv[]) {
     pthread_create(&hilo_escucha_io, NULL, escuchar_conexiones_io, NULL);
     pthread_detach(hilo_escucha_io);
 
-    // Conexión con CPU
-    log_info(kernel_log_debug, "Esperando conexión de CPU dispatch");
-    cl_dispatch_fd = esperar_cliente(escucha_dispatch_fd, kernel_logger);
-    log_info(kernel_logger, "Se conectó CPU - DISPATCH");
+    // Hilo para aceptar múltiples CPUs
+    pthread_t hilo_escucha_dispatch, hilo_escucha_interrupt;
+    pthread_create(&hilo_escucha_dispatch, NULL, escuchar_conexiones_dispatch, NULL);
+    pthread_create(&hilo_escucha_interrupt, NULL, escuchar_conexiones_interrupt, NULL);
+    pthread_detach(hilo_escucha_dispatch);
+    pthread_detach(hilo_escucha_interrupt);
 
-    log_info(kernel_log_debug, "Esperando conexión de CPU interrupt");
-    cl_interrupt_fd = esperar_cliente(escucha_interrupt_fd, kernel_logger);
-    log_info(kernel_logger, "Se conectó CPU - INTERRUPT");
-
-    // Hilos para atender CPU y Memoria
-    pthread_t hilo_cpu_dispatch, hilo_cpu_interrupt, hilo_memoria;
-
-    pthread_create(&hilo_cpu_dispatch, NULL, (void*)atender_kernel_cpu_dispatch, NULL);
-    pthread_detach(hilo_cpu_dispatch);
-
-    pthread_create(&hilo_cpu_interrupt, NULL, (void*)atender_kernel_cpu_interrupt, NULL);
-    pthread_detach(hilo_cpu_interrupt);
+    // Hilos para  Memoria
+    pthread_t  hilo_memoria;
 
     pthread_create(&hilo_memoria, NULL, (void*)atender_kernel_memoria, NULL);
     pthread_join(hilo_memoria, NULL);

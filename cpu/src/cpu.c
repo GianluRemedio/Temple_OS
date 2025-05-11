@@ -12,9 +12,9 @@ int main(int argc, char* argv[]) {
     //UNIRSE A MEMORIA
     socket_memoria_fd = crear_conexion_cliente(IP_MEMORIA, PUERTO_MEMORIA);
     //UNIRSE A KERNEL DISPATCH
-    socket_kernel_dispatch_fd = crear_conexion_cliente(IP_KERNEL, PUERTO_ESCUCHA_DISPATCH);
+    cl_dispatch_fd = crear_conexion_cliente(IP_KERNEL, PUERTO_ESCUCHA_DISPATCH);
     // UNIRSE A KERNEL INTERRUPT
-    socket_kernel_interrupt_fd = crear_conexion_cliente(IP_KERNEL, PUERTO_ESCUCHA_INTERRUPT);
+    cl_interrupt_fd = crear_conexion_cliente(IP_KERNEL, PUERTO_ESCUCHA_INTERRUPT);
     log_info(cpu_debug_logger, "CPU iniciada");
 
     enviar_nombre_a_kernel_dispatch();

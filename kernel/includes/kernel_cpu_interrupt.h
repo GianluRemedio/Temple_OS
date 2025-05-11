@@ -5,7 +5,7 @@
 
 
 
-void atender_kernel_cpu_interrupt();
+void* atender_kernel_cpu_interrupt(void* arg);
 void recibir_nombre_interrupt(int socket);
-
+void mostrar_cpus_registradas();
 #endif

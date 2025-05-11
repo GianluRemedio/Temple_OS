@@ -32,8 +32,8 @@ typedef struct {
 typedef enum
 {
 	ENVIAR_NOMBRE_DE_IO_A_KERNEL,//[char* nombre_io]
-	ENVIAR_NOMBRE_DE_DISPATCH_A_KERNEL,
-	ENVIAR_NOMBRE_DE_INTERRUPT_A_KERNEL,
+	ENVIAR_NOMBRE_DE_DISPATCH_A_KERNEL, // [char* nombre_dispatch]
+	ENVIAR_NOMBRE_DE_INTERRUPT_A_KERNEL, // [char* nombre_interrupt]
 	BLOQUEAR_DISPOSITIVO_IO,//[int pid, int tiempo_bloqueo]
 }op_code;
 

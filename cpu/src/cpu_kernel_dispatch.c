@@ -3,7 +3,7 @@
 void atender_cpu_kernel_dispatch(){
 	bool salida = 1;
 	while (salida) {
-		int cod_op = recibir_operacion(socket_kernel_dispatch_fd);
+		int cod_op = recibir_operacion(cl_dispatch_fd);
 		switch (cod_op) {
 		case -1:
 			log_error(cpu_logger, "DESCONEXION KERNEL-DISPATCH");
