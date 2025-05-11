@@ -20,8 +20,8 @@ t_log* cpu_debug_logger;
 t_config* cpu_config;
 
 int socket_memoria_fd;
-int socket_kernel_dispatch_fd;
-int socket_kernel_interrupt_fd;
+int cl_dispatch_fd;
+int cl_interrupt_fd;
 
-
+char* nombre_cpu;
 #endif

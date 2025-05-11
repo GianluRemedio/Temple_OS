@@ -12,6 +12,9 @@ t_log* kernel_logger;
 t_log* kernel_log_debug;
 t_config* kernel_config;
 
+t_list* lista_io = NULL;
+t_list* lista_cpu= NULL;
+
 char* IP_MEMORIA;
 char* PUERTO_MEMORIA;
 char* PUERTO_ESCUCHA_DISPATCH;

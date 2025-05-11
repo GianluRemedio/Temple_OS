@@ -14,6 +14,6 @@ char* PUERTO_KERNEL;
 char* LOG_LEVEL;
 
 int cl_io_fd;
+char* nombre_io;
 
-char* nombre;
 #endif

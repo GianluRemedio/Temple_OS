@@ -10,6 +10,7 @@
 #include <commons/collections/list.h>
 #include <string.h>
 #include <assert.h>
+#include <../includes/codigo_operacion.h>
 
 /**
 * @brief Imprime un saludo por consola
@@ -28,8 +29,6 @@ typedef struct {
 	uint32_t codigo_operacion;
 	t_buffer* buffer;
 } t_paquete;
-
-
 
 
 int crear_conexion_cliente(char *ip, char* puerto);

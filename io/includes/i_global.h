@@ -19,5 +19,5 @@ extern char* PUERTO_KERNEL;
 extern char* LOG_LEVEL;
 
 extern int cl_io_fd;
-extern char* nombre;
+extern char* nombre_io;
 #endif

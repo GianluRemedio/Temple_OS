@@ -3,5 +3,5 @@
 #include "cpu_global.h"
 
 void atender_cpu_kernel_interrupt();
-
+void enviar_nombre_a_kernel_interrupt();
 #endif

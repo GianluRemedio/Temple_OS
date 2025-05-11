@@ -3,7 +3,7 @@
 void atender_cpu_kernel_dispatch(){
 	bool salida = 1;
 	while (salida) {
-		int cod_op = recibir_operacion(socket_kernel_dispatch_fd);
+		int cod_op = recibir_operacion(cl_dispatch_fd);
 		switch (cod_op) {
 		case -1:
 			log_error(cpu_logger, "DESCONEXION KERNEL-DISPATCH");
@@ -15,4 +15,14 @@ void atender_cpu_kernel_dispatch(){
 			break;
 		}
 	}
+}
+void enviar_nombre_a_kernel_dispatch() {
+    t_buffer* buffer = crear_buffer();
+    agregar_string_a_buffer(buffer, nombre_cpu);
+
+    t_paquete* paquete = crear_paquete_con_codigo_de_operacion(ENVIAR_NOMBRE_DE_DISPATCH_A_KERNEL, buffer);
+    enviar_paquete(paquete, cl_dispatch_fd);
+    liberar_paquete(paquete);
+
+    log_info(cpu_debug_logger, "Nombre del DISPATCH enviado al Kernel: %s", nombre_cpu);
 }

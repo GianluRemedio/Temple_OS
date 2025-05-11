@@ -23,7 +23,8 @@ extern t_log* cpu_debug_logger;
 extern t_config* cpu_config;
 
 extern int socket_memoria_fd;
-extern int socket_kernel_dispatch_fd;
-extern int socket_kernel_interrupt_fd;
+extern int cl_dispatch_fd;
+extern int cl_interrupt_fd;
 
+extern char* nombre_cpu;
 #endif
