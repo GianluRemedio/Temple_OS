@@ -2,7 +2,7 @@
 #define CPU_GLOBAL_H_
 
 #include "iniciar_cpu.h"
-#include <utils/utils.h>
+#include <../../utils/includes/utils.h>
 #include <commons/log.h>
 #include <stdio.h>
 #include <stdlib.h>
