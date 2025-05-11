@@ -1,5 +1,4 @@
 #include <../includes/utils.h>
-
 // =======================
 // FUNCIONES DE CONEXIÓN
 // =======================

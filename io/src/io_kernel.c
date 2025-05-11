@@ -17,6 +17,7 @@ void * atender_io_kernel() {
                 break;
         }
     }
+    return NULL;
 }
 
 void enviar_nombre_a_kernel() {

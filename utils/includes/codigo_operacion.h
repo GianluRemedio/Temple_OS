@@ -2,27 +2,29 @@
 #define CODIGOS_OPERACION_H_
 
 //mensaje de control
-#define DESCONEXION=-1
+#define DESCONEXION -1
 typedef enum
 {
 	ENVIAR_NOMBRE_DE_IO_A_KERNEL,//[char* nombre_io]
 	BLOQUEAR_DISPOSITIVO_IO,//[int pid, int tiempo_bloqueo]
+    ENVIAR_NOMBRE_DE_DISPATCH_A_KERNEL, // [char* nombre_dispatch]
+	ENVIAR_NOMBRE_DE_INTERRUPT_A_KERNEL, // [char* nombre_interrupt]
     // Kernel a Memoria
-    OBTENER_INSTRUCCION;
-    CREAR_PROCESO;
-    FINALIZAR_PROCESO;
-    SUSPENDER_PROCESO;
-    DES_SUSPENDER_PROCESO;
-    MEMORY_DUMP;
+    OBTENER_INSTRUCCION,
+    CREAR_PROCESO,
+    FINALIZAR_PROCESO,
+    SUSPENDER_PROCESO,
+    DES_SUSPENDER_PROCESO,
+    MEMORY_DUMP,
     // CPU a Memoria
-    LEER_MEMORIA;
-    ESCRIBIR_MEMORIA;
-    OBTENER_MARCO_PAGINA;
+    LEER_MEMORIA,
+    ESCRIBIR_MEMORIA,
+    OBTENER_MARCO_PAGINA,
     // Kernel hacia CPU
-    EJECUTAR_PROCESO;
-    DESALOJAR_PROCESO;
+    EJECUTAR_PROCESO,
+    DESALOJAR_PROCESO,
 
     // Mensajes de control
-    OPERACION_DESCONOCIDA;
+    OPERACION_DESCONOCIDA,
 }op_code;
 #endif

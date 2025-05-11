@@ -10,6 +10,7 @@
 #include <commons/collections/list.h>
 #include <string.h>
 #include <assert.h>
+#include <../includes/codigo_operacion.h>
 
 /**
 * @brief Imprime un saludo por consola
@@ -28,14 +29,6 @@ typedef struct {
 	uint32_t codigo_operacion;
 	t_buffer* buffer;
 } t_paquete;
-
-typedef enum
-{
-	ENVIAR_NOMBRE_DE_IO_A_KERNEL,//[char* nombre_io]
-	ENVIAR_NOMBRE_DE_DISPATCH_A_KERNEL, // [char* nombre_dispatch]
-	ENVIAR_NOMBRE_DE_INTERRUPT_A_KERNEL, // [char* nombre_interrupt]
-	BLOQUEAR_DISPOSITIVO_IO,//[int pid, int tiempo_bloqueo]
-}op_code;
 
 
 int crear_conexion_cliente(char *ip, char* puerto);
