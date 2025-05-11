@@ -29,11 +29,7 @@ typedef struct {
 	t_buffer* buffer;
 } t_paquete;
 
-typedef enum
-{
-	ENVIAR_NOMBRE_DE_IO_A_KERNEL,//[char* nombre_io]
-	BLOQUEAR_DISPOSITIVO_IO,//[int pid, int tiempo_bloqueo]
-}op_code;
+
 
 
 int crear_conexion_cliente(char *ip, char* puerto);

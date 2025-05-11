@@ -1,25 +1,28 @@
 #ifndef CODIGOS_OPERACION_H_
 #define CODIGOS_OPERACION_H_
 
-// Kernel a Memoria
-#define OBTENER_INSTRUCCION 1
-#define CREAR_PROCESO 2
-#define FINALIZAR_PROCESO 3
-#define SUSPENDER_PROCESO 4
-#define DES_SUSPENDER_PROCESO 5
-#define MEMORY_DUMP 6
+//mensaje de control
+#define DESCONEXION=-1
+typedef enum
+{
+	ENVIAR_NOMBRE_DE_IO_A_KERNEL,//[char* nombre_io]
+	BLOQUEAR_DISPOSITIVO_IO,//[int pid, int tiempo_bloqueo]
+    // Kernel a Memoria
+    OBTENER_INSTRUCCION;
+    CREAR_PROCESO;
+    FINALIZAR_PROCESO;
+    SUSPENDER_PROCESO;
+    DES_SUSPENDER_PROCESO;
+    MEMORY_DUMP;
+    // CPU a Memoria
+    LEER_MEMORIA;
+    ESCRIBIR_MEMORIA;
+    OBTENER_MARCO_PAGINA;
+    // Kernel hacia CPU
+    EJECUTAR_PROCESO;
+    DESALOJAR_PROCESO;
 
-// CPU a Memoria
-#define LEER_MEMORIA 7
-#define ESCRIBIR_MEMORIA 8
-#define OBTENER_MARCO_PAGINA 9
-
-// Kernel hacia CPU
-#define EJECUTAR_PROCESO 10
-#define DESALOJAR_PROCESO 11
-
-// Mensajes de control
-#define DESCONEXION -1
-#define OPERACION_DESCONOCIDA 99
-
-#endif 
+    // Mensajes de control
+    OPERACION_DESCONOCIDA;
+}op_code;
+#endif
