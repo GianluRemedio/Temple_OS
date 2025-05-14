@@ -30,6 +30,15 @@ t_pcb* buscar_pcb_en_todas_las_colas(int pid) {
     pcb = buscar_pcb_en_cola(cola_new, pid);
     if (pcb) return pcb;
 
+    pcb = buscar_pcb_en_cola(cola_exec, pid);
+    if (pcb) return pcb;
+
+    pcb = buscar_pcb_en_cola(cola_suspended_ready, pid);
+    if (pcb) return pcb;
+
+    pcb = buscar_pcb_en_cola(cola_suspended_blocked, pid);
+    if (pcb) return pcb;
+
     return NULL;
 }
 
@@ -63,9 +72,14 @@ void enviar_procesos_en_espera_a_io(int socket, int pid) {
     // Buscar el PCB que terminó su IO
     t_pcb* pcb = buscar_pcb_en_cola(cola_blocked, pid);
     if (pcb == NULL) {
-        log_error(kernel_logger, "No se encontró el PCB con PID %d", pid);
-        return;
+        pcb = buscar_pcb_en_cola(cola_suspended_blocked, pid);
+        if (pcb == NULL) {
+            log_error(kernel_logger, "No se encontró el PCB con PID %d", pid);
+            return;
+        }
     }
+
+
 
     // Buscar el IO correspondiente
     t_io* io = buscar_io_por_socket(socket);
@@ -77,8 +91,12 @@ void enviar_procesos_en_espera_a_io(int socket, int pid) {
     // Marcar IO como libre
     io->bloqueado = false;
 
-    // Mover el proceso que terminó su IO a READY
+    // Mover el proceso que terminó su IO a READY o SUSPENDED_READY
+    if (pcb->estado_actual == BLOCKED) {
     cambiar_estado(pcb, READY);
+    } else if (pcb->estado_actual == SUSPENDED_BLOCKED) {
+    cambiar_estado(pcb, SUSPENDED_READY);
+    }
 
     // Si hay más procesos esperando, despachar el siguiente
     if (!list_is_empty(io->lista_procesos_esperando_io)) {

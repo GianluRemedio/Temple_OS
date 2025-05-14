@@ -61,6 +61,8 @@ const char* estado_a_string(EstadoProceso estado) {
         case EXEC: return "EXEC";
         case BLOCKED: return "BLOCKED";
         case EXIT: return "EXIT";
+        case SUSPENDED_READY: return "SUSPENDED_READY";
+        case SUSPENDED_BLOCKED: return "SUSPENDED_BLOCKED";
         default: return "DESCONOCIDO";
     }
 }
@@ -102,6 +104,12 @@ void encolar_pcb(t_pcb* pcb, EstadoProceso estado) {
         case EXEC:
             list_add(cola_exec, pcb);
             break;
+        case SUSPENDED_READY:
+            list_add(cola_suspended_ready, pcb);
+            break;
+        case SUSPENDED_BLOCKED:
+            list_add(cola_suspended_blocked, pcb);
+            break;
         default:
             log_error(kernel_logger, "Estado no válido para encolar PCB");
             return;
@@ -125,6 +133,12 @@ void desencolar_pcb(t_pcb* pcb, EstadoProceso estado) {
             break;
         case EXEC:
             list_remove_element(cola_exec, pcb);
+            break;
+        case SUSPENDED_READY:
+            list_remove_element(cola_suspended_ready, pcb);
+            break;
+        case SUSPENDED_BLOCKED:
+            list_remove_element(cola_suspended_blocked, pcb);
             break;
         default:
             log_error(kernel_logger, "Estado no válido para desencolar PCB");

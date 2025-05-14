@@ -15,6 +15,8 @@ typedef enum {
     EXEC,
     BLOCKED,
     EXIT,
+    SUSPENDED_READY,
+    SUSPENDED_BLOCKED,
     ESTADO_COUNT
 } EstadoProceso;
 

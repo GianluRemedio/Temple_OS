@@ -67,6 +67,7 @@ extern t_list* cola_ready;
 extern t_list* cola_exec;
 extern t_list* cola_blocked;
 extern t_list* cola_exit;
-
+extern t_list* cola_suspended_ready;
+extern t_list* cola_suspended_blocked;
 
 #endif

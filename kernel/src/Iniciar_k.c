@@ -6,6 +6,8 @@ t_list* cola_ready;
 t_list* cola_blocked;
 t_list* cola_exit;
 t_list* cola_exec;
+t_list* cola_suspended_ready;
+t_list* cola_suspended_blocked;
 
 void iniciar_kernel(){
     iniciar_loggers();
@@ -18,6 +20,8 @@ void iniciar_kernel(){
     cola_blocked = list_create();
     cola_exit = list_create();
     cola_exec = list_create();
+    cola_suspended_ready = list_create();
+    cola_suspended_blocked = list_create();
 }
 void iniciar_loggers(){
     kernel_logger = log_create("cliente.log", "CL_LOG", 1, LOG_LEVEL_INFO);

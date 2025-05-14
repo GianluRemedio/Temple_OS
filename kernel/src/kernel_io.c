@@ -3,13 +3,14 @@
 void liberar_io(t_io* io) {
     if (io != NULL) {
         free(io->nombre_io);
+        list_destroy(io->lista_procesos_esperando_io);
         free(io);
     }
 }
 
 void* atender_kernel_io(void* arg) {
     int fd_io = *(int*)arg;
-    free(arg);  // Liberar fd_io después de desreferenciarlo
+    free(arg);  
 
     int salida = 1;
     while (salida) {
@@ -22,15 +23,8 @@ void* atender_kernel_io(void* arg) {
         case FIN_IO:
             recibir_fin_io(fd_io);
             break;
-        case -1:
-            log_error(kernel_logger, "IO desconectado.");
-            // Liberar el IO de la lista
-            // Buscar el IO correspondiente por socket
-
-
-            // y eliminarlo de la lista
-            list_remove_element(lista_io, buscar_io_por_socket(fd_io));
-            liberar_io(buscar_io_por_socket(fd_io));
+        case DESCONEXION:
+            manejar_desconexion_io(fd_io);
             salida = 0;
             break;
         default:
@@ -113,4 +107,43 @@ t_io* buscar_io_por_socket(int socket) {
         return io->socket == socket;
     }
     return list_find(lista_io, es_el_io);
+}
+
+
+void manejar_desconexion_io(int socket) {
+    log_error(kernel_logger, "IO desconectado.");
+
+    t_io* io = buscar_io_por_socket(socket);
+    if (io == NULL) {
+        log_error(kernel_logger, "No se pudo encontrar el IO para el socket %d", socket);
+        return;
+    }
+
+    // Finalizar el proceso que estaba ejecutando la IO (si hay uno)
+    if (io->bloqueado) {
+        t_pcb* pcb_en_ejecucion = NULL;
+        for (int i = 0; i < list_size(cola_blocked); i++) {
+            t_pcb* pcb = list_get(cola_blocked, i);
+            if (pcb->nombre_io_en_bloqueo && strcmp(pcb->nombre_io_en_bloqueo, io->nombre_io) == 0) {
+                pcb_en_ejecucion = pcb;
+                break;
+            }
+        }
+
+        if (pcb_en_ejecucion != NULL) {
+            cambiar_estado(pcb_en_ejecucion, EXIT);
+            log_info(kernel_logger, "## (%d) - Finaliza el proceso por desconexión de IO (en ejecución)", pcb_en_ejecucion->pid);
+        }
+    }
+
+    // Finalizar todos los procesos en espera de esta IO
+    while (!list_is_empty(io->lista_procesos_esperando_io)) {
+        t_pcb* pcb_esperando = list_remove(io->lista_procesos_esperando_io, 0);
+        cambiar_estado(pcb_esperando, EXIT);
+        log_info(kernel_logger, "## (%d) - Finaliza el proceso por desconexión de IO (esperando)", pcb_esperando->pid);
+    }
+
+    // Limpiar IO
+    list_remove_element(lista_io, io);
+    liberar_io(io);
 }
