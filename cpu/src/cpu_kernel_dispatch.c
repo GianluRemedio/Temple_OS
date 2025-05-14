@@ -26,3 +26,18 @@ void enviar_nombre_a_kernel_dispatch() {
 
     log_info(cpu_debug_logger, "Nombre del DISPATCH enviado al Kernel: %s", nombre_cpu);
 }
+
+void recibir_proceso_de_kernel(int socket) {
+    t_buffer* buffer = recibir_buffer(socket);
+    if (!buffer) {
+        log_error(cpu_logger, "Error al recibir el proceso.");
+        return;
+    }
+
+    int pc_inicial = extraer_entero(buffer);
+    program_counter = pc_inicial;
+
+    log_info(cpu_logger, "Proceso recibido con PC inicial = %d", program_counter);
+
+    liberar_buffer(buffer);
+}

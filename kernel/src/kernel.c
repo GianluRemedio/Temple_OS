@@ -114,9 +114,7 @@ void* escuchar_conexiones_interrupt(void* _) {
 
 int main(int argc, char* argv[]) {
     iniciar_kernel();
-
-    lista_io = list_create();
-    lista_cpu = list_create();
+    
     // Iniciar servidores
     escucha_io_fd = iniciar_servidor(PUERTO_ESCUCHA_IO, kernel_logger);
     escucha_dispatch_fd = iniciar_servidor(PUERTO_ESCUCHA_DISPATCH, kernel_logger);

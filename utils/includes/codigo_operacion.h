@@ -19,6 +19,8 @@ typedef enum
     // CPU a Memoria
     LEER_MEMORIA,
     ESCRIBIR_MEMORIA,
+    FETCH_INSTRUCCION,
+    FETCH_INSTRUCCION_RESPUESTA,
     OBTENER_MARCO_PAGINA,
     // Kernel hacia CPU
     EJECUTAR_PROCESO,

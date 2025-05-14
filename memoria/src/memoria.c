@@ -25,4 +25,5 @@ int main(int argc, char* argv[]) {
     pthread_t hilo_kernel;
     pthread_create(&hilo_kernel,NULL,(void*)atender_memoria_kernel,NULL);
     pthread_join(hilo_kernel,NULL);
+    log_info(memoria_logger, "## Kernel Conectado - FD del socket: %d", cl_kernel_fd);
 }

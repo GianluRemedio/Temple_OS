@@ -24,4 +24,5 @@ int cl_dispatch_fd;
 int cl_interrupt_fd;
 
 char* nombre_cpu;
+int program_counter;
 #endif

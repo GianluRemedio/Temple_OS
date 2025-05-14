@@ -7,5 +7,5 @@
 
 void atender_cpu_kernel_dispatch();
 void enviar_nombre_a_kernel_dispatch();
-
+void recibir_proceso_de_kernel(int socket);
 #endif

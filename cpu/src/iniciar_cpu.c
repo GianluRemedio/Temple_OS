@@ -2,12 +2,12 @@
 
 
  void iniciar_loggers(){ 
-    cpu_logger = log_create("cliente.log", "CL_LOG", 1, LOG_LEVEL_INFO);
+    cpu_logger = log_create(string_from_format("./%s.log", nombre_cpu), nombre_cpu, 1, LOG_LEVEL_INFO);
     if (cpu_logger == NULL){
         perror("No se pudo crear o encontrar el archivo. (log CPU)");
         exit(EXIT_FAILURE);
     }
-     cpu_debug_logger = log_create("cliente.log", "CL_LOG", 1, LOG_LEVEL_INFO);
+     cpu_debug_logger = log_create(string_from_format("./%s.log", nombre_cpu), nombre_cpu, 1, LOG_LEVEL_INFO);
     if (cpu_debug_logger == NULL){
         perror("No se pudo crear o encontrar el archivo. (log debug CPU)");
         exit(EXIT_FAILURE);

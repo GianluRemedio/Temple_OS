@@ -27,4 +27,5 @@ extern int cl_dispatch_fd;
 extern int cl_interrupt_fd;
 
 extern char* nombre_cpu;
+extern int program_counter;
 #endif
