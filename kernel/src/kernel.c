@@ -1,5 +1,39 @@
 #include "../includes/kernel.h"
+//SOLO PARA PRUEBA
+    void prueba_syscall_io() {
+        // Crear PCB de prueba
+        t_pcb* pcb = crear_pcb(1, 64);
+        cambiar_estado(pcb, NEW);
 
+        // Buscar IO por nombre
+        char* nombre_io = "IMPRESORA";
+        int tiempo_bloqueo = 3000;
+
+
+        char* nombre_io_a_buscar;
+        bool tiene_nombre_io(void* ptr) {
+            t_io* io = (t_io*) ptr;
+            return strcmp(io->nombre_io, nombre_io_a_buscar) == 0;
+        }
+
+        nombre_io_a_buscar = nombre_io;
+        t_io* io = list_find(lista_io, tiene_nombre_io);
+
+        if (!io) {
+            log_error(kernel_logger, "No se encontró IO con nombre %s", nombre_io);
+            return;
+        }
+
+        // Cambiar estado a BLOCKED
+        cambiar_estado(pcb, BLOCKED);
+        log_info(kernel_logger, "## (%d) - Bloqueado por IO: %s", pcb->pid, nombre_io);
+
+        // Enviar PID y tiempo al IO
+        enviar_bloqueo_io(io->socket, pcb->pid, tiempo_bloqueo);
+
+        // Esperar confirmación de fin de IO
+    }
+// FIN DE SECCION PARA PRUEBAS
 t_io* crear_io(int socket) {
     t_io* io = malloc(sizeof(t_io));
     io->socket = socket;
@@ -11,12 +45,7 @@ void anadir_io(t_io* io) {
     list_add(lista_io, io);
 }
 
-void liberar_io(t_io* io) {
-    if (io != NULL) {
-        free(io->nombre_io);
-        free(io);
-    }
-}
+
 
 void liberar_lista_io() {
     for (int i = 0; i < list_size(lista_io); i++) {
@@ -146,12 +175,15 @@ int main(int argc, char* argv[]) {
     pthread_detach(hilo_escucha_dispatch);
     pthread_detach(hilo_escucha_interrupt);
 
-    // Hilos para  Memoria
+
+
+ // Hilos para  Memoria
     pthread_t  hilo_memoria;
 
     pthread_create(&hilo_memoria, NULL, (void*)atender_kernel_memoria, NULL);
     pthread_join(hilo_memoria, NULL);
 
     liberar_lista_io();
+
     return EXIT_SUCCESS;
 }

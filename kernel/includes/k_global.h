@@ -3,7 +3,7 @@
 // Variables globales.
 // -Para evitar errores de variables declaradas doble.
 // -Para modularizar el trabajo. Evitar dependencias circulares.
-
+#include <commons/collections/list.h>
 #include <../../utils/includes/utils.h>
 #include <commons/log.h>
 #include <stdio.h>
@@ -11,10 +11,12 @@
 #include <commons/string.h>
 #include <commons/config.h>
 #include "iniciar_k.h"
-#include "kernel_cpu_dispatch.h"
-#include "kernel_cpu_interrupt.h"
-#include "kernel_io.h"
-#include "kernel_memoria.h"
+
+//? no se si es necesario incluir esto
+//#include "kernel_cpu_dispatch.h"
+//#include "kernel_cpu_interrupt.h"
+//#include "kernel_io.h"
+//#include "kernel_memoria.h"
 #include <pthread.h>
 #include <errno.h>
 extern t_log* kernel_logger;
@@ -27,7 +29,10 @@ extern t_list* lista_cpu;
 typedef struct {
     int socket;
     char* nombre_io;
+    bool bloqueado;
+    t_list* lista_procesos_esperando_io;
 } t_io;
+
 typedef struct {
     int socket_dispatch;  // Socket para conexión Dispatch
     int socket_interrupt; // Socket para conexión Interrupt
@@ -53,5 +58,15 @@ extern char* ALGORITMO_COLA_NEW;
 extern char* ALFA;
 extern char* TIEMPO_SUSPENSION;
 extern char* LOG_LEVEL;
+
+extern int pid_counter;
+
+
+extern t_list* cola_new;
+extern t_list* cola_ready;
+extern t_list* cola_exec;
+extern t_list* cola_blocked;
+extern t_list* cola_exit;
+
 
 #endif

@@ -1,10 +1,23 @@
 #include "../includes/iniciar_k.h"
+
+
+t_list* cola_new;
+t_list* cola_ready;
+t_list* cola_blocked;
+t_list* cola_exit;
+t_list* cola_exec;
+
 void iniciar_kernel(){
     iniciar_loggers();
     iniciar_config();
     imprimir_configs();
 
     lista_io = list_create();
+    cola_new = list_create();
+    cola_ready = list_create();
+    cola_blocked = list_create();
+    cola_exit = list_create();
+    cola_exec = list_create();
 }
 void iniciar_loggers(){
     kernel_logger = log_create("cliente.log", "CL_LOG", 1, LOG_LEVEL_INFO);

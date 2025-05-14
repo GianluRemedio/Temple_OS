@@ -8,4 +8,5 @@
 void * atender_io_kernel();
 void enviar_nombre_a_kernel();
 void recibir_bloqueo(int socket);
+void enviar_fin_io(int socket, int pid);
 #endif
