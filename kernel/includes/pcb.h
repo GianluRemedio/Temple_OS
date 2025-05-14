@@ -1,0 +1,51 @@
+#ifndef PCB_H_
+#define PCB_H_
+
+#include <stdlib.h>
+#include <stdio.h>
+#include <stdint.h>  // Para uint64_t
+#include <string.h>
+#include <sys/time.h>
+#include <commons/log.h>
+#include "../includes/k_global.h"
+// Para índices de estados
+typedef enum {
+    NEW,
+    READY,
+    EXEC,
+    BLOCKED,
+    EXIT,
+    ESTADO_COUNT
+} EstadoProceso;
+
+// Estructura para las métricas
+typedef struct {
+    int veces_en_estado[ESTADO_COUNT];       // Cantidad de veces en cada estado
+    uint64_t tiempo_en_estado[ESTADO_COUNT]; // Tiempo total en cada estado (ms)
+} t_metricas;
+
+// Estructura del PCB (Process Control Block)
+typedef struct {
+    int pid;
+    int pc;
+    EstadoProceso estado_actual;             // Usamos enum en lugar de string
+    int tamanio;
+    t_metricas metricas;
+    uint64_t timestamp_ultimo_cambio;        // Para calcular tiempo en estado
+    char* nombre_io_en_bloqueo;              // Si está bloqueado por IO
+    int tiempo_bloqueo;                      // Tiempo de bloqueo en ms
+} t_pcb;
+
+
+// Funciones para manejar el tiempo
+uint64_t get_time_in_milliseconds();
+// Funciones para manejar PCBs
+t_pcb* crear_pcb(int tamanio);
+void cambiar_estado(t_pcb* pcb, EstadoProceso nuevo_estado);
+void loggear_cambio_estado(t_pcb* pcb, EstadoProceso anterior, EstadoProceso nuevo);
+void destruir_pcb(t_pcb* pcb);
+const char* estado_a_string(EstadoProceso estado);
+
+void encolar_pcb(t_pcb* pcb, EstadoProceso estado);
+void desencolar_pcb(t_pcb* pcb, EstadoProceso estado);
+#endif // PCB_H_

@@ -13,7 +13,7 @@ void * atender_io_kernel() {
                 salida = false;
                 break;
             default:
-                log_warning(io_logger, "Operación desconocida recibida.");
+                log_warning(io_logger, "Operación desconocida recibida. %d", cod_op);
                 break;
         }
     }
@@ -44,7 +44,19 @@ void recibir_bloqueo(int socket) {
     // Log obligatorio
     log_info(io_logger, "## PID: %d - Inicio de IO - Tiempo: %d", pid, tiempo_bloqueo);
 
-    usleep(tiempo_bloqueo * 1000);  // Simula el bloqueo
-
+    usleep(tiempo_bloqueo*1000);// Simula el bloqueo del IO
+    //TODO: VER SI EL SLEEP DEBE SER DIRECTAMENTE EL TIEMPO DE BLOQUEO O SI SE DEBE MULTIPLICAR POR 1000
+    // Enviar confirmación de fin de IO
+    enviar_fin_io(socket, pid);
+    
     liberar_buffer(buffer);
+
+}
+
+void enviar_fin_io(int socket, int pid) {
+    t_buffer* buffer = crear_buffer();
+    agregar_int_a_buffer(buffer, pid);
+    t_paquete* paquete = crear_paquete_con_codigo_de_operacion(FIN_IO, buffer);
+    enviar_paquete(paquete, socket);
+    liberar_paquete(paquete);
 }

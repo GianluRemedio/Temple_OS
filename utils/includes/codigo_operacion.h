@@ -9,6 +9,7 @@ typedef enum
 	BLOQUEAR_DISPOSITIVO_IO,//[int pid, int tiempo_bloqueo]
     ENVIAR_NOMBRE_DE_DISPATCH_A_KERNEL, // [char* nombre_dispatch]
 	ENVIAR_NOMBRE_DE_INTERRUPT_A_KERNEL, // [char* nombre_interrupt]
+    FIN_IO, // [int pid]
     // Kernel a Memoria
     OBTENER_INSTRUCCION,
     CREAR_PROCESO,
@@ -26,5 +27,6 @@ typedef enum
 
     // Mensajes de control
     OPERACION_DESCONOCIDA,
+
 }op_code;
 #endif
