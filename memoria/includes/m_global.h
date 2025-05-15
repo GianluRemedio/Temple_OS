@@ -12,10 +12,21 @@
 #include "memoria_cpu.h" 
 #include "memoria_kernel.h" 
 #include <pthread.h>
+typedef struct {
+    int pid;                  // Identificador del proceso
+    int tamanio;              // Tamaño total del proceso
+    int paginas;              // Cantidad de páginas asignadas
+    t_list* tabla_paginas;    // Estructura para administrar sus páginas en memoria
+} t_proceso_memoria;
+typedef struct {
+    int pid;                  // Identificador del proceso
+    t_list* instrucciones;    // Lista con todas las instrucciones del proceso
+} t_archivo_pseudocodigo;
 
 extern t_log* memoria_logger;
 extern t_log* memoria_log_debug;
 extern t_config* memoria_config;
+extern t_list* lista_procesos_memoria;
 
 extern char* PUERTO_ESCUCHA;
 extern char* TAM_MEMORIA;

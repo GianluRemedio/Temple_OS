@@ -4,8 +4,8 @@ void iniciar_kernel(){
     iniciar_loggers();
     iniciar_config();
     imprimir_configs();
-
     lista_io = list_create();
+    lista_cpu = list_create();
     cola_new = list_create();
     cola_ready = list_create();
     cola_blocked = list_create();

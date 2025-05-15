@@ -1,6 +1,7 @@
 #include "../includes/iniciar_m.h"
 
 void iniciar_memoria() {
+    lista_procesos_memoria = list_create();
     iniciar_loggers();
     iniciar_config();
     imprimir_configs();

@@ -9,6 +9,7 @@
 t_log* memoria_logger;
 t_log* memoria_log_debug;
 t_config* memoria_config;
+t_list* lista_procesos_memoria;
 
 char* PUERTO_ESCUCHA;
 char* TAM_MEMORIA;

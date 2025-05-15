@@ -5,6 +5,6 @@
 
 
 void atender_memoria_cpu();
-
+void enviar_instruccion(int socket);
 
 #endif
