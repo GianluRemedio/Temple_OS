@@ -1,14 +1,5 @@
 #include "../includes/iniciar_k.h"
 
-
-t_list* cola_new;
-t_list* cola_ready;
-t_list* cola_blocked;
-t_list* cola_exit;
-t_list* cola_exec;
-t_list* cola_suspended_ready;
-t_list* cola_suspended_blocked;
-
 void iniciar_kernel(){
     iniciar_loggers();
     iniciar_config();
@@ -49,17 +40,17 @@ PUERTO_MEMORIA = config_get_string_value(kernel_config, "PUERTO_MEMORIA");
 PUERTO_ESCUCHA_DISPATCH = config_get_string_value(kernel_config, "PUERTO_ESCUCHA_DISPATCH");
 PUERTO_ESCUCHA_INTERRUPT = config_get_string_value(kernel_config, "PUERTO_ESCUCHA_INTERRUPT");
 PUERTO_ESCUCHA_IO = config_get_string_value(kernel_config, "PUERTO_ESCUCHA_IO");
-ALGORITMO_PLANIFICACION = config_get_string_value(kernel_config, "ALGORITMO_PLANIFICACION");
-ALGORITMO_COLA_NEW = config_get_string_value(kernel_config, "ALGORITMO_COLA_NEW");
+ALGORITMO_INGRESO_A_READY= config_get_string_value(kernel_config, "ALGORITMO_INGRESO_A_READY");
+ALGORITMO_CORTO_PLAZO = config_get_string_value(kernel_config, "ALGORITMO_CORTO_PLAZO");
 ALFA = config_get_string_value(kernel_config, "ALFA");
 TIEMPO_SUSPENSION = config_get_string_value(kernel_config, "TIEMPO_SUSPENSION");
 LOG_LEVEL = config_get_string_value(kernel_config, "LOG_LEVEL");
 
-if(IP_MEMORIA == NULL || PUERTO_MEMORIA == NULL || PUERTO_ESCUCHA_DISPATCH == NULL || PUERTO_ESCUCHA_INTERRUPT == NULL || PUERTO_ESCUCHA_IO == NULL || ALGORITMO_PLANIFICACION == NULL || ALGORITMO_COLA_NEW == NULL || ALFA == NULL || TIEMPO_SUSPENSION == NULL || LOG_LEVEL == NULL){
+if(IP_MEMORIA == NULL || PUERTO_MEMORIA == NULL || PUERTO_ESCUCHA_DISPATCH == NULL || PUERTO_ESCUCHA_INTERRUPT == NULL || PUERTO_ESCUCHA_IO == NULL || ALGORITMO_INGRESO_A_READY == NULL || ALGORITMO_CORTO_PLAZO == NULL || ALFA == NULL || TIEMPO_SUSPENSION == NULL || LOG_LEVEL == NULL){
     printf("Error al intentar cargar el config.");
     exit(EXIT_FAILURE);}
 
 }
 void imprimir_configs(){
-log_info(kernel_logger, "KERNEL ALGORITMO PLANIFICACION: %s", ALGORITMO_PLANIFICACION);
+log_info(kernel_logger, "KERNEL ALGORITMO PLANIFICACION: %s", ALGORITMO_INGRESO_A_READY);
 }

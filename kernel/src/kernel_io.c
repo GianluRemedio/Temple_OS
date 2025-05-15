@@ -10,7 +10,7 @@ void liberar_io(t_io* io) {
 
 void* atender_kernel_io(void* arg) {
     int fd_io = *(int*)arg;
-    free(arg);  
+    free(arg);
 
     int salida = 1;
     while (salida) {
@@ -59,12 +59,6 @@ void recibir_nombre_io(int socket) {
 
     free(nombre_io);
     liberar_buffer(buffer);
-
-    //OJO:SOLO ES PARA PRUEBAS
-    printf("Iniciando prueba de syscall IO... cod op:%d \n",FIN_IO);
-    // Simular syscall IO
-    prueba_syscall_io_multiple();
-    //FIN DE SECCION PARA PRUEBAS
 }
 
 void recibir_fin_io(int socket) {

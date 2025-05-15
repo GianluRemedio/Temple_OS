@@ -1,39 +1,5 @@
 #include "../includes/kernel.h"
-//SOLO PARA PRUEBA
-void prueba_syscall_io_multiple() {
-    char* nombre_io = "IMPRESORA";
-    int tiempo_bloqueo = 3000;
 
-    // Crear primer PCB
-    t_pcb* pcb1 = crear_pcb(64);
-
-    manejar_syscall_io(pcb1, nombre_io, tiempo_bloqueo);
-
-    // Crear segundo PCB
-    t_pcb* pcb2 = crear_pcb(64);
-
-    manejar_syscall_io(pcb2, nombre_io, tiempo_bloqueo);
-
-    // Crear tercer PCB
-    t_pcb* pcb3 = crear_pcb(64);
-
-    manejar_syscall_io(pcb3, nombre_io, tiempo_bloqueo);
-
-    // Verificar estados
-    log_info(kernel_logger, "PCB1 estado: %d (esperado: BLOCKED)", pcb1->estado_actual);
-    log_info(kernel_logger, "PCB2 estado: %d (esperado: BLOCKED)", pcb2->estado_actual);
-    log_info(kernel_logger, "PCB3 estado: %d (esperado: BLOCKED)", pcb3->estado_actual);
-
-    // Verificar que solo uno esté siendo atendido y los otros en la lista de espera
-    t_io* io = buscar_io_por_nombre(nombre_io);
-    if (io != NULL) {
-        log_info(kernel_logger, "IO %s está %s", nombre_io, io->bloqueado ? "ocupado" : "libre");
-        log_info(kernel_logger, "Cantidad de procesos esperando en IO %s: %d", nombre_io, list_size(io->lista_procesos_esperando_io));
-    } else {
-        log_error(kernel_logger, "No se encontró el IO %s", nombre_io);
-    }
-}
-//fim SECCION PARA PRUEBAS
 t_io* crear_io(int socket) {
     t_io* io = malloc(sizeof(t_io));
     io->socket = socket;

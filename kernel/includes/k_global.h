@@ -38,6 +38,7 @@ typedef struct {
     int socket_interrupt; // Socket para conexión Interrupt
     char* nombre_cpu;     // Identificador de la CPU
     t_log* logger_cpu;
+    bool ocupada;         // Indica si la CPU está ocupada
 } t_cpu;
 
 extern int escucha_interrupt_fd;
@@ -53,8 +54,8 @@ extern char* PUERTO_MEMORIA;
 extern char* PUERTO_ESCUCHA_DISPATCH;
 extern char* PUERTO_ESCUCHA_INTERRUPT;
 extern char* PUERTO_ESCUCHA_IO;
-extern char* ALGORITMO_PLANIFICACION;
-extern char* ALGORITMO_COLA_NEW;
+extern char* ALGORITMO_INGRESO_A_READY;
+extern char* ALGORITMO_CORTO_PLAZO;
 extern char* ALFA;
 extern char* TIEMPO_SUSPENSION;
 extern char* LOG_LEVEL;
