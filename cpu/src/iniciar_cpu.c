@@ -1,7 +1,7 @@
 #include "../includes/iniciar_cpu.h"
 
 
- void iniciar_loggers(){ 
+ void iniciar_loggers(){
     cpu_logger = log_create(string_from_format("./%s.log", nombre_cpu), nombre_cpu, 1, LOG_LEVEL_INFO);
     if (cpu_logger == NULL){
         perror("No se pudo crear o encontrar el archivo. (log CPU)");
@@ -22,7 +22,7 @@
             perror("No se pudo cargar el archivo de configuracion");
             exit(EXIT_FAILURE);
         }
-    }  
+    }
     IP_MEMORIA = config_get_string_value(cpu_config, "IP_MEMORIA");
     PUERTO_MEMORIA = config_get_string_value(cpu_config, "PUERTO_MEMORIA");
     IP_KERNEL = config_get_string_value(cpu_config, "IP_KERNEL");
@@ -41,14 +41,14 @@
     exit(EXIT_FAILURE);}
 
 }
-                  
+
 void inicializar_cpu(){
     iniciar_loggers();
     iniciar_config();
 }
 
 
-   
+
 
 /* int conectar_a_servidor(char* ip, int puerto, char* nombre) {
     struct sockaddr_in direccion;
@@ -71,7 +71,7 @@ int get_log_level_from_string(const char* level) {
     if (strcmp(level, "INFO") == 0) return LOG_LEVEL_INFO;
     if (strcmp(level, "WARNING") == 0) return LOG_LEVEL_WARNING;
     if (strcmp(level, "ERROR") == 0) return LOG_LEVEL_ERROR;
-    return LOG_LEVEL_INFO; 
+    return LOG_LEVEL_INFO;
 }
  */
 

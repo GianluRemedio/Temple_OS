@@ -34,7 +34,7 @@ void recibir_proceso_de_kernel(int socket) {
         return;
     }
 
-    int pc_inicial = extraer_entero(buffer);
+    int pc_inicial = extraer_int(buffer);
     program_counter = pc_inicial;
 
     log_info(cpu_logger, "Proceso recibido con PC inicial = %d", program_counter);

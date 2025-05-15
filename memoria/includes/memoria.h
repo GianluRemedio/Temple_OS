@@ -13,7 +13,7 @@ t_list* lista_procesos_memoria;
 
 char* PUERTO_ESCUCHA;
 char* TAM_MEMORIA;
-char* TAM_PAGINA;
+int TAM_PAGINA;
 char* ENTRADAS_POR_TABLA;
 char* CANTIDAD_NIVELES;
 char* RETARDO_MEMORIA;

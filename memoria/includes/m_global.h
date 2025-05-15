@@ -8,9 +8,9 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <commons/config.h>
-#include "iniciar_m.h" 
-#include "memoria_cpu.h" 
-#include "memoria_kernel.h" 
+#include "iniciar_m.h"
+#include "memoria_cpu.h"
+#include "memoria_kernel.h"
 #include <pthread.h>
 typedef struct {
     int pid;                  // Identificador del proceso
@@ -30,7 +30,7 @@ extern t_list* lista_procesos_memoria;
 
 extern char* PUERTO_ESCUCHA;
 extern char* TAM_MEMORIA;
-extern char* TAM_PAGINA;
+extern int TAM_PAGINA;
 extern char* ENTRADAS_POR_TABLA;
 extern char* CANTIDAD_NIVELES;
 extern char* RETARDO_MEMORIA;

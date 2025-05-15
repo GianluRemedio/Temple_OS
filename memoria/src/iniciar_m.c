@@ -30,9 +30,10 @@ void iniciar_config() {
             exit(EXIT_FAILURE);
         }
 }
+
 PUERTO_ESCUCHA = config_get_string_value(memoria_config, "PUERTO_ESCUCHA");
 TAM_MEMORIA = config_get_string_value(memoria_config, "TAM_MEMORIA");
-TAM_PAGINA = config_get_string_value(memoria_config, "TAM_PAGINA");
+TAM_PAGINA = config_get_int_value(memoria_config, "TAM_PAGINA");
 ENTRADAS_POR_TABLA = config_get_string_value(memoria_config, "ENTRADAS_POR_TABLA");
 CANTIDAD_NIVELES = config_get_string_value(memoria_config, "CANTIDAD_NIVELES");
 RETARDO_MEMORIA = config_get_string_value(memoria_config, "RETARDO_MEMORIA");

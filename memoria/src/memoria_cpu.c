@@ -22,12 +22,14 @@ void atender_memoria_cpu(){
 
 void enviar_instruccion(int socket_cpu) {
     log_info(memoria_logger, "Recibiendo solicitud de instrucción...");
-    
-    t_buffer* buffer = recibir_buffer(socket_cpu);
-    int pc_recibido = extraer_entero(buffer); // Obtener el PC
 
+    t_buffer* buffer = recibir_buffer(socket_cpu);
+    int pc_recibido = extraer_int(buffer); // Obtener el PC
+	int pid_recibido = extraer_int(buffer); // Obtener el PID
+	//? CREO QUE FALTA LIBERAR EL BUFFER
+	liberar_buffer(buffer);
     log_info(memoria_logger, "Buscando instrucción para PC=%d", pc_recibido);
-    char* instruccion = obtener_instruccion(pc_recibido); // Obtener la instrucción
+    char* instruccion = obtener_instruccion_desde_kernel(pc_recibido, pid_recibido); // Obtener la instrucción FALTA FUNCIONAMIENTO
 
     t_buffer* buffer_respuesta = crear_buffer();
     agregar_string_a_buffer(buffer_respuesta, instruccion);
@@ -38,3 +40,10 @@ void enviar_instruccion(int socket_cpu) {
 
     free(instruccion);
 }
+
+char* obtener_instruccion_desde_kernel(int pc, int pid) {
+	log_info(memoria_logger, "Obteniendo instrucción desde Kernel para PID %d y PC %d", pid, pc);
+	char* instruccion = strdup("NOOP"); // Simulación de la instrucción
+	return instruccion;
+}
+

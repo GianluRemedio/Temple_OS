@@ -6,6 +6,7 @@
 #include <commons/log.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <commons/string.h>
 #include <commons/config.h>
 #include <string.h>
 #include <pthread.h>

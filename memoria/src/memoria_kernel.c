@@ -16,7 +16,7 @@ void atender_memoria_kernel(){
         case CREAR_PROCESO:
             recibir_creacion_proceso(cl_kernel_fd);
             break;
-        case OBTENER_INSTRUCCION: 
+        case OBTENER_INSTRUCCION:
             obtener_instruccion(cl_kernel_fd);
             break;
 		case -1:
@@ -32,32 +32,32 @@ void atender_memoria_kernel(){
 }
 
 void obtener_instruccion(int socket_kernel){
-log_info(memoria_logger, "Solicitud de instrucción recibida.");
-t_buffer* buffer = recibir_buffer(socket_kernel);
-if (buffer == NULL) {
-   log_error(memoria_logger, "Error al recibir el buffer de solicitud.");
-   break;
- }
-int pid = extraer_int(buffer);
-int program_counter = extraer_int(buffer);
-log_info(memoria_logger, "Recibido PID: %d, PC: %d", pid, program_counter);
+    log_info(memoria_logger, "Solicitud de instrucción recibida.");
+    t_buffer* buffer = recibir_buffer(socket_kernel);
+    if (buffer == NULL) {
+        log_error(memoria_logger, "Error al recibir el buffer de solicitud.");
+        return;
+    }
+    int pid = extraer_int(buffer);
+    int program_counter = extraer_int(buffer);
+    log_info(memoria_logger, "Recibido PID: %d, PC: %d", pid, program_counter);
 
-char* instruccion = obtener_instruccion_memoria(pid, program_counter);
-log_info(memoria_logger, "Instrucción obtenida: %s", instruccion);
-t_buffer* buffer_respuesta = crear_buffer();
-agregar_string_a_buffer(buffer_respuesta, instruccion);
+    char* instruccion = obtener_instruccion_memoria(pid, program_counter);
+    log_info(memoria_logger, "Instrucción obtenida: %s", instruccion);
+    t_buffer* buffer_respuesta = crear_buffer();
+    agregar_string_a_buffer(buffer_respuesta, instruccion);
 
-// enviar_buffer(cl_kernel_fd, buffer_respuesta);  AGREGAR ESTA FUNCION
+    // enviar_buffer(cl_kernel_fd, buffer_respuesta);  AGREGAR ESTA FUNCION
 
-liberar_buffer(buffer);
-liberar_buffer(buffer_respuesta);
-free(instruccion);
+    liberar_buffer(buffer);
+    liberar_buffer(buffer_respuesta);
+    free(instruccion);
 }
 
 void recibir_creacion_proceso(int socket_kernel) {
     t_buffer* buffer = recibir_buffer(socket_kernel);
-    int pid = extraer_entero(buffer);
-    int tamanio = extraer_entero(buffer);
+    int pid = extraer_int(buffer);
+    int tamanio = extraer_int(buffer);
 
     log_info(memoria_logger, "## PID: %d - Proceso Creado - Tamaño: %d", pid, tamanio);
 
@@ -74,4 +74,9 @@ void crear_proceso_memoria(int pid, int tamanio) {
     log_info(memoria_logger, "Proceso %d asignado %d páginas.", pid, nuevo_proceso->paginas);
 
     list_add(lista_procesos_memoria, nuevo_proceso); // Agregar proceso a la lista global
+}
+
+int calcular_paginas_necesarias(int tamanio_proceso) {
+    // Tamaño de la página en bytes (ajustar según sea necesario)
+    return (tamanio_proceso + TAM_PAGINA - 1) / TAM_PAGINA;  // ceil()
 }

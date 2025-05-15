@@ -23,7 +23,7 @@ void fetch_instruccion() {
     log_info(cpu_logger, "Solicitando instrucción en PC=%d", program_counter);
 
     t_buffer* buffer = crear_buffer();
-    agregar_entero_a_buffer(buffer, program_counter);
+    agregar_int_a_buffer(buffer, program_counter);
 
     t_paquete* paquete = crear_paquete_con_codigo_de_operacion(FETCH_INSTRUCCION, buffer);
     enviar_paquete(paquete, socket_memoria_fd);
