@@ -47,3 +47,12 @@ void recibir_nombre_dispatch(int socket) {
     free(nombre_dispatch);
     liberar_buffer(buffer);
 }
+
+void enviar_proceso_a_cpu(t_cpu* cpu, t_pcb* pcb) {
+    t_buffer* buffer = crear_buffer();
+    agregar_int_a_buffer(buffer, pcb->pid);
+    agregar_int_a_buffer(buffer, pcb->pc);
+    t_paquete* paquete = crear_paquete_con_codigo_de_operacion(EJECUTAR_PROCESO, buffer);
+    enviar_paquete(paquete, cpu->socket_dispatch);
+    liberar_paquete(paquete);
+    }

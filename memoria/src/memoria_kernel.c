@@ -58,9 +58,9 @@ void recibir_creacion_proceso(int socket_kernel) {
     t_buffer* buffer = recibir_buffer(socket_kernel);
     int pid = extraer_int(buffer);
     int tamanio = extraer_int(buffer);
+    char* nombre_archivo_pseudocodigo = extraer_string(buffer);
 
-    log_info(memoria_logger, "## PID: %d - Proceso Creado - Tamaño: %d", pid, tamanio);
-
+    //?fijense que tienen que chekear si tiene suficiente espacio para el proceso, y en base a eso manda a kernel si puede o no inicializar el proceso
     crear_proceso_memoria(pid, tamanio); // Reservar espacio en Memoria
     liberar_buffer(buffer);
 }
@@ -72,7 +72,8 @@ void crear_proceso_memoria(int pid, int tamanio) {
     nuevo_proceso->paginas = calcular_paginas_necesarias(tamanio);
 
     log_info(memoria_logger, "Proceso %d asignado %d páginas.", pid, nuevo_proceso->paginas);
-
+    
+    log_info(memoria_logger, "## PID: %d - Proceso Creado - Tamaño: %d", pid, tamanio);
     list_add(lista_procesos_memoria, nuevo_proceso); // Agregar proceso a la lista global
 }
 

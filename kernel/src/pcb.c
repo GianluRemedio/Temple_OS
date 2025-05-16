@@ -10,12 +10,28 @@ uint64_t get_time_in_milliseconds() {
 
 
 // Crear un nuevo PCB
-t_pcb* crear_pcb(int tamanio) {
+t_pcb* crear_pcb(int tamanio, char* nombre_archivo) {
+    if (tamanio <= 0) {
+        log_error(kernel_logger, "Error: Tamaño del PCB debe ser mayor que 0");
+        return NULL;
+    }
+    if (nombre_archivo == NULL) {
+        log_error(kernel_logger, "Error: Nombre de archivo no puede ser NULL");
+        return NULL;
+    }
+    // Crear el PCB
     t_pcb* pcb = malloc(sizeof(t_pcb));
+    if (pcb == NULL) {
+        log_error(kernel_logger, "Error: No se pudo asignar memoria para el PCB");
+        return NULL;
+    }
+    // Inicializar el PCB
+    pcb->nombre_archivo_pseudocodigo = strdup(nombre_archivo); // Copia segura del string
     pcb->pid = pid_counter;
     pcb->pc = 0;
     pcb->estado_actual = NEW;
     pcb->tamanio = tamanio;
+    //? creo que esto esta de mas, porque abajo hace lo mismo
     for (int i = 0; i < 5; i++) {
         pcb->metricas.veces_en_estado[i] = 0;
         pcb->metricas.tiempo_en_estado[i] = 0;
@@ -79,6 +95,9 @@ void loggear_cambio_estado(t_pcb* pcb, EstadoProceso estado_anterior, EstadoProc
 void destruir_pcb(t_pcb* pcb) {
     if (pcb == NULL) return;
 
+    if (pcb->nombre_archivo_pseudocodigo != NULL) {
+        free(pcb->nombre_archivo_pseudocodigo);
+    }
     if (pcb->nombre_io_en_bloqueo != NULL) {
         free(pcb->nombre_io_en_bloqueo);
     }

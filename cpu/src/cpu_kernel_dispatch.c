@@ -33,7 +33,8 @@ void recibir_proceso_de_kernel(int socket) {
         log_error(cpu_logger, "Error al recibir el proceso.");
         return;
     }
-
+    //no se como lo llames al pid que te manda kernel, pero el tp dice que te mando pid y pc del proceso :D
+    int pid_recibido = extraer_int(buffer);
     int pc_inicial = extraer_int(buffer);
     program_counter = pc_inicial;
 

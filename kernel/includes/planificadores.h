@@ -5,6 +5,7 @@
 #include "k_global.h"
 #include "pcb.h"
 #include "kernel_procesos.h"
+#include "kernel_cpu_dispatch.h"
 // Hilos de planificación
 void* planificador_largo_plazo(void* _);
 void* planificador_corto_plazo(void* _);
@@ -12,6 +13,6 @@ void* planificador_corto_plazo(void* _);
 // Funciones auxiliares
 bool solicitar_inicio_proceso(t_pcb* pcb);
 t_cpu* obtener_cpu_libre();
-void enviar_a_cpu(t_cpu* cpu, t_pcb* pcb);
+
 
 #endif // PLANIFICACION_H

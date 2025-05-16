@@ -71,4 +71,6 @@ extern t_list* cola_exit;
 extern t_list* cola_suspended_ready;
 extern t_list* cola_suspended_blocked;
 
+extern bool estado_STOP;
+
 #endif

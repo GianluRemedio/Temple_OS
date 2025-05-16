@@ -2,21 +2,26 @@
 
 void* planificador_largo_plazo(void* _) {
     while (1) {
-        if (!list_is_empty(cola_new)) {
-            if (strcmp(ALGORITMO_INGRESO_A_READY, "FIFO") == 0) {
-                t_pcb* pcb = list_get(cola_new, 0);
-                if (solicitar_inicio_proceso(pcb)) {
-                    cambiar_estado(pcb, READY);
-                    log_info(kernel_logger, "## PID: %d - Ingresado a READY por FIFO", pcb->pid);
-                }
-            } else if (strcmp(ALGORITMO_INGRESO_A_READY, "PMCP") == 0) {
-                // Lógica para Proceso Más Chico Primero
-            } else {
-                log_error(kernel_logger, "Algoritmo de ingreso a READY no soportado: %s", ALGORITMO_INGRESO_A_READY);
-            }
-        }
+        if (!estado_STOP) {
+            if (!list_is_empty(cola_new)) {
+                if (strcmp(ALGORITMO_INGRESO_A_READY, "FIFO") == 0) {
+                    t_pcb* pcb = list_get(cola_new, 0);
+                    if (solicitar_inicio_proceso(pcb)) {
+                        cambiar_estado(pcb, READY);
+                        log_info(kernel_logger, "## PID: %d - Ingresado a READY por FIFO", pcb->pid);
+                    }
 
-        usleep(100000); // 100ms
+
+
+                } else if (strcmp(ALGORITMO_INGRESO_A_READY, "PMCP") == 0) {
+                    // Lógica para Proceso Más Chico Primero
+
+
+                } else {
+                    log_error(kernel_logger, "Algoritmo de ingreso a READY no soportado: %s", ALGORITMO_INGRESO_A_READY);
+                }
+                }
+        }
     }
     return NULL;
 }
@@ -31,7 +36,7 @@ void* planificador_corto_plazo(void* _) {
                 t_cpu* cpu_libre = obtener_cpu_libre();
                 if (cpu_libre != NULL) {
                     cambiar_estado(pcb, EXEC);
-                    enviar_a_cpu(cpu_libre, pcb);
+                    enviar_proceso_a_cpu(cpu_libre, pcb);
                     log_info(kernel_logger, "## PID: %d - Enviado a CPU por FIFO", pcb->pid);
                 } else {
                     list_add(cola_ready, pcb); // Reencolar si no hay CPU
@@ -64,7 +69,4 @@ t_cpu* obtener_cpu_libre() {
     return NULL;
 }
 
-void enviar_a_cpu(t_cpu* cpu, t_pcb* pcb) {
-    log_info(kernel_logger, "Enviando PID %d a CPU (socket %d)", pcb->pid, cpu->socket_dispatch);
-    // En el futuro: enviar por socket
-}
+

@@ -35,3 +35,5 @@ t_list* cola_blocked = NULL;
 t_list* cola_exit = NULL;
 t_list* cola_suspended_ready = NULL;
 t_list* cola_suspended_blocked = NULL;
+
+bool estado_STOP = true;

@@ -28,6 +28,7 @@ typedef struct {
 
 // Estructura del PCB (Process Control Block)
 typedef struct {
+    char* nombre_archivo_pseudocodigo;               // Nombre del archivo asociado al proceso
     int pid;
     int pc;
     EstadoProceso estado_actual;             // Usamos enum en lugar de string
@@ -42,7 +43,7 @@ typedef struct {
 // Funciones para manejar el tiempo
 uint64_t get_time_in_milliseconds();
 // Funciones para manejar PCBs
-t_pcb* crear_pcb(int tamanio);
+t_pcb* crear_pcb(int tamanio, char* nombre_archivo);
 void cambiar_estado(t_pcb* pcb, EstadoProceso nuevo_estado);
 void loggear_cambio_estado(t_pcb* pcb, EstadoProceso anterior, EstadoProceso nuevo);
 void destruir_pcb(t_pcb* pcb);
