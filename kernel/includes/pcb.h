@@ -7,7 +7,10 @@
 #include <string.h>
 #include <sys/time.h>
 #include <commons/log.h>
+#include <commons/temporal.h>
 #include "../includes/k_global.h"
+
+#include <semaphore.h> // Para semáforos
 // Para índices de estados
 typedef enum {
     NEW,
@@ -34,9 +37,13 @@ typedef struct {
     EstadoProceso estado_actual;             // Usamos enum en lugar de string
     int tamanio;
     t_metricas metricas;
-    uint64_t timestamp_ultimo_cambio;        // Para calcular tiempo en estado
+    t_temporal* temporizador_estado; // Para calcular tiempo en estado
     char* nombre_io_en_bloqueo;              // Si está bloqueado por IO
     int tiempo_bloqueo;                      // Tiempo de bloqueo en ms
+
+    bool inicializado_en_memoria;
+    sem_t sem_inicializacion;
+
 } t_pcb;
 
 

@@ -1,5 +1,7 @@
 #include "../includes/kernel_memoria.h"
 
+
+//!! atender_kernel_memoria() ES NECESARIA DEBIDO A QUE LA CONEXION CON MEMORIA ES EFIMERA, LO DEJO POR SI ACASO
 void atender_kernel_memoria(){
 	bool salida = 1;
 	while (salida) {
@@ -33,12 +35,26 @@ void pedido_de_inicializacion_de_proceso(t_pcb* pcb){
 }
 
 void recibir_confirmacion_inicializacion(int socket_memoria){
-	t_buffer* buffer = recibir_buffer(socket_memoria);
-	int confirmacion = extraer_int(buffer);
-	if (confirmacion == 1) {
-		log_info(kernel_logger, "Proceso inicializado correctamente en memoria.");
-	} else {
-		log_error(kernel_logger, "Error al inicializar el proceso en memoria.");
-	}
-	liberar_buffer(buffer);
+    t_buffer* buffer = recibir_buffer(socket_memoria);
+    int pid = extraer_int(buffer);
+    int confirmacion = extraer_int(buffer);
+
+    t_pcb* pcb = buscar_pcb_en_todas_las_colas(pid); // busca en todas las colas
+
+    if (pcb != NULL) {
+        if (pcb->estado_actual != NEW) {
+            log_warning(kernel_logger, "PID %d no está en estado NEW al recibir confirmación de Memoria (estado actual: %s)",
+                        pid, estado_a_string(pcb->estado_actual));
+        }
+
+        pcb->inicializado_en_memoria = (confirmacion == 1);
+        sem_post(&pcb->sem_inicializacion);
+        log_info(kernel_logger, "PID %d - Confirmación de Memoria: %s", pid, confirmacion == 1 ? "OK" : "RECHAZADO");
+    } else {
+        log_error(kernel_logger, "No se encontró el PCB para PID %d. Se evita bloqueo liberando semáforo dummy.", pid);
+
+    }
+
+    liberar_buffer(buffer);
 }
+

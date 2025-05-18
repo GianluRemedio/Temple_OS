@@ -72,7 +72,7 @@ void crear_proceso_memoria(int pid, int tamanio) {
     nuevo_proceso->paginas = calcular_paginas_necesarias(tamanio);
 
     log_info(memoria_logger, "Proceso %d asignado %d páginas.", pid, nuevo_proceso->paginas);
-    
+
     log_info(memoria_logger, "## PID: %d - Proceso Creado - Tamaño: %d", pid, tamanio);
     list_add(lista_procesos_memoria, nuevo_proceso); // Agregar proceso a la lista global
 }
@@ -81,3 +81,4 @@ int calcular_paginas_necesarias(int tamanio_proceso) {
     // Tamaño de la página en bytes (ajustar según sea necesario)
     return (tamanio_proceso + TAM_PAGINA - 1) / TAM_PAGINA;  // ceil()
 }
+

@@ -52,11 +52,29 @@ void* planificador_corto_plazo(void* _) {
 }
 
 
-
 bool solicitar_inicio_proceso(t_pcb* pcb) {
-    log_info(kernel_logger, "Solicitando inicio de proceso PID %d a Memoria (mock)", pcb->pid);
-    return true; // MOCK
+    // Conexión con Memoria
+    memoria_fd = crear_conexion_cliente(IP_MEMORIA, PUERTO_MEMORIA);
+    if (memoria_fd == -1) {
+        log_error(kernel_logger, "No se pudo conectar a Memoria");
+        return false;
+    }
+    pedido_de_inicializacion_de_proceso(pcb);
+
+    int cod_op = recibir_operacion(memoria_fd);
+    if (cod_op == CONFIRMAR_INICIALIZACION) {
+        recibir_confirmacion_inicializacion(memoria_fd); // esta función hace el sem_post
+        close(memoria_fd);
+        return true;
+    }
+
+    log_error(kernel_logger, "Memoria rechazó el proceso PID %d", pcb->pid);
+    close(memoria_fd);
+    return false;
 }
+
+
+
 
 t_cpu* obtener_cpu_libre() {
     for (int i = 0; i < list_size(lista_cpu); i++) {

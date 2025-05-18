@@ -1,13 +1,4 @@
 #include "../includes/pcb.h"
-// Para acceder a kernel_logger
-
-
-uint64_t get_time_in_milliseconds() {
-    struct timeval tv;
-    gettimeofday(&tv, NULL);
-    return (tv.tv_sec * 1000) + (tv.tv_usec / 1000);
-}
-
 
 // Crear un nuevo PCB
 t_pcb* crear_pcb(int tamanio, char* nombre_archivo) {
@@ -31,28 +22,26 @@ t_pcb* crear_pcb(int tamanio, char* nombre_archivo) {
     pcb->pc = 0;
     pcb->estado_actual = NEW;
     pcb->tamanio = tamanio;
-    //? creo que esto esta de mas, porque abajo hace lo mismo
-    for (int i = 0; i < 5; i++) {
-        pcb->metricas.veces_en_estado[i] = 0;
-        pcb->metricas.tiempo_en_estado[i] = 0;
-    }
     pcb->nombre_io_en_bloqueo = NULL;
     pcb->tiempo_bloqueo = 0;
 
-    pcb->timestamp_ultimo_cambio = get_time_in_milliseconds(); // o gettimeofday()
+    pcb->temporizador_estado = temporal_create();
     for (int i = 0; i < ESTADO_COUNT; i++) {
     pcb->metricas.tiempo_en_estado[i]= 0;
     pcb->metricas.veces_en_estado[i] = 0;
     }
     pcb->metricas.veces_en_estado[NEW] = 1; // porque empieza en NEW
     pid_counter++; // Incrementar el PID para el siguiente PCB
+
+    pcb->inicializado_en_memoria = false;
+    // Inicializar semáforo
+    sem_init(&pcb->sem_inicializacion, 0, 0);
     return pcb;
 }
 
 // Cambiar el estado de un PCB
 void cambiar_estado(t_pcb* pcb, EstadoProceso nuevo_estado) {
-    uint64_t ahora = get_time_in_milliseconds();
-    uint64_t tiempo_en_estado = ahora - pcb->timestamp_ultimo_cambio;
+    uint64_t tiempo_en_estado = temporal_gettime(pcb->temporizador_estado);
 
     // Sumar tiempo al estado anterior
     pcb->metricas.tiempo_en_estado[pcb->estado_actual] += tiempo_en_estado;
@@ -65,8 +54,10 @@ void cambiar_estado(t_pcb* pcb, EstadoProceso nuevo_estado) {
     // Incrementar contador del nuevo estado
     pcb->metricas.veces_en_estado[nuevo_estado]++;
 
-    // Actualizar timestamp
-    pcb->timestamp_ultimo_cambio = ahora;
+    // resetear el temporizador
+    temporal_destroy(pcb->temporizador_estado);
+    pcb->temporizador_estado = temporal_create();
+
 }
 
 // Obtener el nombre del estado como string
@@ -101,7 +92,11 @@ void destruir_pcb(t_pcb* pcb) {
     if (pcb->nombre_io_en_bloqueo != NULL) {
         free(pcb->nombre_io_en_bloqueo);
     }
-
+    if (pcb->temporizador_estado != NULL) {
+    temporal_destroy(pcb->temporizador_estado);
+    }
+    // Destruir semáforo
+    sem_destroy(&pcb->sem_inicializacion);
     free(pcb);
 }
 

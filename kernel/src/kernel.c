@@ -13,12 +13,6 @@ int main(int argc, char* argv[]) {
         exit(EXIT_FAILURE);
     }
 
-    // Conexión con Memoria
-    memoria_fd = crear_conexion_cliente(IP_MEMORIA, PUERTO_MEMORIA);
-    if (memoria_fd == -1) {
-        log_error(kernel_logger, "No se pudo conectar a Memoria");
-        //exit(EXIT_FAILURE);
-    }
 
     // Hilo para aceptar múltiples IO
     pthread_t hilo_escucha_io;
@@ -42,14 +36,9 @@ int main(int argc, char* argv[]) {
     pthread_create(&hilo_planificador, NULL, (void*)planificador_largo_plazo, NULL);
     pthread_detach(hilo_planificador);
     //hilo para el planificador de corto plazo
-
- //Hilos para  Memoria
-    pthread_t  hilo_memoria;
-
-    pthread_create(&hilo_memoria, NULL, (void*)atender_kernel_memoria, NULL);
-    pthread_join(hilo_memoria, NULL);
-
-
+    pthread_t hilo_planificador_corto;
+    pthread_create(&hilo_planificador_corto, NULL, (void*)planificador_corto_plazo, NULL);
+    pthread_join(hilo_planificador_corto,NULL);
 
     liberar_lista_io();
 

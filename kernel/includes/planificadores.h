@@ -6,6 +6,8 @@
 #include "pcb.h"
 #include "kernel_procesos.h"
 #include "kernel_cpu_dispatch.h"
+#include <time.h>
+
 // Hilos de planificación
 void* planificador_largo_plazo(void* _);
 void* planificador_corto_plazo(void* _);
