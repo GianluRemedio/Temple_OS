@@ -12,7 +12,7 @@ void* atender_kernel_cpu_dispatch(void* arg){
         break;
 
 		case -1:
-			log_error(kernel_logger, "DESCONEXION CPU-DISPATCH");
+			log_error(kernel_logger, "DESCONEXION CPU - DISPATCH");
 			salida = 0;
 			//exit(EXIT_FAILURE);
 			break;

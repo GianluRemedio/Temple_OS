@@ -6,7 +6,7 @@ void atender_cpu_kernel_dispatch(){
 		int cod_op = recibir_operacion(cl_dispatch_fd);
 		switch (cod_op) {
 		case -1:
-			log_error(cpu_logger, "DESCONEXION KERNEL-DISPATCH");
+			log_error(cpu_logger, "DESCONEXION KERNEL - DISPATCH");
 			salida = 0;
 			//exit(EXIT_FAILURE);
 			break;

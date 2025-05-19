@@ -39,7 +39,7 @@ void recibir_instruccion() {
     }
 
     char* instruccion = extraer_string(buffer);
-    log_info(cpu_logger, "✅ Instrucción recibida: %s", instruccion);
+    log_info(cpu_logger, "Instrucción recibida: %s", instruccion);
 
     program_counter++; // Incrementar PC para la siguiente ejecución
 
