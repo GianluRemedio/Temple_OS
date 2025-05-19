@@ -42,7 +42,6 @@ typedef struct {
     int tiempo_bloqueo;                      // Tiempo de bloqueo en ms
 
     bool inicializado_en_memoria;
-    sem_t sem_inicializacion;
 
 } t_pcb;
 
@@ -55,7 +54,7 @@ void cambiar_estado(t_pcb* pcb, EstadoProceso nuevo_estado);
 void loggear_cambio_estado(t_pcb* pcb, EstadoProceso anterior, EstadoProceso nuevo);
 void destruir_pcb(t_pcb* pcb);
 const char* estado_a_string(EstadoProceso estado);
-
 void encolar_pcb(t_pcb* pcb, EstadoProceso estado);
 void desencolar_pcb(t_pcb* pcb, EstadoProceso estado);
+void terminar_proceso(t_pcb* pcb);
 #endif // PCB_H_

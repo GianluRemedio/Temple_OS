@@ -37,3 +37,4 @@ t_list* cola_suspended_ready = NULL;
 t_list* cola_suspended_blocked = NULL;
 
 bool estado_STOP = true;
+bool plp_frenado_por_falta_memoria = false;

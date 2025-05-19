@@ -29,7 +29,7 @@ int main(int argc, char* argv[]) {
     // Esperar a que el usuario presione ENTER para iniciar la planificación
     pthread_t hilo_espera_enter;
     pthread_create(&hilo_espera_enter, NULL, (void*)esperar_enter_para_iniciar, NULL);
-    pthread_join(hilo_espera_enter,NULL);
+    pthread_detach(hilo_espera_enter);
 
     //hilo para los planificadores
     pthread_t hilo_planificador;
@@ -39,6 +39,7 @@ int main(int argc, char* argv[]) {
     pthread_t hilo_planificador_corto;
     pthread_create(&hilo_planificador_corto, NULL, (void*)planificador_corto_plazo, NULL);
     pthread_join(hilo_planificador_corto,NULL);
+
 
     liberar_lista_io();
 
@@ -200,3 +201,4 @@ void* esperar_enter_para_iniciar(void* _) {
 
     return NULL;
 }
+

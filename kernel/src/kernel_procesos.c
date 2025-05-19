@@ -105,3 +105,52 @@ void enviar_procesos_en_espera_a_io(int socket, int pid) {
         io->bloqueado = true;
     }
 }
+
+
+
+void terminar_proceso(t_pcb* pcb) {
+    //conectarse a memoria
+    int memoria_fd = crear_conexion_cliente(IP_MEMORIA, PUERTO_MEMORIA);
+    if (memoria_fd == -1) {
+        log_error(kernel_logger, "No se pudo conectar a Memoria");
+        return;
+    }
+    //enviar el pedido de finalizacion
+    t_buffer* buffer = crear_buffer();
+    agregar_int_a_buffer(buffer, pcb->pid);
+    t_paquete* paquete = crear_paquete_con_codigo_de_operacion(FINALIZAR_PROCESO, buffer);
+    enviar_paquete(paquete, memoria_fd);
+    liberar_paquete(paquete);
+    //esperar la confirmacion
+    int cod_op = recibir_operacion(memoria_fd);
+    if (cod_op == FINALIZAR_PROCESO) {
+        log_info(kernel_logger, "## (%d) - Finaliza el proceso", pcb->pid);
+        cambiar_estado(pcb, EXIT);
+        // loguear metricas de tiempo en estado
+        log_info(kernel_logger,
+        "## %d - Métricas de estado: NEW (%d) (%" PRIu64 "), READY (%d) (%" PRIu64 "), BLOCKED (%d) (%" PRIu64 "), SUSPENDED_READY (%d) (%" PRIu64 "), SUSPENDED_BLOCKED (%d) (%" PRIu64 "), EXEC (%d) (%" PRIu64 ")",
+        pcb->pid,
+        pcb->metricas.veces_en_estado[NEW],
+        pcb->metricas.tiempo_en_estado[NEW],
+        pcb->metricas.veces_en_estado[READY],
+        pcb->metricas.tiempo_en_estado[READY],
+        pcb->metricas.veces_en_estado[BLOCKED],
+        pcb->metricas.tiempo_en_estado[BLOCKED],
+        pcb->metricas.veces_en_estado[SUSPENDED_READY],
+        pcb->metricas.tiempo_en_estado[SUSPENDED_READY],
+        pcb->metricas.veces_en_estado[SUSPENDED_BLOCKED],
+        pcb->metricas.tiempo_en_estado[SUSPENDED_BLOCKED],
+        pcb->metricas.veces_en_estado[EXEC],
+        pcb->metricas.tiempo_en_estado[EXEC]
+        );
+        // liberar el pcb
+        destruir_pcb(pcb);
+        plp_frenado_por_falta_memoria = false; // Desbloquear el planificador de largo plazo
+    } else {
+        log_error(kernel_logger, "## PID: %d - Error en la confirmación de finalización de Memoria", pcb->pid);
+    }
+    close(memoria_fd);
+}
+
+
+
