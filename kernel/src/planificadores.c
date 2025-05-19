@@ -3,7 +3,17 @@
 void* planificador_largo_plazo(void* _) {
     while (1) {
         if (!estado_STOP) {
-            if (!list_is_empty(cola_new)) {
+            if(!list_is_empty(cola_suspended_ready)&& !plp_frenado_por_falta_memoria){
+                if (strcmp(ALGORITMO_INGRESO_A_READY, "FIFO") == 0) {
+                    t_pcb* pcb = list_get(cola_suspended_ready, 0);
+                    if (solicitar_inicio_proceso(pcb)) {
+                        cambiar_estado(pcb, READY);
+                        log_info(kernel_logger, "## PID: %d - Ingresado a READY por FIFO", pcb->pid);
+                    }
+                }
+
+            }
+            else if (!list_is_empty(cola_new) && !plp_frenado_por_falta_memoria){
                 if (strcmp(ALGORITMO_INGRESO_A_READY, "FIFO") == 0) {
                     t_pcb* pcb = list_get(cola_new, 0);
                     if (solicitar_inicio_proceso(pcb)) {
@@ -65,11 +75,12 @@ bool solicitar_inicio_proceso(t_pcb* pcb) {
     if (cod_op == CONFIRMAR_INICIALIZACION) {
         recibir_confirmacion_inicializacion(memoria_fd); // esta función hace el sem_post
         close(memoria_fd);
-        return true;
+        return pcb->inicializado_en_memoria;
     }
 
     log_error(kernel_logger, "Memoria rechazó el proceso PID %d", pcb->pid);
     close(memoria_fd);
+
     return false;
 }
 
@@ -81,6 +92,7 @@ t_cpu* obtener_cpu_libre() {
         t_cpu* cpu = list_get(lista_cpu, i);
         if (!cpu->ocupada && cpu->socket_dispatch != -1) {
             cpu->ocupada = true;
+
             return cpu;
         }
     }

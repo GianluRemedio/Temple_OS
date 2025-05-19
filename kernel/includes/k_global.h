@@ -72,5 +72,5 @@ extern t_list* cola_suspended_ready;
 extern t_list* cola_suspended_blocked;
 
 extern bool estado_STOP;
-
+extern bool plp_frenado_por_falta_memoria;
 #endif

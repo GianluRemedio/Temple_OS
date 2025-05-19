@@ -29,6 +29,7 @@ void fetch_instruccion() {
     enviar_paquete(paquete, socket_memoria_fd);
     liberar_paquete(paquete);
 }
+
 void recibir_instruccion() {
     log_info(cpu_logger, "Esperando instrucción desde Memoria...");
     t_buffer* buffer = recibir_buffer(socket_memoria_fd);

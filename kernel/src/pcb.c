@@ -34,13 +34,13 @@ t_pcb* crear_pcb(int tamanio, char* nombre_archivo) {
     pid_counter++; // Incrementar el PID para el siguiente PCB
 
     pcb->inicializado_en_memoria = false;
-    // Inicializar semáforo
-    sem_init(&pcb->sem_inicializacion, 0, 0);
+
     return pcb;
 }
 
 // Cambiar el estado de un PCB
 void cambiar_estado(t_pcb* pcb, EstadoProceso nuevo_estado) {
+
     uint64_t tiempo_en_estado = temporal_gettime(pcb->temporizador_estado);
 
     // Sumar tiempo al estado anterior
@@ -95,8 +95,7 @@ void destruir_pcb(t_pcb* pcb) {
     if (pcb->temporizador_estado != NULL) {
     temporal_destroy(pcb->temporizador_estado);
     }
-    // Destruir semáforo
-    sem_destroy(&pcb->sem_inicializacion);
+
     free(pcb);
 }
 
@@ -112,9 +111,7 @@ void encolar_pcb(t_pcb* pcb, EstadoProceso estado) {
         case BLOCKED:
             list_add(cola_blocked, pcb);
             break;
-        case EXIT:
-            list_add(cola_exit, pcb);
-            break;
+
         case EXEC:
             list_add(cola_exec, pcb);
             break;
@@ -142,9 +139,7 @@ void desencolar_pcb(t_pcb* pcb, EstadoProceso estado) {
         case BLOCKED:
             list_remove_element(cola_blocked, pcb);
             break;
-        case EXIT:
-            list_remove_element(cola_exit, pcb);
-            break;
+
         case EXEC:
             list_remove_element(cola_exec, pcb);
             break;
@@ -159,3 +154,5 @@ void desencolar_pcb(t_pcb* pcb, EstadoProceso estado) {
             return;
     }
 }
+
+

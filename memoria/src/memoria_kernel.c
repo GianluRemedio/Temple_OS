@@ -13,7 +13,7 @@ void atender_memoria_kernel(){
 	while (salida) {
 		int cod_op = recibir_operacion(cl_kernel_fd);
 		switch (cod_op) {
-        case CREAR_PROCESO:
+        case INICIALIZAR_PROCESO:
             recibir_creacion_proceso(cl_kernel_fd);
             break;
         case OBTENER_INSTRUCCION:
@@ -66,10 +66,12 @@ void recibir_creacion_proceso(int socket_kernel) {
 }
 
 void crear_proceso_memoria(int pid, int tamanio) {
+
     t_proceso_memoria* nuevo_proceso = malloc(sizeof(t_proceso_memoria));
     nuevo_proceso->pid = pid;
     nuevo_proceso->tamanio = tamanio;
     nuevo_proceso->paginas = calcular_paginas_necesarias(tamanio);
+
 
     log_info(memoria_logger, "Proceso %d asignado %d páginas.", pid, nuevo_proceso->paginas);
 

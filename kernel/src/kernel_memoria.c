@@ -48,13 +48,16 @@ void recibir_confirmacion_inicializacion(int socket_memoria){
         }
 
         pcb->inicializado_en_memoria = (confirmacion == 1);
-        sem_post(&pcb->sem_inicializacion);
+		if(confirmacion != 1){
+			plp_frenado_por_falta_memoria = true; //se frena el planificador de largo plazo por el rechazo de memoria hasta que finalice un proceso
         log_info(kernel_logger, "PID %d - Confirmación de Memoria: %s", pid, confirmacion == 1 ? "OK" : "RECHAZADO");
-    } else {
+    	}
+	else {
         log_error(kernel_logger, "No se encontró el PCB para PID %d. Se evita bloqueo liberando semáforo dummy.", pid);
 
     }
 
     liberar_buffer(buffer);
+}
 }
 
