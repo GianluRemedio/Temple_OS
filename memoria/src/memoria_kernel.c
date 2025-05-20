@@ -8,7 +8,7 @@ char* obtener_instruccion_memoria(int pid, int program_counter){  //program_coun
 
 }
 
-void atender_memoria_kernel(){
+void* atender_memoria_kernel(void* arg){
 	bool salida = 1;
 	while (salida) {
 		int cod_op = recibir_operacion(cl_kernel_fd);
@@ -29,6 +29,7 @@ void atender_memoria_kernel(){
 			break;
 		}
 	}
+    return NULL;
 }
 
 void obtener_instruccion(int socket_kernel){

@@ -14,6 +14,7 @@ int main(int argc, char* argv[]) {
     }
 
 
+
     // Hilo para aceptar múltiples IO
     pthread_t hilo_escucha_io;
     pthread_create(&hilo_escucha_io, NULL, escuchar_conexiones_io, NULL);
@@ -165,8 +166,9 @@ void* escuchar_conexiones_interrupt(void* _) {
 void* esperar_enter_para_iniciar(void* _) {
     char buffer[128];
 
+    log_info(kernel_logger, "Conectandome a memoria");
     while (estado_STOP) {
-        printf("\rPresione ENTER para iniciar la planificación... \n");
+        printf("\rPresione ENTER para terminar con la conexion con memoria... \n");
         fflush(stdout);
 
         // Esperar entrada con timeout usando select()
@@ -191,6 +193,7 @@ void* esperar_enter_para_iniciar(void* _) {
             if (fgets(buffer, sizeof(buffer), stdin) != NULL) {
                 if (strcmp(buffer, "\n") == 0) {
                     estado_STOP = false;
+
                     break;
                 } else {
                     printf("\nEntrada no válida. Presione solo ENTER para continuar.\n");
@@ -198,7 +201,7 @@ void* esperar_enter_para_iniciar(void* _) {
             }
         }
     }
-
+    
     return NULL;
 }
 

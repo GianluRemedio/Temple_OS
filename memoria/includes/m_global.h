@@ -23,10 +23,17 @@ typedef struct {
     t_list* instrucciones;    // Lista con todas las instrucciones del proceso
 } t_archivo_pseudocodigo;
 
+typedef struct {
+    char* nombre_cpu;
+    int cod_op_inicial;
+    int fd_cpu;  // Guardar el File Descriptor correctamente
+} t_cpu_conectada;
+
 extern t_log* memoria_logger;
 extern t_log* memoria_log_debug;
 extern t_config* memoria_config;
 extern t_list* lista_procesos_memoria;
+extern t_list* lista_cpus;
 
 extern char* PUERTO_ESCUCHA;
 extern char* TAM_MEMORIA;

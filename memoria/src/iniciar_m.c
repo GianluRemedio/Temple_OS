@@ -2,9 +2,9 @@
 
 void iniciar_memoria() {
     lista_procesos_memoria = list_create();
+    lista_cpus = list_create();
     iniciar_loggers();
     iniciar_config();
-    imprimir_configs();
 }
 
 void iniciar_loggers() {
@@ -41,9 +41,6 @@ PATH_SWAPFILE = config_get_string_value(memoria_config, "PATH_SWAPFILE");
 RETARDO_SWAP = config_get_string_value(memoria_config, "RETARDO_SWAP");
 LOG_LEVEL = config_get_string_value(memoria_config, "LOG_LEVEL");
 DUMP_PATH = config_get_string_value(memoria_config, "DUMP_PATH");
-}
-void imprimir_configs(){
-    log_info(memoria_logger, "Entradas por tabla: %s", ENTRADAS_POR_TABLA);
 }
 
 

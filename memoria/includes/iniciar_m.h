@@ -6,6 +6,5 @@
 void iniciar_memoria();
 void iniciar_loggers();
 void iniciar_config();
-void imprimir_configs();    
 
 #endif

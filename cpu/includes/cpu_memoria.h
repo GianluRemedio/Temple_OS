@@ -7,5 +7,5 @@
 void atender_cpu_memoria();
 void fetch_instruccion();
 void recibir_instruccion();
-
+void enviar_nombre_a_memoria();
 #endif

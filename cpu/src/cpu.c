@@ -16,7 +16,7 @@ int main(int argc, char* argv[]) {
     // UNIRSE A KERNEL INTERRUPT
     cl_interrupt_fd = crear_conexion_cliente(IP_KERNEL, PUERTO_ESCUCHA_INTERRUPT);
     log_info(cpu_debug_logger, "CPU iniciada");
-
+    enviar_nombre_a_memoria();
     enviar_nombre_a_kernel_dispatch();
     enviar_nombre_a_kernel_interrupt();
     //Atender los mensajes de kernel - DISPATCH
