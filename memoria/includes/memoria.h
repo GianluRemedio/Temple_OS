@@ -29,6 +29,7 @@ int puerto_escucha_cpu_fd;
 int puerto_escucha_kernel_fd;
 int cl_cpu_fd;
 int cl_kernel_fd;
+int respuesta;
 void* gestionar_conexiones(void* _);
 
 #endif

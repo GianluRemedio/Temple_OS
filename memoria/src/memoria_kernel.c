@@ -67,9 +67,10 @@ void recibir_creacion_proceso(int socket_kernel) {
     if (hay_espacio_suficiente(tamanio)) {
         crear_proceso_memoria(pid, tamanio);  // Reservar espacio si hay suficiente
         // int respuesta = PROCESO_INICIALIZADO;
+        int respuesta = 1;
         log_info(memoria_logger, "Proceso %d inicializado correctamente.", pid);
     } else {
-        // int respuesta = ERROR_MEMORIA_INSUFICIENTE;
+        int respuesta = 0;
         log_error(memoria_logger, "No hay suficiente espacio para el proceso %d.", pid);
     }
    

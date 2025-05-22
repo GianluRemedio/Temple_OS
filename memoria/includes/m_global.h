@@ -42,7 +42,7 @@ extern t_config* memoria_config;
 extern t_list* lista_procesos_memoria;
 extern t_list* lista_cpus;
 extern t_pagina* tabla_paginas;
-
+extern int respuesta;
 extern int paginas_libres; 
 extern char* PUERTO_ESCUCHA;
 extern int TAM_MEMORIA;
