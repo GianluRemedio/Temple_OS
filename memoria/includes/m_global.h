@@ -55,8 +55,7 @@ extern char* RETARDO_SWAP;
 extern char* LOG_LEVEL;
 extern char* DUMP_PATH;
 
-extern int puerto_escucha_cpu_fd;
-extern int puerto_escucha_kernel_fd;
+extern int puerto_escucha_fd;
 extern int cl_cpu_fd;
 extern int cl_kernel_fd;
 #endif

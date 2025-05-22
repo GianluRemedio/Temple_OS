@@ -11,6 +11,7 @@ typedef enum
 	ENVIAR_NOMBRE_DE_INTERRUPT_A_KERNEL, // [char* nombre_interrupt]
     FIN_IO, // [int pid]
     // Kernel a Memoria
+    HANDSHAKE_K_M,
     INICIALIZAR_PROCESO,//[int pid, int tamanio, char* nombre_archivo_pseudocodigo]le consulto a memoria si puedo mandar proceso a ready
     CONFIRMAR_INICIALIZACION,//[int confirmacion, int pid] memoria avisa a kernel si pudo o no inicializar el proceso, 1=ok, 0=falta espacio
     OBTENER_INSTRUCCION,
@@ -24,7 +25,8 @@ typedef enum
     FETCH_INSTRUCCION,
     FETCH_INSTRUCCION_RESPUESTA,
     OBTENER_MARCO_PAGINA,
-    ENVIAR_NOMBRE_A_MEMORIA,
+    HANDSHAKE_C_M,
+
     // Kernel hacia CPU
     EJECUTAR_PROCESO,
     DESALOJAR_PROCESO,

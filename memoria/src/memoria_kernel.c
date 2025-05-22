@@ -10,10 +10,13 @@ char* obtener_instruccion_memoria(int pid, int program_counter){  //program_coun
 
 void* atender_memoria_kernel(void* arg){
 	bool salida = 1;
+    
 	while (salida) {
 		int cod_op = recibir_operacion(cl_kernel_fd);
+        log_info(memoria_log_debug, "Código de operación recibido: %d", cod_op);
 		switch (cod_op) {
         case INICIALIZAR_PROCESO:
+            log_info(memoria_logger, "Solicita crear proceso.");    
             recibir_creacion_proceso(cl_kernel_fd);
             break;
         case OBTENER_INSTRUCCION:
@@ -67,13 +70,12 @@ void recibir_creacion_proceso(int socket_kernel) {
     if (hay_espacio_suficiente(tamanio)) {
         crear_proceso_memoria(pid, tamanio);  // Reservar espacio si hay suficiente
         // int respuesta = PROCESO_INICIALIZADO;
-        int respuesta = 1;
-        log_info(memoria_logger, "Proceso %d inicializado correctamente.", pid);
+        respuesta = 1;
     } else {
-        int respuesta = 0;
+        respuesta = 0;
         log_error(memoria_logger, "No hay suficiente espacio para el proceso %d.", pid);
     }
-   
+    enviarRespuesta(respuesta, pid);
 }
 
 t_proceso_memoria* crear_proceso_memoria(int pid, int tamanio) {
@@ -106,3 +108,11 @@ t_proceso_memoria* crear_proceso_memoria(int pid, int tamanio) {
     return nuevo_proceso;
 }
 
+void enviarRespuesta(int respuesta, int pid) {
+    t_buffer* buffer = crear_buffer();
+    agregar_int_a_buffer(buffer, respuesta);
+    agregar_int_a_buffer(buffer, pid);
+    t_paquete* paquete = crear_paquete_con_codigo_de_operacion(CONFIRMAR_INICIALIZACION, buffer);
+    enviar_paquete(paquete, cl_kernel_fd);
+    liberar_paquete(paquete);
+}

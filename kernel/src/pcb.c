@@ -34,7 +34,7 @@ t_pcb* crear_pcb(int tamanio, char* nombre_archivo) {
     pid_counter++; // Incrementar el PID para el siguiente PCB
 
     pcb->inicializado_en_memoria = false;
-
+    encolar_pcb(pcb, NEW); // Encolar el PCB en la cola de NEW
     return pcb;
 }
 

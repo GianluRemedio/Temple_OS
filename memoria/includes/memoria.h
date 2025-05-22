@@ -25,8 +25,7 @@ char* RETARDO_SWAP;
 char* LOG_LEVEL;
 char* DUMP_PATH;
 
-int puerto_escucha_cpu_fd;
-int puerto_escucha_kernel_fd;
+int puerto_escucha_fd;
 int cl_cpu_fd;
 int cl_kernel_fd;
 int respuesta;

@@ -3,6 +3,7 @@
 void* planificador_largo_plazo(void* _) {
     while (1) {
         if (!estado_STOP) {
+            
             if(!list_is_empty(cola_suspended_ready)&& !plp_frenado_por_falta_memoria){
                 if (strcmp(ALGORITMO_INGRESO_A_READY, "FIFO") == 0) {
                     t_pcb* pcb = list_get(cola_suspended_ready, 0);
@@ -63,18 +64,22 @@ void* planificador_corto_plazo(void* _) {
 
 
 bool solicitar_inicio_proceso(t_pcb* pcb) {
+    log_info(kernel_logger, "## PID: %d - Solicitando inicio de proceso", pcb->pid);
     // Conexión con Memoria
     memoria_fd = crear_conexion_cliente(IP_MEMORIA, PUERTO_MEMORIA);
     if (memoria_fd == -1) {
         log_error(kernel_logger, "No se pudo conectar a Memoria");
         return false;
     }
+    handshake_memoria();
+    
     pedido_de_inicializacion_de_proceso(pcb);
 
     int cod_op = recibir_operacion(memoria_fd);
     if (cod_op == CONFIRMAR_INICIALIZACION) {
-        recibir_confirmacion_inicializacion(memoria_fd); // esta función hace el sem_post
+        recibir_confirmacion_inicializacion(memoria_fd); 
         close(memoria_fd);
+        log_info(kernel_log_debug,"confirmacion=%d",pcb->inicializado_en_memoria);
         return pcb->inicializado_en_memoria;
     }
 

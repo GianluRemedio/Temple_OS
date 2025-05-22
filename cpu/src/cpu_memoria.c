@@ -51,7 +51,7 @@ void enviar_nombre_a_memoria() {
     t_buffer* buffer = crear_buffer();
     agregar_string_a_buffer(buffer, nombre_cpu);
 
-    t_paquete* paquete = crear_paquete_con_codigo_de_operacion(ENVIAR_NOMBRE_A_MEMORIA, buffer);
+    t_paquete* paquete = crear_paquete_con_codigo_de_operacion(HANDSHAKE_C_M, buffer);
     enviar_paquete(paquete, socket_memoria_fd);
     liberar_paquete(paquete);
 

@@ -2,25 +2,25 @@
 
 
 //!! atender_kernel_memoria() ES NECESARIA DEBIDO A QUE LA CONEXION CON MEMORIA ES EFIMERA, LO DEJO POR SI ACASO
-void atender_kernel_memoria(){
-	bool salida = 1;
-	while (salida) {
-		int cod_op = recibir_operacion(memoria_fd);
-		switch (cod_op) {
-		case CONFIRMAR_INICIALIZACION:
-			recibir_confirmacion_inicializacion(memoria_fd);
-			break;
-		case -1:
-			log_error(kernel_logger, "DESCONEXION DE MEMORIA.");
-			salida = 0;
-		//  exit(EXIT_FAILURE);
-			break;
-		default:
-			log_warning(kernel_logger,"Operacion desconocida. No quieras meter la pata");
-			break;
-		}
-	}
-}
+// void atender_kernel_memoria(){
+// 	bool salida = 1;
+// 	while (salida) {
+// 		int cod_op = recibir_operacion(memoria_fd);
+// 		switch (cod_op) {
+// 		case CONFIRMAR_INICIALIZACION:
+// 			recibir_confirmacion_inicializacion(memoria_fd);
+// 			break;
+// 		case -1:
+// 			log_error(kernel_logger, "DESCONEXION DE MEMORIA.");
+// 			salida = 0;
+// 		//  exit(EXIT_FAILURE);
+// 			break;
+// 		default:
+// 			log_warning(kernel_logger,"Operacion desconocida. No quieras meter la pata");
+// 			break;
+// 		}
+// 	}
+// }
 
 void pedido_de_inicializacion_de_proceso(t_pcb* pcb){
 	t_buffer* buffer = crear_buffer();
@@ -36,8 +36,8 @@ void pedido_de_inicializacion_de_proceso(t_pcb* pcb){
 
 void recibir_confirmacion_inicializacion(int socket_memoria){
     t_buffer* buffer = recibir_buffer(socket_memoria);
-    int pid = extraer_int(buffer);
     int confirmacion = extraer_int(buffer);
+    int pid = extraer_int(buffer);
 
     t_pcb* pcb = buscar_pcb_en_todas_las_colas(pid); // busca en todas las colas
 
@@ -61,3 +61,10 @@ void recibir_confirmacion_inicializacion(int socket_memoria){
 }
 }
 
+void handshake_memoria(){
+	t_buffer* buffer = crear_buffer();
+	t_paquete* paquete = crear_paquete_con_codigo_de_operacion(HANDSHAKE_K_M, buffer);
+	enviar_paquete(paquete, memoria_fd);
+	liberar_paquete(paquete);
+	log_info(kernel_logger, "Se envió el handshake a Memoria.");
+}

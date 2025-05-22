@@ -3,6 +3,9 @@
 int main(int argc, char* argv[]) {
     iniciar_kernel();
 
+    //crear proceso de prueba
+    crear_pcb(100,"elpepe");
+
     // Iniciar servidores
     escucha_io_fd = iniciar_servidor(PUERTO_ESCUCHA_IO, kernel_logger);
     escucha_dispatch_fd = iniciar_servidor(PUERTO_ESCUCHA_DISPATCH, kernel_logger);
@@ -166,9 +169,8 @@ void* escuchar_conexiones_interrupt(void* _) {
 void* esperar_enter_para_iniciar(void* _) {
     char buffer[128];
 
-    log_info(kernel_logger, "Conectandome a memoria");
     while (estado_STOP) {
-        printf("\rPresione ENTER para terminar con la conexion con memoria... \n");
+        printf("\rPresione ENTER para empezar el planificador de largo plazo... \n");
         fflush(stdout);
 
         // Esperar entrada con timeout usando select()

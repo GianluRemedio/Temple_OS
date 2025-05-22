@@ -9,5 +9,5 @@ void* atender_memoria_kernel(void* arg);
 void obtener_instruccion(int socket_kernel);
 void recibir_creacion_proceso(int socket_kernel);
 int calcular_paginas_necesarias(int tamanio);
-
+void enviarRespuesta(int respuesta, int pid);
 #endif

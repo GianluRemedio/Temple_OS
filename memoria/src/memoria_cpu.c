@@ -8,7 +8,7 @@ void* atender_memoria_cpu(void* arg){
 	while (salida) { // Ahora espera reconexiones
 		
 		switch (cod_op) {
-		case ENVIAR_NOMBRE_A_MEMORIA:
+		case HANDSHAKE_C_M:
 		recibir_nombre(fd_cpu);
 		break;
 		case FETCH_INSTRUCCION:
