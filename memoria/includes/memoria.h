@@ -11,8 +11,11 @@ t_log* memoria_log_debug;
 t_config* memoria_config;
 t_list* lista_procesos_memoria;
 t_list* lista_cpus;
+t_pagina* tabla_paginas;
+
+int paginas_libres;
 char* PUERTO_ESCUCHA;
-char* TAM_MEMORIA;
+int TAM_MEMORIA;
 int TAM_PAGINA;
 char* ENTRADAS_POR_TABLA;
 char* CANTIDAD_NIVELES;

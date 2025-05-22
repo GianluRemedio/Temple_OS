@@ -5,6 +5,7 @@ void iniciar_memoria() {
     lista_cpus = list_create();
     iniciar_loggers();
     iniciar_config();
+    iniciar_paginas();
 }
 
 void iniciar_loggers() {
@@ -32,7 +33,7 @@ void iniciar_config() {
 }
 
 PUERTO_ESCUCHA = config_get_string_value(memoria_config, "PUERTO_ESCUCHA");
-TAM_MEMORIA = config_get_string_value(memoria_config, "TAM_MEMORIA");
+TAM_MEMORIA = config_get_int_value(memoria_config, "TAM_MEMORIA");
 TAM_PAGINA = config_get_int_value(memoria_config, "TAM_PAGINA");
 ENTRADAS_POR_TABLA = config_get_string_value(memoria_config, "ENTRADAS_POR_TABLA");
 CANTIDAD_NIVELES = config_get_string_value(memoria_config, "CANTIDAD_NIVELES");
@@ -44,3 +45,21 @@ DUMP_PATH = config_get_string_value(memoria_config, "DUMP_PATH");
 }
 
 
+void iniciar_paginas() {
+    int total_paginas = TAM_MEMORIA / TAM_PAGINA;
+    tabla_paginas = malloc(total_paginas * sizeof(t_pagina));
+
+    if (tabla_paginas == NULL) {
+        log_error(memoria_logger, "Error al asignar memoria para la tabla de páginas.");
+        exit(EXIT_FAILURE);
+    }
+
+    paginas_libres = total_paginas;  //  Inicializar el contador
+
+    for (int i = 0; i < total_paginas; i++) {
+        tabla_paginas[i].numero_pagina = i;
+        tabla_paginas[i].libre = true;
+    }
+
+    log_info(memoria_logger, "Memoria inicializada con %d páginas. Libres: %d", total_paginas, paginas_libres);
+}

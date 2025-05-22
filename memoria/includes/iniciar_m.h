@@ -6,5 +6,5 @@
 void iniciar_memoria();
 void iniciar_loggers();
 void iniciar_config();
-
+void iniciar_paginas();
 #endif

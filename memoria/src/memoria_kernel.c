@@ -61,27 +61,47 @@ void recibir_creacion_proceso(int socket_kernel) {
     int tamanio = extraer_int(buffer);
     char* nombre_archivo_pseudocodigo = extraer_string(buffer);
 
-    //?fijense que tienen que chekear si tiene suficiente espacio para el proceso, y en base a eso manda a kernel si puede o no inicializar el proceso
-    crear_proceso_memoria(pid, tamanio); // Reservar espacio en Memoria
     liberar_buffer(buffer);
+    //?fijense que tienen que chekear si tiene suficiente espacio para el proceso, y en base a eso manda a kernel si puede o no inicializar el proceso
+    // crear_proceso_memoria(pid, tamanio); // Reservar espacio en Memoria
+    if (hay_espacio_suficiente(tamanio)) {
+        crear_proceso_memoria(pid, tamanio);  // Reservar espacio si hay suficiente
+        // int respuesta = PROCESO_INICIALIZADO;
+        log_info(memoria_logger, "Proceso %d inicializado correctamente.", pid);
+    } else {
+        // int respuesta = ERROR_MEMORIA_INSUFICIENTE;
+        log_error(memoria_logger, "No hay suficiente espacio para el proceso %d.", pid);
+    }
+   
 }
 
-void crear_proceso_memoria(int pid, int tamanio) {
-
+t_proceso_memoria* crear_proceso_memoria(int pid, int tamanio) {
     t_proceso_memoria* nuevo_proceso = malloc(sizeof(t_proceso_memoria));
     nuevo_proceso->pid = pid;
     nuevo_proceso->tamanio = tamanio;
     nuevo_proceso->paginas = calcular_paginas_necesarias(tamanio);
+    nuevo_proceso->tabla_paginas = list_create();  //  Inicializa lista de páginas asignadas
 
+    // Buscar páginas libres y asignarlas
+    int paginas_asignadas = 0;
+    for (int i = 0; i < TAM_MEMORIA / TAM_PAGINA && paginas_asignadas < nuevo_proceso->paginas; i++) {
+        if (tabla_paginas[i].libre) {
+            tabla_paginas[i].libre = false;
+            list_add(nuevo_proceso->tabla_paginas, &tabla_paginas[i]);
+            paginas_asignadas++;
+        }
+    }
 
-    log_info(memoria_logger, "Proceso %d asignado %d páginas.", pid, nuevo_proceso->paginas);
+    //  Si no se asignaron todas las páginas, cancelamos la creación
+    if (list_size(nuevo_proceso->tabla_paginas) < nuevo_proceso->paginas) {
+        log_error(memoria_logger, "Error: No se pudo asignar todas las páginas al proceso %d.", pid);
+        liberar_proceso_memoria(nuevo_proceso);
+        return NULL;
+    }
+    log_info(memoria_logger, "Proceso %d creado con %d páginas. Ocupa %d bytes en memoria.",
+        pid, nuevo_proceso->paginas, obtener_tamanio_proceso(nuevo_proceso));
 
-    log_info(memoria_logger, "## PID: %d - Proceso Creado - Tamaño: %d", pid, tamanio);
-    list_add(lista_procesos_memoria, nuevo_proceso); // Agregar proceso a la lista global
-}
-
-int calcular_paginas_necesarias(int tamanio_proceso) {
-    // Tamaño de la página en bytes (ajustar según sea necesario)
-    return (tamanio_proceso + TAM_PAGINA - 1) / TAM_PAGINA;  // ceil()
+    list_add(lista_procesos_memoria, nuevo_proceso);  // Agregar a lista de procesos
+    return nuevo_proceso;
 }
 
