@@ -11,17 +11,27 @@ char* obtener_instruccion_memoria(int pid, int program_counter){  //program_coun
 void* atender_memoria_kernel(void* arg){
 	bool salida = 1;
     
+    t_kernel_args* args = (t_kernel_args*)arg;
+    int cod_op = args->cod_op;
+    free(args);
+    bool desactivar_arg = false;
 	while (salida) {
-		int cod_op = recibir_operacion(cl_kernel_fd);
+        if(desactivar_arg) cod_op = recibir_operacion(cl_kernel_fd);//es para que no siga ciclando con el primer cod_op que recibe como args->cod_op, de esta manera espera a recibir otro :)
         log_info(memoria_log_debug, "Código de operación recibido: %d", cod_op);
 		switch (cod_op) {
         case INICIALIZAR_PROCESO:
             log_info(memoria_logger, "Solicita crear proceso.");    
             recibir_creacion_proceso(cl_kernel_fd);
+            desactivar_arg=true;
             break;
         case OBTENER_INSTRUCCION:
             obtener_instruccion(cl_kernel_fd);
+            desactivar_arg=true;
             break;
+        case FINALIZAR_PROCESO:
+        log_info(memoria_logger, "Solicita finalizar proceso.");
+        recibir_finalizacion_proceso(cl_kernel_fd);
+        break;
 		case -1:
 			log_error(memoria_logger, "DESCONEXION DE KERNEL.");
 			salida = 0;
@@ -69,13 +79,12 @@ void recibir_creacion_proceso(int socket_kernel) {
     // crear_proceso_memoria(pid, tamanio); // Reservar espacio en Memoria
     if (hay_espacio_suficiente(tamanio)) {
         crear_proceso_memoria(pid, tamanio);  // Reservar espacio si hay suficiente
-        // int respuesta = PROCESO_INICIALIZADO;
         respuesta = 1;
     } else {
         respuesta = 0;
         log_error(memoria_logger, "No hay suficiente espacio para el proceso %d.", pid);
     }
-    enviarRespuesta(respuesta, pid);
+    enviarRespuestaInicializacionProceso(respuesta, pid);
 }
 
 t_proceso_memoria* crear_proceso_memoria(int pid, int tamanio) {
@@ -83,14 +92,17 @@ t_proceso_memoria* crear_proceso_memoria(int pid, int tamanio) {
     nuevo_proceso->pid = pid;
     nuevo_proceso->tamanio = tamanio;
     nuevo_proceso->paginas = calcular_paginas_necesarias(tamanio);
-    nuevo_proceso->tabla_paginas = list_create();  //  Inicializa lista de páginas asignadas
+    nuevo_proceso->tabla_paginas = list_create();
+    nuevo_proceso->niveles_tablas = list_create();  //  Inicializa lista de páginas asignadas
 
+    inicializar_tablas_paginacion(nuevo_proceso);
     // Buscar páginas libres y asignarlas
     int paginas_asignadas = 0;
     for (int i = 0; i < TAM_MEMORIA / TAM_PAGINA && paginas_asignadas < nuevo_proceso->paginas; i++) {
         if (tabla_paginas[i].libre) {
             tabla_paginas[i].libre = false;
             list_add(nuevo_proceso->tabla_paginas, &tabla_paginas[i]);
+            asignar_pagina_a_tabla(nuevo_proceso, i, paginas_asignadas);
             paginas_asignadas++;
         }
     }
@@ -105,14 +117,23 @@ t_proceso_memoria* crear_proceso_memoria(int pid, int tamanio) {
         pid, nuevo_proceso->paginas, obtener_tamanio_proceso(nuevo_proceso));
 
     list_add(lista_procesos_memoria, nuevo_proceso);  // Agregar a lista de procesos
+    mostrar_barra_memoria();
     return nuevo_proceso;
 }
 
-void enviarRespuesta(int respuesta, int pid) {
+
+void enviarRespuestaInicializacionProceso(int respuesta, int pid) {
     t_buffer* buffer = crear_buffer();
     agregar_int_a_buffer(buffer, respuesta);
     agregar_int_a_buffer(buffer, pid);
     t_paquete* paquete = crear_paquete_con_codigo_de_operacion(CONFIRMAR_INICIALIZACION, buffer);
+    enviar_paquete(paquete, cl_kernel_fd);
+    liberar_paquete(paquete);
+}
+void enviarRespuestaFinalizacionProceso(int respuesta) {
+    t_buffer* buffer = crear_buffer();
+    agregar_int_a_buffer(buffer, respuesta);
+    t_paquete* paquete = crear_paquete_con_codigo_de_operacion(CONFIRMAR_FINALIZACION, buffer);
     enviar_paquete(paquete, cl_kernel_fd);
     liberar_paquete(paquete);
 }

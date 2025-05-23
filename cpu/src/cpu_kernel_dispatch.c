@@ -42,3 +42,14 @@ void recibir_proceso_de_kernel(int socket) {
 
     liberar_buffer(buffer);
 }
+
+void enviar_syscall_de_finalizacion_proceso_a_kernel(int pid) {
+    t_buffer* buffer = crear_buffer();
+    agregar_int_a_buffer(buffer, pid);
+
+    t_paquete* paquete = crear_paquete_con_codigo_de_operacion(FINALIZO_PROCESO, buffer);
+    enviar_paquete(paquete, cl_dispatch_fd);
+    liberar_paquete(paquete);
+
+    //log_info(cpu_debug_logger, "Syscall de finalización enviada al Kernel con PC = %d", program_counter);
+}

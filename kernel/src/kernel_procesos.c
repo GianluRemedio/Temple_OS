@@ -4,23 +4,27 @@
 // Buscar un PCB por PID
 t_pcb* buscar_pcb_en_cola(t_list* cola, int pid) {
     bool es_el_pid(void* ptr) {
-    t_pcb* pcb = (t_pcb*) ptr;
-    return pcb->pid == pid;
+        t_pcb* pcb = (t_pcb*) ptr;
+        // Si el PID coincide, devolver true
+        log_info(kernel_logger, "## PID: %d , pid buscado: %d", pcb->pid, pid);
+        return pcb->pid == pid;
     }
 
 
     t_pcb* pcb = list_find(cola, es_el_pid);
-    if (pcb != NULL) return pcb;
+    if (pcb != NULL){
+        return pcb;
+    };
     return NULL;
 
 }
 
 t_pcb* buscar_pcb_en_todas_las_colas(int pid) {
     t_pcb* pcb;
-
+    log_info(kernel_logger, "## PID: %d - Buscando en ready", pid);
     pcb = buscar_pcb_en_cola(cola_ready, pid);
     if (pcb) return pcb;
-
+    log_info(kernel_logger, "## PID: %d - Buscando en blocked", pid);
     pcb = buscar_pcb_en_cola(cola_blocked, pid);
     if (pcb) return pcb;
 
@@ -123,7 +127,14 @@ void terminar_proceso(t_pcb* pcb) {
     liberar_paquete(paquete);
     //esperar la confirmacion
     int cod_op = recibir_operacion(memoria_fd);
-    if (cod_op == FINALIZAR_PROCESO) {
+    if (cod_op == CONFIRMAR_FINALIZACION) {
+        //recibir el resultado
+        t_buffer* buffer = recibir_buffer(memoria_fd);
+        int resultado = extraer_int(buffer);
+        liberar_buffer(buffer);
+        if (resultado == 1) {
+            log_info(kernel_logger, "## PID: %d - Proceso finalizado correctamente", pcb->pid);
+        
         log_info(kernel_logger, "## (%d) - Finaliza el proceso", pcb->pid);
         cambiar_estado(pcb, EXIT);
         // loguear metricas de tiempo en estado
@@ -146,6 +157,10 @@ void terminar_proceso(t_pcb* pcb) {
         // liberar el pcb
         destruir_pcb(pcb);
         plp_frenado_por_falta_memoria = false; // Desbloquear el planificador de largo plazo
+        } 
+        else {
+            log_error(kernel_logger, "## PID: %d - Error al finalizar el proceso", pcb->pid);
+        }
     } else {
         log_error(kernel_logger, "## PID: %d - Error en la confirmación de finalización de Memoria", pcb->pid);
     }

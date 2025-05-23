@@ -22,8 +22,6 @@ void* planificador_largo_plazo(void* _) {
                         log_info(kernel_logger, "## PID: %d - Ingresado a READY por FIFO", pcb->pid);
                     }
 
-
-
                 } else if (strcmp(ALGORITMO_INGRESO_A_READY, "PMCP") == 0) {
                     // Lógica para Proceso Más Chico Primero
 
@@ -49,9 +47,7 @@ void* planificador_corto_plazo(void* _) {
                     cambiar_estado(pcb, EXEC);
                     enviar_proceso_a_cpu(cpu_libre, pcb);
                     log_info(kernel_logger, "## PID: %d - Enviado a CPU por FIFO", pcb->pid);
-                } else {
-                    list_add(cola_ready, pcb); // Reencolar si no hay CPU
-                }
+                } 
             } else {
                 log_error(kernel_logger, "Algoritmo de corto plazo no soportado: %s", ALGORITMO_CORTO_PLAZO);
             }
@@ -71,7 +67,7 @@ bool solicitar_inicio_proceso(t_pcb* pcb) {
         log_error(kernel_logger, "No se pudo conectar a Memoria");
         return false;
     }
-    handshake_memoria();
+    //handshake_memoria();
     
     pedido_de_inicializacion_de_proceso(pcb);
 
@@ -80,12 +76,15 @@ bool solicitar_inicio_proceso(t_pcb* pcb) {
         recibir_confirmacion_inicializacion(memoria_fd); 
         close(memoria_fd);
         log_info(kernel_log_debug,"confirmacion=%d",pcb->inicializado_en_memoria);
+
         return pcb->inicializado_en_memoria;
     }
 
     log_error(kernel_logger, "Memoria rechazó el proceso PID %d", pcb->pid);
     close(memoria_fd);
 
+    
+   
     return false;
 }
 

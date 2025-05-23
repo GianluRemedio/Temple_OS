@@ -139,28 +139,31 @@ t_buffer* recibir_buffer(int conexion) {
 }
 
 void* extraer_stream(t_buffer* un_buffer) {
-	if (un_buffer->size <= 0) return NULL;
-
+	if (un_buffer->size < sizeof(int)) return NULL;
+	
 	int size_stream;
 	memcpy(&size_stream, un_buffer->stream, sizeof(int));
+	
+	if (un_buffer->size < sizeof(int) + size_stream) return NULL;
+	
 	void* stream = malloc(size_stream);
 	memcpy(stream, un_buffer->stream + sizeof(int), size_stream);
-
-	int nuevo_size = un_buffer->size - size_stream - sizeof(int);
-	if (nuevo_size < 0) return NULL;
-
+	
+	int nuevo_size = un_buffer->size - sizeof(int) - size_stream;
+	
 	void* nuevo_stream = NULL;
 	if (nuevo_size > 0) {
-		nuevo_stream = malloc(nuevo_size);
-		memcpy(nuevo_stream, un_buffer->stream + sizeof(int) + size_stream, nuevo_size);
-}
-
+	nuevo_stream = malloc(nuevo_size);
+	memcpy(nuevo_stream, un_buffer->stream + sizeof(int) + size_stream, nuevo_size);
+	}
+	
 	free(un_buffer->stream);
 	un_buffer->stream = nuevo_stream;
 	un_buffer->size = nuevo_size;
-
+	
 	return stream;
 }
+	
 
 int extraer_int(t_buffer* un_buffer) {
 	int* valor_entero = extraer_stream(un_buffer);

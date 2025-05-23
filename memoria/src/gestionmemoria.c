@@ -73,3 +73,68 @@ void mostrar_barra_memoria() {
     }
     printf("] %.2f%%\n", porcentaje);
 }
+
+void recibir_finalizacion_proceso(int socket_kernel) {
+    t_buffer* buffer = recibir_buffer(socket_kernel);
+    if (buffer == NULL) {
+        log_error(memoria_logger, "Error al recibir buffer de finalización de proceso.");
+        return;
+    }
+
+    int pid = extraer_int(buffer);  //  Obtener el PID del proceso a eliminar
+    liberar_buffer(buffer);
+
+    bool buscar_proceso(void* ptr) {
+        t_proceso_memoria* proceso = (t_proceso_memoria*) ptr;
+        return proceso->pid == pid;
+    }
+
+    t_proceso_memoria* proceso = list_find(lista_procesos_memoria, buscar_proceso);
+    if (proceso == NULL) {
+        log_warning(memoria_logger, "El proceso %d no existe en Memoria.", pid);
+        int respuesta = 0;
+        enviarRespuestaFinalizacionProceso(respuesta);
+        return;
+    }
+
+    //  Liberar las páginas del proceso
+    for (int i = 0; i < list_size(proceso->tabla_paginas); i++) {
+        t_pagina* pagina = list_get(proceso->tabla_paginas, i);
+        pagina->libre = true;  // Marcar la página como disponible
+    }
+
+    list_destroy(proceso->tabla_paginas);
+    list_remove_element(lista_procesos_memoria, proceso);  // Remover de la lista global
+    free(proceso);  //  Liberar la memoria reservada
+
+    log_info(memoria_logger, "Proceso %d finalizado y memoria liberada.", pid);
+
+    //  Confirmar al Kernel que el proceso fue eliminado correctamente
+    int respuesta = 1;
+    enviarRespuestaFinalizacionProceso(respuesta);
+    mostrar_barra_memoria();
+}
+
+void asignar_pagina_a_tabla(t_proceso_memoria* proceso, int pagina_fisica, int indice_pagina) {
+    int nivel_actual = 0;
+    t_tabla_paginas* tabla = list_get(proceso->niveles_tablas, nivel_actual);
+
+    while (nivel_actual < CANTIDAD_NIVELES - 1) {
+        int indice_tabla = indice_pagina % ENTRADAS_POR_TABLA;
+        if (!tabla->entradas[indice_tabla].presente) {
+            tabla->entradas[indice_tabla].referencia = nivel_actual + 1;
+            tabla->entradas[indice_tabla].presente = true;
+        }
+        tabla = list_get(proceso->niveles_tablas, nivel_actual + 1);
+        nivel_actual++;
+    }
+
+    int indice_final = indice_pagina % ENTRADAS_POR_TABLA;
+    tabla->entradas[indice_final].referencia = pagina_fisica;
+    tabla->entradas[indice_final].presente = true;
+}
+
+void sumar_acceso_tablas(t_proceso_memoria* proceso) {
+    proceso->accesos_tablas++;
+    usleep(RETARDO_MEMORIA * 1000);
+}

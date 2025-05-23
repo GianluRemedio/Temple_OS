@@ -40,8 +40,9 @@ void recibir_confirmacion_inicializacion(int socket_memoria){
     int pid = extraer_int(buffer);
 
     t_pcb* pcb = buscar_pcb_en_todas_las_colas(pid); // busca en todas las colas
-
+	log_info(kernel_log_debug,"pid de pcb: %d",pcb->pid);
     if (pcb != NULL) {
+
         if (pcb->estado_actual != NEW) {
             log_warning(kernel_logger, "PID %d no está en estado NEW al recibir confirmación de Memoria (estado actual: %s)",
                         pid, estado_a_string(pcb->estado_actual));
@@ -52,13 +53,14 @@ void recibir_confirmacion_inicializacion(int socket_memoria){
 			plp_frenado_por_falta_memoria = true; //se frena el planificador de largo plazo por el rechazo de memoria hasta que finalice un proceso
         log_info(kernel_logger, "PID %d - Confirmación de Memoria: %s", pid, confirmacion == 1 ? "OK" : "RECHAZADO");
     	}
+	}
 	else {
-        log_error(kernel_logger, "No se encontró el PCB para PID %d. Se evita bloqueo liberando semáforo dummy.", pid);
+        log_error(kernel_logger, "No se encontró el PCB para PID %d.", pid);
 
     }
 
     liberar_buffer(buffer);
-}
+
 }
 
 void handshake_memoria(){

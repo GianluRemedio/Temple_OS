@@ -12,16 +12,17 @@ t_config* memoria_config;
 t_list* lista_procesos_memoria;
 t_list* lista_cpus;
 t_pagina* tabla_paginas;
+t_list* lista_tablas_paginas;
 
 int paginas_libres;
 char* PUERTO_ESCUCHA;
 int TAM_MEMORIA;
 int TAM_PAGINA;
-char* ENTRADAS_POR_TABLA;
-char* CANTIDAD_NIVELES;
-char* RETARDO_MEMORIA;
+int ENTRADAS_POR_TABLA;
+int CANTIDAD_NIVELES;
+int RETARDO_MEMORIA;
 char* PATH_SWAPFILE;
-char* RETARDO_SWAP;
+int RETARDO_SWAP;
 char* LOG_LEVEL;
 char* DUMP_PATH;
 

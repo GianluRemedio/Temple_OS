@@ -8,4 +8,5 @@
 void atender_cpu_kernel_dispatch();
 void enviar_nombre_a_kernel_dispatch();
 void recibir_proceso_de_kernel(int socket);
+void enviar_syscall_de_finalizacion_proceso_a_kernel(int pid);
 #endif

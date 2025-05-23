@@ -8,7 +8,7 @@ int main(int argc, char* argv[]) {
     //INICIAR SERVIDOR CPU
     puerto_escucha_fd= iniciar_servidor(PUERTO_ESCUCHA, memoria_logger);
      
-     pthread_t hilo;
+    pthread_t hilo;
     // pthread_create(&hilo_kernel, NULL,gestionar_conexiones, NULL);
      pthread_create(&hilo, NULL,gestionar_conexiones, NULL);
     // pthread_detach(hilo_kernel);
@@ -47,14 +47,15 @@ void* gestionar_conexiones(void* _) {
             pthread_create(&hilo_cpu, NULL, atender_memoria_cpu, nueva_cpu);
             pthread_detach(hilo_cpu);
         } 
-        else if (cod_op == HANDSHAKE_K_M) { //  Kernel
+        else { //  Kernel
+            
+            t_kernel_args* args = malloc(sizeof(t_kernel_args));
+            args->cod_op = cod_op;
+        
             log_info(memoria_logger, "Identificado como Kernel - FD: %d", nuevo_cliente_fd);
-
-            
-            cl_kernel_fd = nuevo_cliente_fd;
-            
+            cl_kernel_fd = nuevo_cliente_fd;  
             pthread_t hilo_kernel;
-            pthread_create(&hilo_kernel, NULL, (void*)atender_memoria_kernel, NULL);
+            pthread_create(&hilo_kernel, NULL, (void*)atender_memoria_kernel, (void*)args);
             pthread_detach(hilo_kernel);
         } 
     }

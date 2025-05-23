@@ -5,6 +5,8 @@ int main(int argc, char* argv[]) {
 
     //crear proceso de prueba
     crear_pcb(100,"elpepe");
+    crear_pcb(3906,"elpepe2");
+    crear_pcb(500,"elpepe3");
 
     // Iniciar servidores
     escucha_io_fd = iniciar_servidor(PUERTO_ESCUCHA_IO, kernel_logger);
