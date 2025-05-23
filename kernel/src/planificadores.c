@@ -18,7 +18,7 @@ void* planificador_largo_plazo(void* _) {
                 }
                 continue; // ya procesamos uno, volvemos a esperar
             }
-            pthread_mutex_unlock(&mutex_suspended_ready);
+            pthread_mutex_unlock(&mutex_suspended_ready);//? CONSULTAR SI IRIA O ES INCORRECTO
 
             // Revisar NEW
             pthread_mutex_lock(&mutex_new);
@@ -47,9 +47,10 @@ void* planificador_corto_plazo(void* _) {
         pthread_mutex_lock(&mutex_ready);
         bool hay_procesos_en_ready = !list_is_empty(cola_ready);
         if (hay_procesos_en_ready) {
+            //? aca no se si iria ordenar_cola_segun_pcp();
             t_pcb* pcb = list_get(cola_ready, 0);
             pthread_mutex_unlock(&mutex_ready);
-            if (strcmp(ALGORITMO_CORTO_PLAZO, "FIFO") == 0) {
+            if (strcmp(ALGORITMO_CORTO_PLAZO, "FIFO") == 0) {//? tal vez esto iria antes de hacer el list_get de la cola ready
                 t_cpu* cpu_libre = obtener_cpu_libre();
                 if (cpu_libre != NULL) {
                     //OJO: liberar el mutex antes de cambiar estado, ya que cambiar_estado usa mutexes internos

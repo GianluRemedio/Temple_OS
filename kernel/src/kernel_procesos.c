@@ -21,10 +21,10 @@ t_pcb* buscar_pcb_en_cola(t_list* cola, int pid) {
 
 t_pcb* buscar_pcb_en_todas_las_colas(int pid) {
     t_pcb* pcb;
-    log_info(kernel_logger, "## PID: %d - Buscando en ready", pid);
+
     pcb = buscar_pcb_en_cola(cola_ready, pid);
     if (pcb) return pcb;
-    log_info(kernel_logger, "## PID: %d - Buscando en blocked", pid);
+
     pcb = buscar_pcb_en_cola(cola_blocked, pid);
     if (pcb) return pcb;
 
@@ -134,7 +134,7 @@ void terminar_proceso(t_pcb* pcb) {
         liberar_buffer(buffer);
         if (resultado == 1) {
             log_info(kernel_logger, "## PID: %d - Proceso finalizado correctamente", pcb->pid);
-        
+
         log_info(kernel_logger, "## (%d) - Finaliza el proceso", pcb->pid);
         cambiar_estado(pcb, EXIT);
         // loguear metricas de tiempo en estado
@@ -157,7 +157,7 @@ void terminar_proceso(t_pcb* pcb) {
         // liberar el pcb
         destruir_pcb(pcb);
         plp_frenado_por_falta_memoria = false; // Desbloquear el planificador de largo plazo
-        } 
+        }
         else {
             log_error(kernel_logger, "## PID: %d - Error al finalizar el proceso", pcb->pid);
         }

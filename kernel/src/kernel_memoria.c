@@ -62,11 +62,11 @@ void recibir_confirmacion_inicializacion(int socket_memoria){
     liberar_buffer(buffer);
 
 }
-
-void handshake_memoria(){
-	t_buffer* buffer = crear_buffer();
-	t_paquete* paquete = crear_paquete_con_codigo_de_operacion(HANDSHAKE_K_M, buffer);
-	enviar_paquete(paquete, memoria_fd);
-	liberar_paquete(paquete);
-	log_info(kernel_logger, "Se envió el handshake a Memoria.");
-}
+//!!WARNING: esta funcion no se usa
+// void handshake_memoria(){
+// 	t_buffer* buffer = crear_buffer();
+// 	t_paquete* paquete = crear_paquete_con_codigo_de_operacion(HANDSHAKE_K_M, buffer);
+// 	enviar_paquete(paquete, memoria_fd);
+// 	liberar_paquete(paquete);
+// 	log_info(kernel_logger, "Se envió el handshake a Memoria.");
+// }

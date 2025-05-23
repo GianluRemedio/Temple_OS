@@ -1,16 +1,9 @@
 #include "../includes/memoria_kernel.h"
 
 
-char* obtener_instruccion_memoria(int pid, int program_counter){  //program_counter puntero del número de instruccion del hilo
-
-    char* instruccion = strdup("NOOP");
-    return instruccion;
-
-}
-
 void* atender_memoria_kernel(void* arg){
 	bool salida = 1;
-    
+
     t_kernel_args* args = (t_kernel_args*)arg;
     int cod_op = args->cod_op;
     free(args);
@@ -20,7 +13,7 @@ void* atender_memoria_kernel(void* arg){
         log_info(memoria_log_debug, "Código de operación recibido: %d", cod_op);
 		switch (cod_op) {
         case INICIALIZAR_PROCESO:
-            log_info(memoria_logger, "Solicita crear proceso.");    
+            log_info(memoria_logger, "Solicita crear proceso.");
             recibir_creacion_proceso(cl_kernel_fd);
             desactivar_arg=true;
             break;
@@ -32,7 +25,7 @@ void* atender_memoria_kernel(void* arg){
         log_info(memoria_logger, "Solicita finalizar proceso.");
         recibir_finalizacion_proceso(cl_kernel_fd);
         break;
-		case -1:
+		case DESCONEXION:
 			log_error(memoria_logger, "DESCONEXION DE KERNEL.");
 			salida = 0;
 		//  exit(EXIT_FAILURE);
@@ -75,8 +68,7 @@ void recibir_creacion_proceso(int socket_kernel) {
     char* nombre_archivo_pseudocodigo = extraer_string(buffer);
 
     liberar_buffer(buffer);
-    //?fijense que tienen que chekear si tiene suficiente espacio para el proceso, y en base a eso manda a kernel si puede o no inicializar el proceso
-    // crear_proceso_memoria(pid, tamanio); // Reservar espacio en Memoria
+
     if (hay_espacio_suficiente(tamanio)) {
         crear_proceso_memoria(pid, tamanio);  // Reservar espacio si hay suficiente
         respuesta = 1;
@@ -84,17 +76,18 @@ void recibir_creacion_proceso(int socket_kernel) {
         respuesta = 0;
         log_error(memoria_logger, "No hay suficiente espacio para el proceso %d.", pid);
     }
-    enviarRespuestaInicializacionProceso(respuesta, pid);
+    enviarRespuestaInicializacionProceso(respuesta, pid, nombre_archivo_pseudocodigo); //FALTA MANADAR EL NOMBRE DEL ARCHIVO
 }
 
-t_proceso_memoria* crear_proceso_memoria(int pid, int tamanio) {
+t_proceso_memoria* crear_proceso_memoria(int pid, int tamanio, char* nombre_archivo_pseudocodigo) {
     t_proceso_memoria* nuevo_proceso = malloc(sizeof(t_proceso_memoria));
     nuevo_proceso->pid = pid;
     nuevo_proceso->tamanio = tamanio;
     nuevo_proceso->paginas = calcular_paginas_necesarias(tamanio);
     nuevo_proceso->tabla_paginas = list_create();
     nuevo_proceso->niveles_tablas = list_create();  //  Inicializa lista de páginas asignadas
-
+    nuevo_proceso->nombre_archivo_pseudocodigo = strdup(nombre_archivo_pseudocodigo);
+    nuevo_proceso->instrucciones = obterner_instrucciones_proceso(nombre_archivo_pseudocodigo);
     inicializar_tablas_paginacion(nuevo_proceso);
     // Buscar páginas libres y asignarlas
     int paginas_asignadas = 0;
@@ -122,7 +115,7 @@ t_proceso_memoria* crear_proceso_memoria(int pid, int tamanio) {
 }
 
 
-void enviarRespuestaInicializacionProceso(int respuesta, int pid) {
+void enviarRespuestaInicializacionProceso(int respuesta, int pid, char* nombre_archivo_pseudocodigo) {
     t_buffer* buffer = crear_buffer();
     agregar_int_a_buffer(buffer, respuesta);
     agregar_int_a_buffer(buffer, pid);
@@ -137,3 +130,4 @@ void enviarRespuestaFinalizacionProceso(int respuesta) {
     enviar_paquete(paquete, cl_kernel_fd);
     liberar_paquete(paquete);
 }
+

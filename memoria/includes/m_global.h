@@ -14,6 +14,8 @@ typedef struct {
     int swaps_realizados;
     int lecturas_memoria;
     int escrituras_memoria;
+    char* nombre_archivo_pseudocodigo; // Nombre del archivo de pseudocódigo
+    t_list* instrucciones;    // Lista con todas las instrucciones del proceso
 } t_proceso_memoria;
 
 #include <commons/log.h>
@@ -64,7 +66,7 @@ extern t_list* lista_cpus;
 extern t_pagina* tabla_paginas;
 extern t_list* lista_tablas_paginas;
 extern int respuesta;
-extern int paginas_libres; 
+extern int paginas_libres;
 extern char* PUERTO_ESCUCHA;
 extern int TAM_MEMORIA;
 extern int TAM_PAGINA;

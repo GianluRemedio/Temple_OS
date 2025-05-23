@@ -77,7 +77,6 @@ void recibir_fin_io(int socket) {
 
 // Enviar un mensaje de bloqueo de kernel a IO
 // Envia el PID y el tiempo de bloqueo al IO correspondiente
-
 void enviar_bloqueo_io(int socket, int pid, int tiempo_bloqueo) {
     t_buffer* buffer = crear_buffer();
     agregar_int_a_buffer(buffer, pid);
