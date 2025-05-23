@@ -56,5 +56,10 @@ void destruir_pcb(t_pcb* pcb);
 const char* estado_a_string(EstadoProceso estado);
 void encolar_pcb(t_pcb* pcb, EstadoProceso estado);
 void desencolar_pcb(t_pcb* pcb, EstadoProceso estado);
+void ordenar_cola_segun_plp();
+int comparar_pcb_por_tamanio(t_pcb* pcb1, t_pcb* pcb2);
+
 void terminar_proceso(t_pcb* pcb);
+
+
 #endif // PCB_H_

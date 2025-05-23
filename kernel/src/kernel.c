@@ -1,18 +1,32 @@
 #include "../includes/kernel.h"
 
 int main(int argc, char* argv[]) {
+
+
+if (argc != 3) {
+    fprintf(stderr, "Uso: %s [tamanio] [nombre_archivo]\n", argv[0]);
+    return 1;
+        }
+
+    int tamanio_proceso = atoi(argv[1]); // Convierte el primer argumento a entero
+    char *nombre_archivo = argv[2]; // El segundo argumento es el nombre del archivo
+
+
     iniciar_kernel();
 
-    //crear proceso de prueba
-    crear_pcb(100,"elpepe");
-    crear_pcb(3906,"elpepe2");
-    crear_pcb(500,"elpepe3");
+    //crear proceso inicial
+    crear_pcb(tamanio_proceso, nombre_archivo);
 
+    //crear procesos de prueba
+    crear_pcb(10, "proceso1");
+    crear_pcb(200, "proceso2");
+    // crear_pcb(300, "proceso3");
     // Iniciar servidores
     escucha_io_fd = iniciar_servidor(PUERTO_ESCUCHA_IO, kernel_logger);
     escucha_dispatch_fd = iniciar_servidor(PUERTO_ESCUCHA_DISPATCH, kernel_logger);
     escucha_interrupt_fd = iniciar_servidor(PUERTO_ESCUCHA_INTERRUPT, kernel_logger);
 
+        //?me hace dudar esto
     if (escucha_io_fd == -1 || escucha_dispatch_fd == -1 || escucha_interrupt_fd == -1) {
         log_error(kernel_logger, "Error al iniciar uno o más servidores");
         exit(EXIT_FAILURE);
@@ -205,7 +219,7 @@ void* esperar_enter_para_iniciar(void* _) {
             }
         }
     }
-    
+
     return NULL;
 }
 

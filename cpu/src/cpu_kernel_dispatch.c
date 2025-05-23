@@ -5,7 +5,10 @@ void atender_cpu_kernel_dispatch(){
 	while (salida) {
 		int cod_op = recibir_operacion(cl_dispatch_fd);
 		switch (cod_op) {
-		case -1:
+            case EJECUTAR_PROCESO:
+                recibir_proceso_de_kernel(cl_dispatch_fd);
+                break;
+            case -1:
 			log_error(cpu_logger, "DESCONEXION KERNEL - DISPATCH");
 			salida = 0;
 			//exit(EXIT_FAILURE);
@@ -37,7 +40,7 @@ void recibir_proceso_de_kernel(int socket) {
     int pid_recibido = extraer_int(buffer);
     int pc_inicial = extraer_int(buffer);
     program_counter = pc_inicial;
-
+    pid_ejecutando = pid_recibido;
     log_info(cpu_logger, "Proceso recibido con PC inicial = %d", program_counter);
 
     liberar_buffer(buffer);

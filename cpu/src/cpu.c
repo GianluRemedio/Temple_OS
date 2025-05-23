@@ -7,8 +7,8 @@ int main(int argc, char* argv[]) {
     }
     nombre_cpu = argv[1];
     inicializar_cpu();
-    
-    
+
+
     //UNIRSE A MEMORIA
     socket_memoria_fd = crear_conexion_cliente(IP_MEMORIA, PUERTO_MEMORIA);
     //UNIRSE A KERNEL DISPATCH
@@ -19,7 +19,7 @@ int main(int argc, char* argv[]) {
     enviar_nombre_a_memoria();
     enviar_nombre_a_kernel_dispatch();
     enviar_nombre_a_kernel_interrupt();
-    enviar_syscall_de_finalizacion_proceso_a_kernel(1);
+    
     //Atender los mensajes de kernel - DISPATCH
     pthread_t hilo_kernel_dispatch;
     pthread_create(&hilo_kernel_dispatch,NULL,(void*)atender_cpu_kernel_dispatch,NULL);
@@ -42,4 +42,4 @@ int main(int argc, char* argv[]) {
     log_destroy(logger); */
 
     return 0;
-} 
+}

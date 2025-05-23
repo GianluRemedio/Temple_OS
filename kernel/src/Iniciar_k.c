@@ -13,6 +13,10 @@ void iniciar_kernel(){
     cola_exec = list_create();
     cola_suspended_ready = list_create();
     cola_suspended_blocked = list_create();
+
+    //iniciar semaforos
+    sem_init(&sem_procesos_en_ready, 0, 0);
+    sem_init(&sem_procesos_en_new_o_suspended, 0, 0);
 }
 void iniciar_loggers(){
     kernel_logger = log_create("cliente.log", "CL_LOG", 1, LOG_LEVEL_INFO);

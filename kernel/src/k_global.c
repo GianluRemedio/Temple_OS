@@ -38,3 +38,16 @@ t_list* cola_suspended_blocked = NULL;
 
 bool estado_STOP = true;
 bool plp_frenado_por_falta_memoria = false;
+
+pthread_mutex_t mutex_ready = PTHREAD_MUTEX_INITIALIZER;
+pthread_mutex_t mutex_new = PTHREAD_MUTEX_INITIALIZER;
+pthread_mutex_t mutex_suspended_ready = PTHREAD_MUTEX_INITIALIZER;
+pthread_mutex_t mutex_exec = PTHREAD_MUTEX_INITIALIZER;
+pthread_mutex_t mutex_blocked = PTHREAD_MUTEX_INITIALIZER;
+pthread_mutex_t mutex_suspended_blocked = PTHREAD_MUTEX_INITIALIZER;
+
+sem_t sem_procesos_en_ready;
+sem_t sem_procesos_en_new_o_suspended;
+
+
+

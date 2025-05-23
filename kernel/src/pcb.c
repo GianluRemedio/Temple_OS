@@ -99,56 +99,104 @@ void destruir_pcb(t_pcb* pcb) {
     free(pcb);
 }
 
-// Encolar un PCB en READY
+// Encolar un PCB
 void encolar_pcb(t_pcb* pcb, EstadoProceso estado) {
     switch (estado) {
+        //primer se lockea el mutex de la cola correspondiente
+        //despues se agrega el pcb a la cola
+        //opcionalmente se ordena la cola segun el algoritmo de planificacion necesario
+        //y por ultimo se desbloquea el mutex
+        //opcionalmente se hace un sem_post para avisar que hay un nuevo proceso en la cola
+
         case NEW:
+            pthread_mutex_lock(&mutex_new);
             list_add(cola_new, pcb);
+            ordenar_cola_segun_plp(cola_new);
+            pthread_mutex_unlock(&mutex_new);
+            sem_post(&sem_procesos_en_new_o_suspended);
             break;
+
         case READY:
+            pthread_mutex_lock(&mutex_ready);
             list_add(cola_ready, pcb);
+            pthread_mutex_unlock(&mutex_ready);
+            sem_post(&sem_procesos_en_ready);
             break;
+
         case BLOCKED:
+            pthread_mutex_lock(&mutex_blocked);
             list_add(cola_blocked, pcb);
+            pthread_mutex_unlock(&mutex_blocked);
             break;
 
         case EXEC:
+            pthread_mutex_lock(&mutex_exec);
             list_add(cola_exec, pcb);
+            pthread_mutex_unlock(&mutex_exec);
             break;
+
         case SUSPENDED_READY:
+            pthread_mutex_lock(&mutex_suspended_ready);
             list_add(cola_suspended_ready, pcb);
+            ordenar_cola_segun_plp(cola_suspended_ready);
+            pthread_mutex_unlock(&mutex_suspended_ready);
+            sem_post(&sem_procesos_en_new_o_suspended);
             break;
+
         case SUSPENDED_BLOCKED:
+            pthread_mutex_lock(&mutex_suspended_blocked);
             list_add(cola_suspended_blocked, pcb);
+            pthread_mutex_unlock(&mutex_suspended_blocked);
             break;
+
         default:
             log_error(kernel_logger, "Estado no válido para encolar PCB");
             return;
     }
-
 }
+
 // Desencolar un PCB
 void desencolar_pcb(t_pcb* pcb, EstadoProceso estado) {
     switch (estado) {
+        //primer se lockea el mutex de la cola correspondiente
+        //despues se elimina el pcb de la cola
+        //y por ultimo se desbloquea el mutex
         case NEW:
+            pthread_mutex_lock(&mutex_new);
             list_remove_element(cola_new, pcb);
+            pthread_mutex_unlock(&mutex_new);
             break;
+
         case READY:
+            pthread_mutex_lock(&mutex_ready);
             list_remove_element(cola_ready, pcb);
+            pthread_mutex_unlock(&mutex_ready);
             break;
+
         case BLOCKED:
+            pthread_mutex_lock(&mutex_blocked);
             list_remove_element(cola_blocked, pcb);
+            pthread_mutex_unlock(&mutex_blocked);
             break;
 
         case EXEC:
+            pthread_mutex_lock(&mutex_exec);
             list_remove_element(cola_exec, pcb);
+            pthread_mutex_unlock(&mutex_exec);
             break;
+
         case SUSPENDED_READY:
+            pthread_mutex_lock(&mutex_suspended_ready);
             list_remove_element(cola_suspended_ready, pcb);
+            pthread_mutex_unlock(&mutex_suspended_ready);
             break;
+
         case SUSPENDED_BLOCKED:
+            pthread_mutex_lock(&mutex_suspended_blocked);
             list_remove_element(cola_suspended_blocked, pcb);
+            pthread_mutex_unlock(&mutex_suspended_blocked);
             break;
+
         default:
             log_error(kernel_logger, "Estado no válido para desencolar PCB");
             return;
@@ -156,3 +204,21 @@ void desencolar_pcb(t_pcb* pcb, EstadoProceso estado) {
 }
 
 
+void ordenar_cola_segun_plp(t_list* lista) {
+    // Implementar la lógica de ordenamiento según el algoritmo de PLP
+    // Por ejemplo, si es FIFO, no se necesita hacer nada
+    // Si es PMCP, ordenar por tamaño
+    if (strcmp(ALGORITMO_INGRESO_A_READY, "PMCP") == 0) {
+        list_sort(lista, (void*)comparar_pcb_por_tamanio);
+    }
+    else if (strcmp(ALGORITMO_INGRESO_A_READY, "FIFO") == 0) {
+        // FIFO no necesita ordenamiento
+    }
+    else {
+        log_error(kernel_logger, "Algoritmo de ingreso a READY no soportado: %s", ALGORITMO_INGRESO_A_READY);
+    }
+}
+// Comparar dos PCBs por tamaño
+int comparar_pcb_por_tamanio(t_pcb* pcb1, t_pcb* pcb2) {
+    return pcb1->tamanio - pcb2->tamanio;
+}
