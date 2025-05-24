@@ -70,7 +70,7 @@ void recibir_creacion_proceso(int socket_kernel) {
     liberar_buffer(buffer);
 
     if (hay_espacio_suficiente(tamanio)) {
-        crear_proceso_memoria(pid, tamanio);  // Reservar espacio si hay suficiente
+        crear_proceso_memoria(pid, tamanio, nombre_archivo_pseudocodigo);  // Reservar espacio si hay suficiente
         respuesta = 1;
     } else {
         respuesta = 0;
@@ -87,7 +87,7 @@ t_proceso_memoria* crear_proceso_memoria(int pid, int tamanio, char* nombre_arch
     nuevo_proceso->tabla_paginas = list_create();
     nuevo_proceso->niveles_tablas = list_create();  //  Inicializa lista de páginas asignadas
     nuevo_proceso->nombre_archivo_pseudocodigo = strdup(nombre_archivo_pseudocodigo);
-    nuevo_proceso->instrucciones = obterner_instrucciones_proceso(nombre_archivo_pseudocodigo);
+    nuevo_proceso->instrucciones = obtener_instrucciones_proceso(nombre_archivo_pseudocodigo);
     inicializar_tablas_paginacion(nuevo_proceso);
     // Buscar páginas libres y asignarlas
     int paginas_asignadas = 0;
@@ -131,3 +131,54 @@ void enviarRespuestaFinalizacionProceso(int respuesta) {
     liberar_paquete(paquete);
 }
 
+t_list* obtener_instrucciones_proceso(char* nombre_archivo_pseudocodigo) {
+    t_list* instrucciones = list_create();
+   FILE* archivo = fopen("/home/utnso/tp-2025-1c-Temple-OS-2/utils/src/instrucciones.txt", "r");
+
+
+    if (archivo == NULL) {
+        log_error(memoria_logger, "No se pudo abrir el archivo de instrucciones: %s", nombre_archivo_pseudocodigo);
+        return instrucciones; 
+    }
+  
+    char* linea = NULL;
+    size_t len = 0;
+    while(getline(&linea, &len, archivo) != -1) {
+        // Se elimina el carácter de nueva línea, si existe
+        size_t largo = strlen(linea);
+        if (largo > 0 && linea[largo - 1] == '\n') {
+            linea[largo - 1] = '\0';
+        }
+        list_add(instrucciones, strdup(linea));
+    }
+    free(linea);
+    fclose(archivo);
+     
+    log_instrucciones(instrucciones);
+    return instrucciones;
+}
+
+char* obtener_instruccion_memoria(int pid, int program_counter) {
+    // Busca el proceso por PID
+    for (int i = 0; i < list_size(lista_procesos_memoria); i++) {
+        t_proceso_memoria* proceso = list_get(lista_procesos_memoria, i);
+        if (proceso->pid == pid) {
+            // Verifica que el program_counter sea válido
+            if (program_counter >= 0 && program_counter < list_size(proceso->instrucciones)) {
+                char* instruccion = list_get(proceso->instrucciones, program_counter);
+                return strdup(instruccion); // Devuelve una copia para que el llamador la libere
+            } else {
+                log_error(memoria_logger, "Program Counter fuera de rango para PID %d", pid);
+                return strdup(""); // Devuelve string vacío si no hay instrucción
+            }
+        }
+    }
+    log_error(memoria_logger, "No se encontró el proceso con PID %d", pid);
+    return strdup(""); // Devuelve string vacío si no se encuentra el proceso
+}
+void log_instrucciones(t_list* instrucciones) {
+    for (int i = 0; i < list_size(instrucciones); i++) {
+        char* instruccion = list_get(instrucciones, i);
+        log_info(memoria_logger, "Instrucción %d: %s", i, instruccion);
+    }
+}
