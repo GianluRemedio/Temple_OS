@@ -18,8 +18,9 @@ void* planificador_largo_plazo(void* _) {
                 }
                 continue; // ya procesamos uno, volvemos a esperar
             }
-            pthread_mutex_unlock(&mutex_suspended_ready);//? CONSULTAR SI IRIA O ES INCORRECTO
-
+            else {
+                pthread_mutex_unlock(&mutex_suspended_ready);
+            }
             // Revisar NEW
             pthread_mutex_lock(&mutex_new);
             bool hay_new = !list_is_empty(cola_new);
@@ -47,22 +48,22 @@ void* planificador_corto_plazo(void* _) {
         pthread_mutex_lock(&mutex_ready);
         bool hay_procesos_en_ready = !list_is_empty(cola_ready);
         if (hay_procesos_en_ready) {
-            //? aca no se si iria ordenar_cola_segun_pcp();
+            ordenar_cola_segun_pcp(cola_ready);
             t_pcb* pcb = list_get(cola_ready, 0);
             pthread_mutex_unlock(&mutex_ready);
-            if (strcmp(ALGORITMO_CORTO_PLAZO, "FIFO") == 0) {//? tal vez esto iria antes de hacer el list_get de la cola ready
-                t_cpu* cpu_libre = obtener_cpu_libre();
-                if (cpu_libre != NULL) {
-                    //OJO: liberar el mutex antes de cambiar estado, ya que cambiar_estado usa mutexes internos
-                    cambiar_estado(pcb, EXEC);
-                    enviar_proceso_a_cpu(cpu_libre, pcb);
-                    cpu_libre->ocupada = true;
-                } else {
+            t_cpu* cpu_libre = obtener_cpu_libre();
+            if (cpu_libre != NULL) {
+                //OJO: liberar el mutex antes de cambiar estado, ya que cambiar_estado usa mutexes internos
+                cambiar_estado(pcb, EXEC);
+                enviar_proceso_a_cpu(cpu_libre, pcb);
+                cpu_libre->ocupada = true;
+                cpu_libre->pid_en_ejecucion = pcb->pid;
+            } else {
                     // No hacer nada, el proceso ya está en ready
                     sem_post(&sem_procesos_en_ready); // para que el planificador lo intente de nuevo
-                }
-
             }
+
+
         } else {
             pthread_mutex_unlock(&mutex_ready);
         }

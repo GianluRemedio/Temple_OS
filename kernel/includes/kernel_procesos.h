@@ -16,7 +16,7 @@ t_pcb* buscar_pcb_en_cola(t_list* cola, int pid);
 t_pcb* buscar_pcb_en_todas_las_colas(int pid);
 void encolar_pcb(t_pcb* pcb, EstadoProceso estado);
 void desencolar_pcb(t_pcb* pcb, EstadoProceso estado);
-void manejar_syscall_io(t_pcb* pcb, char* nombre_io, int tiempo);
+void manejar_syscall_io(int pid, char* nombre_io, int tiempo);
 void enviar_procesos_en_espera_a_io(int socket, int pid);
 void terminar_proceso(t_pcb* pcb);
 #endif // KERNEL_PROCESOS_H_

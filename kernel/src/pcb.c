@@ -222,3 +222,18 @@ void ordenar_cola_segun_plp(t_list* lista) {
 int comparar_pcb_por_tamanio(t_pcb* pcb1, t_pcb* pcb2) {
     return pcb1->tamanio - pcb2->tamanio;
 }
+
+void ordenar_cola_segun_pcp() {
+    // Implementar la lógica de ordenamiento según el algoritmo de PCP
+    // Por ejemplo, si es FIFO, no se necesita hacer nada
+    // Si es PMCP, ordenar por tamaño
+    if (strcmp(ALGORITMO_CORTO_PLAZO, "FIFO") == 0) {
+        // FIFO no necesita ordenamiento
+    }
+    else if (strcmp(ALGORITMO_CORTO_PLAZO, "SJF") == 0) {
+        //list_sort(cola_ready, (void*)comparar_pcb_por_tamanio);
+    }
+    else {
+        log_error(kernel_logger, "Algoritmo de corto plazo no soportado: %s", ALGORITMO_CORTO_PLAZO);
+    }
+}

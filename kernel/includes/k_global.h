@@ -40,6 +40,7 @@ typedef struct {
     char* nombre_cpu;     // Identificador de la CPU
     t_log* logger_cpu;
     bool ocupada;         // Indica si la CPU está ocupada
+    int pid_en_ejecucion; // PID del proceso en ejecución
 } t_cpu;
 
 extern int escucha_interrupt_fd;

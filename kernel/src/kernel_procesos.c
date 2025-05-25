@@ -48,7 +48,13 @@ t_pcb* buscar_pcb_en_todas_las_colas(int pid) {
 
 
 // Manejar syscall IO
-void manejar_syscall_io(t_pcb* pcb, char* nombre_io, int tiempo) {
+void manejar_syscall_io(int pid, char* nombre_io, int tiempo) {
+    // Buscar el PCB por PID
+    t_pcb* pcb = buscar_pcb_en_todas_las_colas(pid);
+    if (pcb == NULL) {
+        log_error(kernel_logger, "## PID: %d - No se encontró el PCB", pid);
+        return;
+    }
     t_io* io = buscar_io_por_nombre(nombre_io);
     if (io == NULL) {
         cambiar_estado(pcb, EXIT);

@@ -58,7 +58,7 @@ void encolar_pcb(t_pcb* pcb, EstadoProceso estado);
 void desencolar_pcb(t_pcb* pcb, EstadoProceso estado);
 void ordenar_cola_segun_plp();
 int comparar_pcb_por_tamanio(t_pcb* pcb1, t_pcb* pcb2);
-
+void ordenar_cola_segun_pcp();
 void terminar_proceso(t_pcb* pcb);
 
 
