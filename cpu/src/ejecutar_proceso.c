@@ -11,47 +11,54 @@ void* ejecutar_proceso() {
             char* instruccion = recibir_instruccion();
             char* operacion = leer_palabra(instruccion, 0);
 
-        if (operacion == NULL) {
-            log_error(cpu_logger, "No se pudo leer la operación.");
-            free(instruccion);
-            break;
-        }
+            if (operacion == NULL) {
+                log_error(cpu_logger, "No se pudo leer la operación.");
+                free(instruccion);
+                break;
+            }
 
-        if (strcmp(operacion, "NOOP") == 0) {
-            // No hacer nada
-            printf("NOOP\n");
-        } else if (strcmp(operacion, "EXIT") == 0) {
-            ejecutando_proceso = false;
-            log_info(cpu_logger, "Proceso %d finalizado.", pid_ejecutando);
-            enviar_syscall_de_finalizacion_proceso_a_kernel(pid_ejecutando);
-            free(operacion);
-            free(instruccion);
-            break;
-        } else if (strcmp(operacion, "IO") == 0) {
-            char* dispositivo = leer_palabra(instruccion, 1);
-            char* tiempo_str = leer_palabra(instruccion, 2);
-            log_info(cpu_logger, "Esperando I/O en dispositivo %s durante %s ms", dispositivo, tiempo_str);
-            int tiempo = atoi(tiempo_str);
+            if (strcmp(operacion, "NOOP") == 0) {
+                // No hacer nada
+                printf("NOOP\n");
+            } else if (strcmp(operacion, "EXIT") == 0) {
+                ejecutando_proceso = false;
+                log_info(cpu_logger, "Proceso %d finalizado.", pid_ejecutando);
+                enviar_syscall_de_finalizacion_proceso_a_kernel(pid_ejecutando);
+                free(operacion);
+                free(instruccion);
+                break;
+            } else if (strcmp(operacion, "IO") == 0) {
+                char* dispositivo = leer_palabra(instruccion, 1);
+                char* tiempo_str = leer_palabra(instruccion, 2);
+                log_info(cpu_logger, "Esperando I/O en dispositivo %s durante %s ms", dispositivo, tiempo_str);
+                int tiempo = atoi(tiempo_str);
 
-            free(dispositivo);
-            free(tiempo_str);
-            ejecutando_proceso = false;
-        } else if (strcmp(operacion, "GOTO") == 0) {
-            char* nuevo_pc_str = leer_palabra(instruccion, 1);
-            int nuevo_pc = atoi(nuevo_pc_str);
-            free(nuevo_pc_str);
-            program_counter = nuevo_pc;
-            log_info(cpu_logger, "Cambiando PC a %d", program_counter);
-            free(operacion);
-            free(instruccion);
-            continue;
-        } else {
-            log_error(cpu_logger, "Instrucción desconocida: %s", operacion);
-        }
+                free(dispositivo);
+                free(tiempo_str);
+                ejecutando_proceso = false;
+            } else if (strcmp(operacion, "GOTO") == 0) {
+                char* nuevo_pc_str = leer_palabra(instruccion, 1);
+                int nuevo_pc = atoi(nuevo_pc_str);
+                free(nuevo_pc_str);
+                program_counter = nuevo_pc;
+                log_info(cpu_logger, "Cambiando PC a %d", program_counter);
+                free(operacion);
+                free(instruccion);
+                continue;
+            } else if (strcmp(operacion, "READ")==0){
+
+            } else if (strcmp(operacion, "WRITE")==0){
+                
+            }
+
+            else {
+                log_error(cpu_logger, "Instrucción desconocida: %s", operacion);
+            }
 
         free(operacion);
         free(instruccion);
         program_counter++;
+        //provisional, por si falla, para que no se quede en un bucle infinito
         if (program_counter>10){
             log_info(cpu_logger, "Se ha alcanzado el límite de instrucciones. Finalizando proceso.");
             ejecutando_proceso = false;
