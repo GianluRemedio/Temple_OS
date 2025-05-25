@@ -19,7 +19,7 @@ int main(int argc, char* argv[]) {
     enviar_nombre_a_memoria();
     enviar_nombre_a_kernel_dispatch();
     enviar_nombre_a_kernel_interrupt();
-    
+
     //Atender los mensajes de kernel - DISPATCH
     pthread_t hilo_kernel_dispatch;
     pthread_create(&hilo_kernel_dispatch,NULL,(void*)atender_cpu_kernel_dispatch,NULL);
@@ -27,11 +27,13 @@ int main(int argc, char* argv[]) {
     //Atender los mensajes de Kernel - INTERRUPT
     pthread_t hilo_kernel_interrupt;
     pthread_create(&hilo_kernel_interrupt,NULL,(void*)atender_cpu_kernel_interrupt,NULL);
-    pthread_detach(hilo_kernel_interrupt);
+    pthread_join(hilo_kernel_interrupt, NULL);
     //Atender los mensajes de memoria
-    pthread_t hilo_memoria;
-    pthread_create(&hilo_memoria,NULL,(void*)atender_cpu_memoria,NULL);
-    pthread_join(hilo_memoria,NULL);
+
+
+    // pthread_t hilo_memoria;
+    // pthread_create(&hilo_memoria,NULL,(void*)atender_cpu_memoria,NULL);
+    // pthread_join(hilo_memoria,NULL);
 
     // Esperar mensajes, por ahora no hace más que conectarse.
    /*  // Limpieza

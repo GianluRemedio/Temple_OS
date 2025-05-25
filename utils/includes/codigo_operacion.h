@@ -14,7 +14,6 @@ typedef enum
     HANDSHAKE_K_M,
     INICIALIZAR_PROCESO,//[int pid, int tamanio, char* nombre_archivo_pseudocodigo]le consulto a memoria si puedo mandar proceso a ready
     CONFIRMAR_INICIALIZACION,//[int confirmacion, int pid] memoria avisa a kernel si pudo o no inicializar el proceso, 1=ok, 0=falta espacio
-    OBTENER_INSTRUCCION,
     FINALIZAR_PROCESO, //[int pid] kernel le avisa a memoria que el proceso finalizo
     CONFIRMAR_FINALIZACION,//[int confirmacion] memoria avisa a kernel si pudo o no finalizar el proceso, 1=ok, 0=error
     SUSPENDER_PROCESO,

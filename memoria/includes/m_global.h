@@ -8,7 +8,6 @@ typedef struct {
     int paginas;              // Cantidad de páginas asignadas
     t_list* tabla_paginas;    // Estructura para administrar sus páginas en memoria
     t_list* niveles_tablas;   // Tablas de páginas multinivel
-
     int accesos_tablas;
     int instrucciones_solicitadas;
     int swaps_realizados;

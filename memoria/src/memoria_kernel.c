@@ -17,10 +17,6 @@ void* atender_memoria_kernel(void* arg){
             recibir_creacion_proceso(cl_kernel_fd);
             desactivar_arg=true;
             break;
-        case OBTENER_INSTRUCCION:
-            obtener_instruccion(cl_kernel_fd);
-            desactivar_arg=true;
-            break;
         case FINALIZAR_PROCESO:
         log_info(memoria_logger, "Solicita finalizar proceso.");
         recibir_finalizacion_proceso(cl_kernel_fd);
@@ -38,29 +34,6 @@ void* atender_memoria_kernel(void* arg){
     return NULL;
 }
 
-void obtener_instruccion(int socket_kernel){
-    log_info(memoria_logger, "Solicitud de instrucción recibida.");
-    t_buffer* buffer = recibir_buffer(socket_kernel);
-    if (buffer == NULL) {
-        log_error(memoria_logger, "Error al recibir el buffer de solicitud.");
-        return;
-    }
-    int pid = extraer_int(buffer);
-    int program_counter = extraer_int(buffer);
-    log_info(memoria_logger, "Recibido PID: %d, PC: %d", pid, program_counter);
-
-    char* instruccion = obtener_instruccion_memoria(pid, program_counter);
-    log_info(memoria_logger, "Instrucción obtenida: %s", instruccion);
-    t_buffer* buffer_respuesta = crear_buffer();
-    agregar_string_a_buffer(buffer_respuesta, instruccion);
-
-    // enviar_buffer(cl_kernel_fd, buffer_respuesta);  AGREGAR ESTA FUNCION
-
-    liberar_buffer(buffer);
-    liberar_buffer(buffer_respuesta);
-    free(instruccion);
-}
-
 void recibir_creacion_proceso(int socket_kernel) {
     t_buffer* buffer = recibir_buffer(socket_kernel);
     int pid = extraer_int(buffer);
@@ -71,6 +44,7 @@ void recibir_creacion_proceso(int socket_kernel) {
 
     if (hay_espacio_suficiente(tamanio)) {
         crear_proceso_memoria(pid, tamanio, nombre_archivo_pseudocodigo);  // Reservar espacio si hay suficiente
+        free(nombre_archivo_pseudocodigo);
         respuesta = 1;
     } else {
         respuesta = 0;
@@ -133,52 +107,32 @@ void enviarRespuestaFinalizacionProceso(int respuesta) {
 
 t_list* obtener_instrucciones_proceso(char* nombre_archivo_pseudocodigo) {
     t_list* instrucciones = list_create();
-   FILE* archivo = fopen("/home/utnso/tp-2025-1c-Temple-OS-2/utils/src/instrucciones.txt", "r");
-
+    char* ruta_completa = string_from_format("../utils/scripts/%s", nombre_archivo_pseudocodigo);
+    printf("Ruta construida: %s\n", ruta_completa);
+    FILE* archivo = fopen(ruta_completa, "r");
 
     if (archivo == NULL) {
-        log_error(memoria_logger, "No se pudo abrir el archivo de instrucciones: %s", nombre_archivo_pseudocodigo);
-        return instrucciones; 
+        log_error(memoria_logger, "No se pudo abrir el archivo de instrucciones: %s", ruta_completa);
+        free(ruta_completa);
+        return instrucciones;
     }
-  
+
     char* linea = NULL;
     size_t len = 0;
-    while(getline(&linea, &len, archivo) != -1) {
-        // Se elimina el carácter de nueva línea, si existe
-        size_t largo = strlen(linea);
-        if (largo > 0 && linea[largo - 1] == '\n') {
-            linea[largo - 1] = '\0';
-        }
-        list_add(instrucciones, strdup(linea));
+    ssize_t read;
+
+    while ((read = getline(&linea, &len, archivo)) != -1) {
+        char* copia = strdup(linea);              // Copiamos la línea original
+        string_trim_right(&copia);                // Trim seguro sobre la copia
+        list_add(instrucciones, copia);           // Guardamos la copia limpia
     }
-    free(linea);
+
+    free(linea);  // buffer de getline
+    free(ruta_completa);
     fclose(archivo);
-     
+
     log_instrucciones(instrucciones);
     return instrucciones;
 }
 
-char* obtener_instruccion_memoria(int pid, int program_counter) {
-    // Busca el proceso por PID
-    for (int i = 0; i < list_size(lista_procesos_memoria); i++) {
-        t_proceso_memoria* proceso = list_get(lista_procesos_memoria, i);
-        if (proceso->pid == pid) {
-            // Verifica que el program_counter sea válido
-            if (program_counter >= 0 && program_counter < list_size(proceso->instrucciones)) {
-                char* instruccion = list_get(proceso->instrucciones, program_counter);
-                return strdup(instruccion); // Devuelve una copia para que el llamador la libere
-            } else {
-                log_error(memoria_logger, "Program Counter fuera de rango para PID %d", pid);
-                return strdup(""); // Devuelve string vacío si no hay instrucción
-            }
-        }
-    }
-    log_error(memoria_logger, "No se encontró el proceso con PID %d", pid);
-    return strdup(""); // Devuelve string vacío si no se encuentra el proceso
-}
-void log_instrucciones(t_list* instrucciones) {
-    for (int i = 0; i < list_size(instrucciones); i++) {
-        char* instruccion = list_get(instrucciones, i);
-        log_info(memoria_logger, "Instrucción %d: %s", i, instruccion);
-    }
-}
+

@@ -6,13 +6,14 @@ void* atender_memoria_cpu(void* arg){
     int cod_op = datos_cpu->cod_op_inicial;
 	bool salida = 1;
 	while (salida) { // Ahora espera reconexiones
-		
+
 		switch (cod_op) {
 		case HANDSHAKE_C_M:
 		recibir_nombre(fd_cpu);
 		break;
 		case FETCH_INSTRUCCION:
-		enviar_instruccion(fd_cpu);
+            obtener_instruccion(fd_cpu);
+            break;
 		break;
 		case -1:
 			log_error(memoria_logger, "DESCONEXION DE CPU.");
@@ -26,33 +27,6 @@ void* atender_memoria_cpu(void* arg){
          cod_op = recibir_operacion(fd_cpu);
 	}
 	return NULL;
-}
-
-void enviar_instruccion(int socket_cpu) {
-    log_info(memoria_logger, "Recibiendo solicitud de instrucción...");
-
-    t_buffer* buffer = recibir_buffer(socket_cpu);
-    int pc_recibido = extraer_int(buffer); // Obtener el PC
-	int pid_recibido = extraer_int(buffer); // Obtener el PID
-	//? CREO QUE FALTA LIBERAR EL BUFFER
-	liberar_buffer(buffer);
-    log_info(memoria_logger, "Buscando instrucción para PC=%d", pc_recibido);
-    char* instruccion = obtener_instruccion_desde_kernel(pc_recibido, pid_recibido); // Obtener la instrucción FALTA FUNCIONAMIENTO
-
-    t_buffer* buffer_respuesta = crear_buffer();
-    agregar_string_a_buffer(buffer_respuesta, instruccion);
-
-    t_paquete* paquete = crear_paquete_con_codigo_de_operacion(FETCH_INSTRUCCION_RESPUESTA, buffer_respuesta);
-    enviar_paquete(paquete, socket_cpu);
-    liberar_paquete(paquete);
-
-    free(instruccion);
-}
-
-char* obtener_instruccion_desde_kernel(int pc, int pid) {
-	log_info(memoria_logger, "Obteniendo instrucción desde Kernel para PID %d y PC %d", pid, pc);
-	char* instruccion = strdup("NOOP"); // Simulación de la instrucción
-	return instruccion;
 }
 
 void mostrar_cpus_conectadas() {
@@ -90,4 +64,56 @@ void recibir_nombre(int socket) {
     free(nombre_cpu);  //  Liberar el string después de copiarlo
     liberar_buffer(buffer);
     mostrar_cpus_conectadas();
+}
+
+void obtener_instruccion(int socket_cpu){
+    log_info(memoria_logger, "Solicitud de instrucción recibida.");
+    t_buffer* buffer = recibir_buffer(socket_cpu);
+    if (buffer == NULL) {
+        log_error(memoria_logger, "Error al recibir el buffer de solicitud.");
+        return;
+    }
+    int pid = extraer_int(buffer);
+    int program_counter = extraer_int(buffer);
+    log_info(memoria_logger, "Recibido PID: %d, PC: %d", pid, program_counter);
+
+    char* instruccion = obtener_instruccion_memoria(pid, program_counter);
+    log_info(memoria_logger, "Instrucción obtenida: %s", instruccion);
+    t_buffer* buffer_respuesta = crear_buffer();
+    agregar_string_a_buffer(buffer_respuesta, instruccion);
+
+    t_paquete* paquete = crear_paquete_con_codigo_de_operacion(FETCH_INSTRUCCION_RESPUESTA, buffer_respuesta);
+    enviar_paquete(paquete, socket_cpu);
+    log_info(memoria_logger, "Instrucción enviada a la CPU FD=%d: %s", socket_cpu, instruccion);
+    liberar_paquete(paquete);
+
+    liberar_buffer(buffer);
+
+    free(instruccion);
+}
+
+
+char* obtener_instruccion_memoria(int pid, int program_counter) {
+    // Busca el proceso por PID
+    for (int i = 0; i < list_size(lista_procesos_memoria); i++) {
+        t_proceso_memoria* proceso = list_get(lista_procesos_memoria, i);
+        if (proceso->pid == pid) {
+            // Verifica que el program_counter sea válido
+            if (program_counter >= 0 && program_counter < list_size(proceso->instrucciones)) {
+                char* instruccion = list_get(proceso->instrucciones, program_counter);
+                return strdup(instruccion); // Devuelve una copia para que el llamador la libere
+            } else {
+                log_error(memoria_logger, "Program Counter fuera de rango para PID %d, pc %d", pid, program_counter);
+                return strdup(""); // Devuelve string vacío si no hay instrucción
+            }
+        }
+    }
+    log_error(memoria_logger, "No se encontró el proceso con PID %d", pid);
+    return strdup(""); // Devuelve string vacío si no se encuentra el proceso
+}
+void log_instrucciones(t_list* instrucciones) {
+    for (int i = 0; i < list_size(instrucciones); i++) {
+        char* instruccion = list_get(instrucciones, i);
+        log_info(memoria_logger, "Instrucción %d: %s", i, instruccion);
+    }
 }

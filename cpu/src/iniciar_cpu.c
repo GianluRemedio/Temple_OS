@@ -1,5 +1,5 @@
 #include "../includes/iniciar_cpu.h"
-
+bool ejecutando_proceso;
 
  void iniciar_loggers(){
     cpu_logger = log_create(string_from_format("./%s.log", nombre_cpu), nombre_cpu, 1, LOG_LEVEL_INFO);
@@ -45,6 +45,7 @@
 void inicializar_cpu(){
     iniciar_loggers();
     iniciar_config();
+    ejecutando_proceso = false;
 }
 
 

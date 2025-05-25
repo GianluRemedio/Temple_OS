@@ -17,9 +17,9 @@ if (argc != 3) {
     //crear proceso inicial
     crear_pcb(tamanio_proceso, nombre_archivo);
 
-    //crear procesos de prueba
-    crear_pcb(10, "proceso1");
-    crear_pcb(200, "proceso2");
+    // //crear procesos de prueba
+    // crear_pcb(10, "proceso1");
+    // crear_pcb(200, "proceso2");
     // crear_pcb(300, "proceso3");
     // Iniciar servidores
     escucha_io_fd = iniciar_servidor(PUERTO_ESCUCHA_IO, kernel_logger);

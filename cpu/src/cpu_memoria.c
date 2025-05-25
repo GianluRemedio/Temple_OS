@@ -23,6 +23,7 @@ void fetch_instruccion() {
     log_info(cpu_logger, "Solicitando instrucción en PC=%d", program_counter);
 
     t_buffer* buffer = crear_buffer();
+    agregar_int_a_buffer(buffer, pid_ejecutando);
     agregar_int_a_buffer(buffer, program_counter);
 
     t_paquete* paquete = crear_paquete_con_codigo_de_operacion(FETCH_INSTRUCCION, buffer);
@@ -30,22 +31,19 @@ void fetch_instruccion() {
     liberar_paquete(paquete);
 }
 
-void recibir_instruccion() {
+char* recibir_instruccion() {
     log_info(cpu_logger, "Esperando instrucción desde Memoria...");
     t_buffer* buffer = recibir_buffer(socket_memoria_fd);
 
     if (!buffer) {
         log_error(cpu_logger, "Error al recibir instrucción de Memoria.");
-        return;
+        return NULL;
     }
 
     char* instruccion = extraer_string(buffer);
     log_info(cpu_logger, "Instrucción recibida: %s", instruccion);
-
-    program_counter++; // Incrementar PC para la siguiente ejecución
-
-    free(instruccion);
     liberar_buffer(buffer);
+    return instruccion; // Retornar la instrucción recibida
 }
 void enviar_nombre_a_memoria() {
     t_buffer* buffer = crear_buffer();

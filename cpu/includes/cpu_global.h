@@ -30,4 +30,6 @@ extern int cl_interrupt_fd;
 extern char* nombre_cpu;
 extern int program_counter;
 extern int pid_ejecutando;
+
+extern bool ejecutando_proceso;
 #endif

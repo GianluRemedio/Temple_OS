@@ -6,6 +6,8 @@
 
 void* atender_memoria_cpu(void* arg);
 void enviar_instruccion(int socket);
-char* obtener_instruccion_desde_kernel(int pc, int pid);
+
+char* obtener_instruccion_memoria(int pid, int program_counter);
+void obtener_instruccion(int socket_cpu);
 void recibir_nombre(int socket);
 #endif
