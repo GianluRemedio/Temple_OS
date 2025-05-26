@@ -69,7 +69,6 @@ void recibir_fin_io(int socket) {
     }
 
     int pid = extraer_int(buffer);
-    log_info(kernel_logger, "## (%d) finalizó IO y pasa a READY", pid);
 
     enviar_procesos_en_espera_a_io(socket, pid);
     liberar_buffer(buffer);

@@ -58,10 +58,10 @@ extern char* PUERTO_ESCUCHA_INTERRUPT;
 extern char* PUERTO_ESCUCHA_IO;
 extern char* ALGORITMO_INGRESO_A_READY;
 extern char* ALGORITMO_CORTO_PLAZO;
-extern char* ALFA;
-extern char* TIEMPO_SUSPENSION;
+extern float ALFA;
+extern int TIEMPO_SUSPENSION;
 extern char* LOG_LEVEL;
-extern char* ESTIMACION_INICIAL;
+extern int ESTIMACION_INICIAL;
 extern int pid_counter;
 
 

@@ -12,6 +12,7 @@ void* atender_memoria_cpu(void* arg){
 		recibir_nombre(fd_cpu);
 		break;
 		case FETCH_INSTRUCCION:
+            usleep(RETARDO_MEMORIA* 1000); // Convertir a microsegundos
             obtener_instruccion(fd_cpu);
             break;
 		break;
@@ -24,7 +25,7 @@ void* atender_memoria_cpu(void* arg){
 			log_warning(memoria_logger,"Operacion desconocida. No quieras meter la pata");
 			break;
 		}
-         cod_op = recibir_operacion(fd_cpu);
+         cod_op = recibir_operacion(fd_cpu);//? me parece que esto no va
 	}
 	return NULL;
 }

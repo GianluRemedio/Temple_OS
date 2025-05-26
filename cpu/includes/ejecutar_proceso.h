@@ -2,7 +2,7 @@
 #define EJECUTAR_PROCESO_H_
 #include "cpu_global.h"
 #include "cpu_memoria.h"
-#include "cpu_kernel_dispatch.h"
+#include "./cpu_kernel_dispatch.h"
 #include <string.h>
 
 void* ejecutar_proceso();

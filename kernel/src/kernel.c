@@ -222,4 +222,3 @@ void* esperar_enter_para_iniciar(void* _) {
 
     return NULL;
 }
-

@@ -12,7 +12,7 @@ void* planificador_largo_plazo(void* _) {
                 ordenar_cola_segun_plp(cola_suspended_ready);
                 t_pcb* pcb = list_get(cola_suspended_ready, 0);
                 pthread_mutex_unlock(&mutex_suspended_ready); // liberar antes de iniciar proceso
-                if (solicitar_inicio_proceso(pcb)) {
+                if (solicitar_inicio_proceso(pcb)) {//aca seguramente seria otra funcion, para ver si puede hacer el swap in
                     //OJO: liberar el mutex antes de cambiar estado, ya que cambiar_estado usa mutexes internos
                     cambiar_estado(pcb, READY);
                 }
@@ -52,7 +52,7 @@ void* planificador_corto_plazo(void* _) {
             t_pcb* pcb = list_get(cola_ready, 0);
             pthread_mutex_unlock(&mutex_ready);
             //ACA DEBERIAMOS PONER IF PARA DISTINTOS ALGORITMOS
-            
+
             t_cpu* cpu_libre = obtener_cpu_libre();
             if (cpu_libre != NULL) {
                 //OJO: liberar el mutex antes de cambiar estado, ya que cambiar_estado usa mutexes internos

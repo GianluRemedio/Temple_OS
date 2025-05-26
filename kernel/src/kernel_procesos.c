@@ -6,7 +6,6 @@ t_pcb* buscar_pcb_en_cola(t_list* cola, int pid) {
     bool es_el_pid(void* ptr) {
         t_pcb* pcb = (t_pcb*) ptr;
         // Si el PID coincide, devolver true
-        log_info(kernel_logger, "## PID: %d , pid buscado: %d", pcb->pid, pid);
         return pcb->pid == pid;
     }
 
@@ -45,7 +44,7 @@ t_pcb* buscar_pcb_en_todas_las_colas(int pid) {
 
 
 // Manejar syscall IO
-void manejar_syscall_io(int pid, char* nombre_io, int tiempo) {
+void manejar_syscall_io(int pid, int program_counter,char* nombre_io, int tiempo) {
     // Buscar el PCB por PID
     t_pcb* pcb = buscar_pcb_en_todas_las_colas(pid);
     if (pcb == NULL) {
@@ -58,7 +57,8 @@ void manejar_syscall_io(int pid, char* nombre_io, int tiempo) {
         log_info(kernel_logger, "## PID: %d - IO %s no encontrado, proceso pasa a EXIT", pcb->pid, nombre_io);
 
     } else {
-        cambiar_estado(pcb, BLOCKED);
+        pcb->pc = program_counter+1; // Actualizar el PC del PCB para que continúe después de la syscall
+        bloquear_proceso(pcb->pid, IO);
 
         if (pcb->nombre_io_en_bloqueo != NULL) {
             free(pcb->nombre_io_en_bloqueo);
@@ -101,13 +101,15 @@ void enviar_procesos_en_espera_a_io(int socket, int pid) {
     // Mover el proceso que terminó su IO a READY o SUSPENDED_READY
     if (pcb->estado_actual == BLOCKED) {
     cambiar_estado(pcb, READY);
+    log_info(kernel_logger, "## PID: %d - Proceso desbloqueado y movido a READY", pcb->pid);
     } else if (pcb->estado_actual == SUSPENDED_BLOCKED) {
     cambiar_estado(pcb, SUSPENDED_READY);
+    log_info(kernel_logger, "## PID: %d - Proceso desbloqueado y movido a SUSPENDED_READY", pcb->pid);
     }
-
     // Si hay más procesos esperando, despachar el siguiente
     if (!list_is_empty(io->lista_procesos_esperando_io)) {
         t_pcb* siguiente_pcb = list_remove(io->lista_procesos_esperando_io, 0);
+        bloquear_proceso(siguiente_pcb->pid, IO);
         enviar_bloqueo_io(io->socket, siguiente_pcb->pid, siguiente_pcb->tiempo_bloqueo);
         io->bloqueado = true;
     }
@@ -157,6 +159,13 @@ void terminar_proceso(t_pcb* pcb) {
         pcb->metricas.veces_en_estado[EXEC],
         pcb->metricas.tiempo_en_estado[EXEC]
         );
+        t_cpu* cpu=buscar_cpu_por_pid(pcb->pid);
+        if (cpu != NULL) {
+            cpu->ocupada = false; // Marcar la CPU como libre
+            cpu->pid_en_ejecucion = -1; // Resetear el PID en ejecución
+        } else {
+            log_error(kernel_logger, "## PID: %d - No se encontró la CPU que estaba ejecutando el proceso", pcb->pid);
+        }
         // liberar el pcb
         destruir_pcb(pcb);
         plp_frenado_por_falta_memoria = false; // Desbloquear el planificador de largo plazo
@@ -171,4 +180,97 @@ void terminar_proceso(t_pcb* pcb) {
 }
 
 
+void bloquear_proceso(int pid, Motivo_bloqueo motivo) {
+    t_pcb* pcb = buscar_pcb_en_todas_las_colas(pid);
+    if (pcb == NULL) {
+        log_error(kernel_logger, "## PID: %d - No se encontró el PCB", pid);
+        return;
+    }
+    cambiar_estado(pcb, BLOCKED);
+    log_info(kernel_logger, "## PID: %d - Proceso bloqueado", pid);
+    //buscar la CPU que lo está ejecutando
+    t_cpu* cpu = buscar_cpu_por_pid(pid);
+    if (cpu != NULL) {
+        cpu->ocupada = false; // Marcar la CPU como libre
+        cpu->pid_en_ejecucion = -1; // Resetear el PID en ejecución
+        log_info(kernel_logger, "## PID: %d - Proceso bloqueado, CPU liberada", pid);
+    } else {
+        log_error(kernel_logger, "## PID: %d - No se encontró la CPU que estaba ejecutando el proceso", pid);
+    }
+    //segun el motivo de bloqueo, se puede hacer algo diferente
+    if (motivo == IO) {
+        //no hace falta hacer nada especial, solo se bloquea el proceso
+    }
+    else if (motivo == DESALOJO) {
+        // Si el proceso estaba en ejecución, enviar una señal de interrupción a la CPU
+        if (cpu != NULL && cpu->socket_interrupt != -1) {
+            enviar_interrupcion_a_cpu(cpu->socket_interrupt, pid);
+            log_info(kernel_logger, "## PID: %d - Proceso bloqueado por desalojo", pid);
+        } else {
+            log_error(kernel_logger, "## PID: %d - No se pudo enviar interrupción a la CPU", pid);
+        }
+    }
+    pthread_t pasar_de_bloked_a_suspended_blocked;
+    pthread_create(&pasar_de_bloked_a_suspended_blocked, NULL, (void*)pasar_de_blocked_a_suspended_blocked, (void*)pcb);
+    pthread_detach(pasar_de_bloked_a_suspended_blocked);
+}
 
+void pasar_de_blocked_a_suspended_blocked(t_pcb* pcb) {
+    // Enviar el PCB a Memoria para suspenderlo
+    t_temporal* temp_blocked = temporal_create();
+    bool seguir = true;
+    while(seguir){
+        if(temporal_gettime(temp_blocked) >= (TIEMPO_SUSPENSION)){
+            seguir = false;
+            temporal_destroy(temp_blocked);
+        } else {
+            usleep(500); // Esperar 1/2 ms antes de volver a verificar
+        }
+    }
+
+    int memoria_fd = crear_conexion_cliente(IP_MEMORIA, PUERTO_MEMORIA);
+    if (memoria_fd == -1) {
+        log_error(kernel_logger, "No se pudo conectar a Memoria para suspender el proceso");
+        return;
+    }
+
+    t_buffer* buffer = crear_buffer();
+    agregar_int_a_buffer(buffer, pcb->pid);
+    t_paquete* paquete = crear_paquete_con_codigo_de_operacion(SUSPENDER_PROCESO, buffer);
+    enviar_paquete(paquete, memoria_fd);
+    liberar_paquete(paquete);
+
+    // Esperar confirmación de Memoria
+    int cod_op = recibir_operacion(memoria_fd);
+    if (cod_op == CONFIRMAR_SUSPENSION) {
+        t_buffer* buffer_respuesta = recibir_buffer(memoria_fd);
+        int resultado = extraer_int(buffer_respuesta);
+        liberar_buffer(buffer_respuesta);
+        if (resultado == 1) {
+            log_info(kernel_logger, "## PID: %d - Proceso suspendido correctamente", pcb->pid);
+            cambiar_estado(pcb, SUSPENDED_BLOCKED);
+        } else {
+            log_error(kernel_logger, "## PID: %d - Error al suspender el proceso", pcb->pid);
+        }
+    }
+    else {
+        log_error(kernel_logger, "## PID: %d - Error al suspender el proceso, cod_op desconocido", pcb->pid);
+    }
+
+    close(memoria_fd);
+}
+
+t_cpu* buscar_cpu_por_pid(int pid){
+    bool buscar_cpu(void* ptr) {
+        t_cpu* cpu = (t_cpu*) ptr;
+        return cpu->pid_en_ejecucion == pid;
+    }
+
+    t_cpu* cpu_encontrada = list_find(lista_cpu, buscar_cpu);
+    if (cpu_encontrada != NULL) {
+        return cpu_encontrada;
+    } else {
+        log_error(kernel_logger, "No se encontró CPU para PID %d", pid);
+    }
+    return NULL;
+}

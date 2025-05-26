@@ -34,11 +34,11 @@ PUERTO_ESCUCHA_INTERRUPT = config_get_string_value(kernel_config, "PUERTO_ESCUCH
 PUERTO_ESCUCHA_IO = config_get_string_value(kernel_config, "PUERTO_ESCUCHA_IO");
 ALGORITMO_INGRESO_A_READY= config_get_string_value(kernel_config, "ALGORITMO_INGRESO_A_READY");
 ALGORITMO_CORTO_PLAZO = config_get_string_value(kernel_config, "ALGORITMO_CORTO_PLAZO");
-ALFA = config_get_string_value(kernel_config, "ALFA");
-TIEMPO_SUSPENSION = config_get_string_value(kernel_config, "TIEMPO_SUSPENSION");
+ALFA = atof(config_get_string_value(kernel_config, "ALFA"));
+TIEMPO_SUSPENSION = config_get_int_value(kernel_config, "TIEMPO_SUSPENSION");
 LOG_LEVEL = config_get_string_value(kernel_config, "LOG_LEVEL");
-ESTIMACION_INICIAL=config_get_string_value(kernel_config, "ESTIMACION_INICIAL");
-if(IP_MEMORIA == NULL || PUERTO_MEMORIA == NULL || PUERTO_ESCUCHA_DISPATCH == NULL || PUERTO_ESCUCHA_INTERRUPT == NULL || PUERTO_ESCUCHA_IO == NULL || ALGORITMO_INGRESO_A_READY == NULL || ALGORITMO_CORTO_PLAZO == NULL || ALFA == NULL || TIEMPO_SUSPENSION == NULL || LOG_LEVEL == NULL || ESTIMACION_INICIAL==NULL){
+ESTIMACION_INICIAL=config_get_int_value(kernel_config, "ESTIMACION_INICIAL");
+if(IP_MEMORIA == NULL || PUERTO_MEMORIA == NULL || PUERTO_ESCUCHA_DISPATCH == NULL || PUERTO_ESCUCHA_INTERRUPT == NULL || PUERTO_ESCUCHA_IO == NULL || ALGORITMO_INGRESO_A_READY == NULL || ALGORITMO_CORTO_PLAZO == NULL || ALFA == 0 || TIEMPO_SUSPENSION == 0 || LOG_LEVEL == NULL || ESTIMACION_INICIAL==0){
     printf("Error al intentar cargar el config.");
     exit(EXIT_FAILURE);}
 

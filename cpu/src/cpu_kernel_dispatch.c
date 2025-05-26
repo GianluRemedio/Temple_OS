@@ -59,3 +59,29 @@ void enviar_syscall_de_finalizacion_proceso_a_kernel(int pid) {
     liberar_paquete(paquete);
     //log_info(cpu_debug_logger, "Syscall de finalización enviada al Kernel con PC = %d", program_counter);
 }
+void enviar_syscall_de_io_a_kernel(int pid, int pc, char* dispositivo, int tiempo) {
+    t_buffer* buffer = crear_buffer();
+    agregar_int_a_buffer(buffer, pid);
+    agregar_int_a_buffer(buffer, pc);
+    agregar_int_a_buffer(buffer, tiempo);
+    agregar_string_a_buffer(buffer, dispositivo);
+
+    t_paquete* paquete = crear_paquete_con_codigo_de_operacion(SYSCALL_IO, buffer);
+    enviar_paquete(paquete, cl_dispatch_fd);
+    liberar_paquete(paquete);
+
+    log_info(cpu_debug_logger, "Syscall de I/O enviada al Kernel: PID=%d, PC=%d, Dispositivo=%s, Tiempo=%d", pid, pc, dispositivo, tiempo);
+}
+
+void enviar_syscall_iniciar_proceso_a_kernel(int pid, char* nombre_archivo, int tamanio) {
+    t_buffer* buffer = crear_buffer();
+    agregar_int_a_buffer(buffer, pid);
+    agregar_string_a_buffer(buffer, nombre_archivo);
+    agregar_int_a_buffer(buffer, tamanio);
+
+    t_paquete* paquete = crear_paquete_con_codigo_de_operacion(SYSCALL_INIT_PROC, buffer);
+    enviar_paquete(paquete, cl_dispatch_fd);
+    liberar_paquete(paquete);
+
+    log_info(cpu_debug_logger, "Syscall de inicio de proceso enviada al Kernel: PID=%d, Archivo=%s, Tamaño=%d", pid, nombre_archivo, tamanio);
+}

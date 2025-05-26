@@ -12,5 +12,6 @@ int calcular_paginas_necesarias(int tamanio);
 void enviarRespuestaInicializacionProceso(int respuesta, int pid, char* nombre_archivo_pseudocodigo);
 void enviarRespuestaFinalizacionProceso(int respuesta);
 void log_instrucciones(t_list* instrucciones);
-
+void suspender_proceso(int socket_kernel);
+void confirmar_suspension(int respuesta, int pid);
 #endif

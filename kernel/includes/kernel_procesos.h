@@ -8,15 +8,24 @@
 #include "../includes/kernel_io.h"
 #include "../includes/k_global.h"
 #include "kernel_memoria.h"
+#include "kernel_cpu_interrupt.h"
 #include <inttypes.h>
 #include "../../utils/includes/codigo_operacion.h"
+#include <commons/temporal.h>
 // Funciones para manejar procesos en el Kernel
+typedef enum{
+    IO,
+    DESALOJO
+}Motivo_bloqueo;
 
 t_pcb* buscar_pcb_en_cola(t_list* cola, int pid);
 t_pcb* buscar_pcb_en_todas_las_colas(int pid);
 void encolar_pcb(t_pcb* pcb, EstadoProceso estado);
 void desencolar_pcb(t_pcb* pcb, EstadoProceso estado);
-void manejar_syscall_io(int pid, char* nombre_io, int tiempo);
+void manejar_syscall_io(int pid, int program_counter,char* nombre_io, int tiempo);
 void enviar_procesos_en_espera_a_io(int socket, int pid);
 void terminar_proceso(t_pcb* pcb);
+void bloquear_proceso(int pid, Motivo_bloqueo motivo);
+void pasar_de_blocked_a_suspended_blocked(t_pcb* pcb);
+t_cpu* buscar_cpu_por_pid(int pid);
 #endif // KERNEL_PROCESOS_H_

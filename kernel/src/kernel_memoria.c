@@ -43,9 +43,8 @@ void recibir_confirmacion_inicializacion(int socket_memoria){
 	log_info(kernel_log_debug,"pid de pcb: %d",pcb->pid);
     if (pcb != NULL) {
 
-        if (pcb->estado_actual != NEW) {
-            log_warning(kernel_logger, "PID %d no está en estado NEW al recibir confirmación de Memoria (estado actual: %s)",
-                        pid, estado_a_string(pcb->estado_actual));
+        if (pcb->estado_actual != NEW && pcb->estado_actual != SUSPENDED_READY) {
+            log_error(kernel_logger, "PID %d - No se puede confirmar inicialización, el proceso no está en estado NEW o SUSPENDED_READY. Estado actual: %s",  pid, estado_a_string(pcb->estado_actual));
         }
 
         pcb->inicializado_en_memoria = (confirmacion == 1);

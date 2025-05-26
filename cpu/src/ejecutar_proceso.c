@@ -19,23 +19,6 @@ void* ejecutar_proceso() {
 
             if (strcmp(operacion, "NOOP") == 0) {
                 // No hacer nada
-            } else if (strcmp(operacion, "EXIT") == 0) {
-                log_info(cpu_logger, "Proceso %d finalizado.", pid_ejecutando);
-                enviar_syscall_de_finalizacion_proceso_a_kernel(pid_ejecutando);
-                free(operacion);
-                free(instruccion);
-                ejecutando_proceso = false;
-                break;
-            } else if (strcmp(operacion, "IO") == 0) {
-                char* dispositivo = leer_palabra(instruccion, 1);
-                char* tiempo_str = leer_palabra(instruccion, 2);
-                log_info(cpu_logger, "Esperando I/O en dispositivo %s durante %s ms", dispositivo, tiempo_str);
-                int tiempo = atoi(tiempo_str);
-                //hacer_syscall_io(dispositivo, tiempo)
-                free(dispositivo);
-                free(tiempo_str);
-                ejecutando_proceso = false;
-                break;
             } else if (strcmp(operacion, "GOTO") == 0) {
                 char* nuevo_pc_str = leer_palabra(instruccion, 1);
                 int nuevo_pc = atoi(nuevo_pc_str);
@@ -48,12 +31,40 @@ void* ejecutar_proceso() {
             } else if (strcmp(operacion, "READ")==0){
 
             } else if (strcmp(operacion, "WRITE")==0){
-                
+
             }
+
+            //zona de syscalls
             else if (strcmp(operacion, "DUMP")==0){
-            
-            } 
-        
+
+            }
+            else if (strcmp(operacion, "INIT_PROC")==0){
+                char* nombre_archivo = leer_palabra(instruccion, 1);
+                char* tamanio_str = leer_palabra(instruccion, 2);
+                int tamanio = atoi(tamanio_str);
+                enviar_syscall_iniciar_proceso_a_kernel(pid_ejecutando, nombre_archivo, tamanio);
+                free(tamanio_str);
+                free(nombre_archivo);
+            }
+            else if (strcmp(operacion, "IO") == 0) {
+                char* dispositivo = leer_palabra(instruccion, 1);
+                char* tiempo_str = leer_palabra(instruccion, 2);
+                log_info(cpu_logger, "Esperando I/O en dispositivo %s durante %s ms", dispositivo, tiempo_str);
+                int tiempo = atoi(tiempo_str);
+                //hacer_syscall_io
+                enviar_syscall_de_io_a_kernel(pid_ejecutando, program_counter, dispositivo, tiempo);
+                free(dispositivo);
+                free(tiempo_str);
+                ejecutando_proceso = false;
+                break;
+            } else if (strcmp(operacion, "EXIT") == 0) {
+                log_info(cpu_logger, "Proceso %d finalizado.", pid_ejecutando);
+                enviar_syscall_de_finalizacion_proceso_a_kernel(pid_ejecutando);
+                free(operacion);
+                free(instruccion);
+                ejecutando_proceso = false;
+                break;
+            }
             else {
                 log_error(cpu_logger, "Instrucción desconocida: %s", operacion);
             }

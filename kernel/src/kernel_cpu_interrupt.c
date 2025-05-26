@@ -64,3 +64,11 @@ void recibir_nombre_interrupt(int socket) {
     liberar_buffer(buffer);
     mostrar_cpus_registradas();
 }
+
+void enviar_interrupcion_a_cpu(int socket, int pid) {
+    t_buffer* buffer = crear_buffer();
+    agregar_int_a_buffer(buffer, pid);
+    t_paquete* paquete = crear_paquete_con_codigo_de_operacion(DESALOJAR_PROCESO, buffer);
+    enviar_paquete(paquete, socket);
+    liberar_paquete(paquete);
+}

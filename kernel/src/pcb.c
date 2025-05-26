@@ -197,9 +197,10 @@ void desencolar_pcb(t_pcb* pcb, EstadoProceso estado) {
             list_remove_element(cola_suspended_blocked, pcb);
             pthread_mutex_unlock(&mutex_suspended_blocked);
             break;
-
+        case EXIT:
+            return;
         default:
-            log_error(kernel_logger, "Estado no válido para desencolar PCB");
+            log_error(kernel_logger, "Estado no válido para desencolar PCB-estado: %d", estado);
             return;
     }
 }
