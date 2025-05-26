@@ -8,7 +8,7 @@ void * atender_io_kernel() {
             case BLOQUEAR_DISPOSITIVO_IO:
                 recibir_bloqueo(cl_io_fd);
                 break;
-            case -1:
+            case DESCONEXION:
                 log_error(io_logger, "Desconectado del Kernel.");
                 salida = false;
                 break;

@@ -11,6 +11,7 @@
 #include <commons/string.h>
 #include <commons/config.h>
 #include "iniciar_k.h"
+#include <semaphore.h>
 
 //? no se si es necesario incluir esto
 //#include "kernel_cpu_dispatch.h"
@@ -39,6 +40,7 @@ typedef struct {
     char* nombre_cpu;     // Identificador de la CPU
     t_log* logger_cpu;
     bool ocupada;         // Indica si la CPU está ocupada
+    int pid_en_ejecucion; // PID del proceso en ejecución
 } t_cpu;
 
 extern int escucha_interrupt_fd;
@@ -59,7 +61,7 @@ extern char* ALGORITMO_CORTO_PLAZO;
 extern char* ALFA;
 extern char* TIEMPO_SUSPENSION;
 extern char* LOG_LEVEL;
-
+extern char* ESTIMACION_INICIAL;
 extern int pid_counter;
 
 
@@ -67,8 +69,23 @@ extern t_list* cola_new;
 extern t_list* cola_ready;
 extern t_list* cola_exec;
 extern t_list* cola_blocked;
-extern t_list* cola_exit;
 extern t_list* cola_suspended_ready;
 extern t_list* cola_suspended_blocked;
+
+extern bool estado_STOP;
+extern bool plp_frenado_por_falta_memoria;
+
+//mutex para estados de procesos para evitar condiciones de carrera en el plp
+extern pthread_mutex_t mutex_ready;
+extern pthread_mutex_t mutex_new;
+extern pthread_mutex_t mutex_suspended_ready;
+extern pthread_mutex_t mutex_exec;
+extern pthread_mutex_t mutex_blocked;
+extern pthread_mutex_t mutex_suspended_blocked;
+
+
+//semaforos para evitar que el plp se ejecute si no hay procesos en ready o new
+extern sem_t sem_procesos_en_ready;
+extern sem_t sem_procesos_en_new_o_suspended;
 
 #endif

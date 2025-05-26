@@ -6,9 +6,11 @@
 #include <commons/log.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <commons/string.h>
 #include <commons/config.h>
 #include <string.h>
 #include <pthread.h>
+
 
 
 extern char* IP_MEMORIA;
@@ -27,4 +29,8 @@ extern int cl_dispatch_fd;
 extern int cl_interrupt_fd;
 
 extern char* nombre_cpu;
+extern int program_counter;
+extern int pid_ejecutando;
+
+extern bool ejecutando_proceso;
 #endif

@@ -5,6 +5,9 @@ void atender_cpu_memoria(){
 	while (salida) {
 		int cod_op = recibir_operacion(socket_memoria_fd);
 		switch (cod_op) {
+		case FETCH_INSTRUCCION_RESPUESTA:
+			recibir_instruccion();
+			break;
 		case -1:
 			log_error(cpu_logger, "Desconexion de memoria");
 			salida = 0;
@@ -15,4 +18,40 @@ void atender_cpu_memoria(){
 			break;
 		}
 	}
+}
+void fetch_instruccion() {
+    log_info(cpu_logger, "Solicitando instrucción en PC=%d", program_counter);
+
+    t_buffer* buffer = crear_buffer();
+    agregar_int_a_buffer(buffer, pid_ejecutando);
+    agregar_int_a_buffer(buffer, program_counter);
+
+    t_paquete* paquete = crear_paquete_con_codigo_de_operacion(FETCH_INSTRUCCION, buffer);
+    enviar_paquete(paquete, socket_memoria_fd);
+    liberar_paquete(paquete);
+}
+
+char* recibir_instruccion() {
+    log_info(cpu_logger, "Esperando instrucción desde Memoria...");
+    t_buffer* buffer = recibir_buffer(socket_memoria_fd);
+
+    if (!buffer) {
+        log_error(cpu_logger, "Error al recibir instrucción de Memoria.");
+        return NULL;
+    }
+
+    char* instruccion = extraer_string(buffer);
+    log_info(cpu_logger, "Instrucción recibida: %s", instruccion);
+    liberar_buffer(buffer);
+    return instruccion; // Retornar la instrucción recibida
+}
+void enviar_nombre_a_memoria() {
+    t_buffer* buffer = crear_buffer();
+    agregar_string_a_buffer(buffer, nombre_cpu);
+
+    t_paquete* paquete = crear_paquete_con_codigo_de_operacion(HANDSHAKE_C_M, buffer);
+    enviar_paquete(paquete, socket_memoria_fd);
+    liberar_paquete(paquete);
+
+    log_info(cpu_debug_logger, "Nombre del CPU enviado a memoria: %s", nombre_cpu);
 }

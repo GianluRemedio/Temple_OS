@@ -2,6 +2,7 @@
 
 void* atender_kernel_cpu_dispatch(void* arg){
     int fd_dispatch = *(int*)arg;
+    free(arg);
 	bool salida = 1;
 	while (salida) {
 		int cod_op = recibir_operacion(fd_dispatch);
@@ -10,9 +11,11 @@ void* atender_kernel_cpu_dispatch(void* arg){
 		case ENVIAR_NOMBRE_DE_DISPATCH_A_KERNEL:
 		recibir_nombre_dispatch(fd_dispatch);
         break;
-
+        case FINALIZO_PROCESO:
+            recibir_syscall_de_finalizar_proceso(fd_dispatch);
+            break;
 		case -1:
-			log_error(kernel_logger, "DESCONEXION CPU-DISPATCH");
+			log_error(kernel_logger, "DESCONEXION CPU - DISPATCH");
 			salida = 0;
 			//exit(EXIT_FAILURE);
 			break;
@@ -46,4 +49,31 @@ void recibir_nombre_dispatch(int socket) {
     log_info(cpu_encontrado->logger_cpu, "Nombre recibido y registrado: %s", cpu_encontrado->nombre_cpu);
     free(nombre_dispatch);
     liberar_buffer(buffer);
+}
+
+void enviar_proceso_a_cpu(t_cpu* cpu, t_pcb* pcb) {
+    t_buffer* buffer = crear_buffer();
+    agregar_int_a_buffer(buffer, pcb->pid);
+    agregar_int_a_buffer(buffer, pcb->pc);
+    t_paquete* paquete = crear_paquete_con_codigo_de_operacion(EJECUTAR_PROCESO, buffer);
+    enviar_paquete(paquete, cpu->socket_dispatch);
+    liberar_paquete(paquete);
+    }
+
+void recibir_syscall_de_finalizar_proceso(int socket) {
+    t_buffer* buffer = recibir_buffer(socket);
+    if (buffer == NULL) {
+        log_error(kernel_logger, "Error al recibir buffer con syscall de finalizar proceso.");
+        return;
+    }
+
+    int pid = extraer_int(buffer);
+    liberar_buffer(buffer);
+    t_pcb* pcb = buscar_pcb_en_todas_las_colas(pid);
+    if (pcb == NULL) {
+        log_error(kernel_logger, "No se encontró el PCB con PID %d", pid);
+        liberar_buffer(buffer);
+        return;
+    }
+    terminar_proceso(pcb);
 }

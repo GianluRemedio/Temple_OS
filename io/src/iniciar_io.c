@@ -6,18 +6,6 @@ void iniciar_io(){
 }
 
 
-void iniciar_logger(){
-    io_logger = log_create("io.log", "CL,LOG", 1, LOG_LEVEL_INFO);
-    if(io_logger == NULL){
-        perror("Log Nulo. No se pudo crear o encontrar el archivo");
-        exit(EXIT_FAILURE);
-    }
-    io_log_debug = log_create("io.log", "CL,LOG", 1, LOG_LEVEL_TRACE);
-    if(io_log_debug == NULL){
-        perror("Log Nulo. No se pudo crear o encontrar el archivo");
-        exit(EXIT_FAILURE);
-    }
-}
 void iniciar_config(){
     io_config = config_create("../io.config");
     if(io_config == NULL){
@@ -34,6 +22,18 @@ void iniciar_config(){
     LOG_LEVEL = config_get_string_value(io_config , "LOG_LEVEL");
     if(IP_KERNEL == NULL || PUERTO_KERNEL == NULL || LOG_LEVEL == NULL){
         perror("Error al intentar cargar el config.");
+        exit(EXIT_FAILURE);
+    }
+}
+void iniciar_logger(){
+    io_logger = log_create("io.log", "CL,LOG", 1, log_level_from_string(LOG_LEVEL));
+    if(io_logger == NULL){
+        perror("Log Nulo. No se pudo crear o encontrar el archivo");
+        exit(EXIT_FAILURE);
+    }
+    io_log_debug = log_create("io.log", "CL,LOG", 1, LOG_LEVEL_TRACE);
+    if(io_log_debug == NULL){
+        perror("Log Nulo. No se pudo crear o encontrar el archivo");
         exit(EXIT_FAILURE);
     }
 }

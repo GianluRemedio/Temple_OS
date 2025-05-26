@@ -19,6 +19,8 @@ char* ALGORITMO_CORTO_PLAZO = NULL;
 char* ALFA = NULL;
 char* TIEMPO_SUSPENSION = NULL;
 char* LOG_LEVEL = NULL;
+char* ESTIMACION_INICIAL = NULL;
+
 
 int escucha_interrupt_fd = 0;
 int escucha_dispatch_fd = 0;
@@ -32,6 +34,21 @@ t_list* cola_new = NULL;
 t_list* cola_ready = NULL;
 t_list* cola_exec = NULL;
 t_list* cola_blocked = NULL;
-t_list* cola_exit = NULL;
 t_list* cola_suspended_ready = NULL;
 t_list* cola_suspended_blocked = NULL;
+
+bool estado_STOP = true;
+bool plp_frenado_por_falta_memoria = false;
+
+pthread_mutex_t mutex_ready = PTHREAD_MUTEX_INITIALIZER;
+pthread_mutex_t mutex_new = PTHREAD_MUTEX_INITIALIZER;
+pthread_mutex_t mutex_suspended_ready = PTHREAD_MUTEX_INITIALIZER;
+pthread_mutex_t mutex_exec = PTHREAD_MUTEX_INITIALIZER;
+pthread_mutex_t mutex_blocked = PTHREAD_MUTEX_INITIALIZER;
+pthread_mutex_t mutex_suspended_blocked = PTHREAD_MUTEX_INITIALIZER;
+
+sem_t sem_procesos_en_ready;
+sem_t sem_procesos_en_new_o_suspended;
+
+
+

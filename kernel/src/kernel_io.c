@@ -77,7 +77,6 @@ void recibir_fin_io(int socket) {
 
 // Enviar un mensaje de bloqueo de kernel a IO
 // Envia el PID y el tiempo de bloqueo al IO correspondiente
-
 void enviar_bloqueo_io(int socket, int pid, int tiempo_bloqueo) {
     t_buffer* buffer = crear_buffer();
     agregar_int_a_buffer(buffer, pid);
@@ -125,7 +124,7 @@ void manejar_desconexion_io(int socket) {
         }
 
         if (pcb_en_ejecucion != NULL) {
-            cambiar_estado(pcb_en_ejecucion, EXIT);
+            terminar_proceso(pcb_en_ejecucion);
             log_info(kernel_logger, "## (%d) - Finaliza el proceso por desconexión de IO (en ejecución)", pcb_en_ejecucion->pid);
         }
     }
@@ -133,7 +132,7 @@ void manejar_desconexion_io(int socket) {
     // Finalizar todos los procesos en espera de esta IO
     while (!list_is_empty(io->lista_procesos_esperando_io)) {
         t_pcb* pcb_esperando = list_remove(io->lista_procesos_esperando_io, 0);
-        cambiar_estado(pcb_esperando, EXIT);
+        terminar_proceso(pcb_esperando);
         log_info(kernel_logger, "## (%d) - Finaliza el proceso por desconexión de IO (esperando)", pcb_esperando->pid);
     }
 

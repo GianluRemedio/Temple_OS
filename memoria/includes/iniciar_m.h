@@ -6,6 +6,6 @@
 void iniciar_memoria();
 void iniciar_loggers();
 void iniciar_config();
-void imprimir_configs();    
-
+void iniciar_paginas();
+void inicializar_tablas_paginacion(t_proceso_memoria* proceso);
 #endif

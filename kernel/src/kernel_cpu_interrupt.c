@@ -2,6 +2,7 @@
 
 void* atender_kernel_cpu_interrupt(void* arg){
     int fd_interrupt = *(int*)arg;
+    free(arg);
 	bool salida = 1;
 	while (salida) {
 		int cod_op = recibir_operacion(fd_interrupt);

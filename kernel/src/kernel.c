@@ -1,5 +1,71 @@
 #include "../includes/kernel.h"
 
+int main(int argc, char* argv[]) {
+
+
+if (argc != 3) {
+    fprintf(stderr, "Uso: %s [tamanio] [nombre_archivo]\n", argv[0]);
+    return 1;
+        }
+
+    int tamanio_proceso = atoi(argv[1]); // Convierte el primer argumento a entero
+    char *nombre_archivo = argv[2]; // El segundo argumento es el nombre del archivo
+
+
+    iniciar_kernel();
+
+    //crear proceso inicial
+    crear_pcb(tamanio_proceso, nombre_archivo);
+
+    // //crear procesos de prueba
+    // crear_pcb(10, "proceso1");
+    // crear_pcb(200, "proceso2");
+    // crear_pcb(300, "proceso3");
+    // Iniciar servidores
+    escucha_io_fd = iniciar_servidor(PUERTO_ESCUCHA_IO, kernel_logger);
+    escucha_dispatch_fd = iniciar_servidor(PUERTO_ESCUCHA_DISPATCH, kernel_logger);
+    escucha_interrupt_fd = iniciar_servidor(PUERTO_ESCUCHA_INTERRUPT, kernel_logger);
+
+        //?me hace dudar esto
+    if (escucha_io_fd == -1 || escucha_dispatch_fd == -1 || escucha_interrupt_fd == -1) {
+        log_error(kernel_logger, "Error al iniciar uno o más servidores");
+        exit(EXIT_FAILURE);
+    }
+
+
+
+    // Hilo para aceptar múltiples IO
+    pthread_t hilo_escucha_io;
+    pthread_create(&hilo_escucha_io, NULL, escuchar_conexiones_io, NULL);
+    pthread_detach(hilo_escucha_io);
+
+    // Hilo para aceptar múltiples CPUs
+    pthread_t hilo_escucha_dispatch, hilo_escucha_interrupt;
+    pthread_create(&hilo_escucha_dispatch, NULL, escuchar_conexiones_dispatch, NULL);
+    pthread_create(&hilo_escucha_interrupt, NULL, escuchar_conexiones_interrupt, NULL);
+    pthread_detach(hilo_escucha_dispatch);
+    pthread_detach(hilo_escucha_interrupt);
+
+    // Esperar a que el usuario presione ENTER para iniciar la planificación
+    pthread_t hilo_espera_enter;
+    pthread_create(&hilo_espera_enter, NULL, (void*)esperar_enter_para_iniciar, NULL);
+    pthread_detach(hilo_espera_enter);
+
+    //hilo para los planificadores
+    pthread_t hilo_planificador;
+    pthread_create(&hilo_planificador, NULL, (void*)planificador_largo_plazo, NULL);
+    pthread_detach(hilo_planificador);
+    //hilo para el planificador de corto plazo
+    pthread_t hilo_planificador_corto;
+    pthread_create(&hilo_planificador_corto, NULL, (void*)planificador_corto_plazo, NULL);
+    pthread_join(hilo_planificador_corto,NULL);
+
+
+    liberar_lista_io();
+
+    return EXIT_SUCCESS;
+}
+
 t_io* crear_io(int socket) {
     t_io* io = malloc(sizeof(t_io));
     io->socket = socket;
@@ -115,49 +181,45 @@ void* escuchar_conexiones_interrupt(void* _) {
     return NULL;
 }
 
-int main(int argc, char* argv[]) {
-    iniciar_kernel();
 
-    lista_io = list_create();
-    lista_cpu = list_create();
-    // Iniciar servidores
-    escucha_io_fd = iniciar_servidor(PUERTO_ESCUCHA_IO, kernel_logger);
-    escucha_dispatch_fd = iniciar_servidor(PUERTO_ESCUCHA_DISPATCH, kernel_logger);
-    escucha_interrupt_fd = iniciar_servidor(PUERTO_ESCUCHA_INTERRUPT, kernel_logger);
+void* esperar_enter_para_iniciar(void* _) {
+    char buffer[128];
 
-    if (escucha_io_fd == -1 || escucha_dispatch_fd == -1 || escucha_interrupt_fd == -1) {
-        log_error(kernel_logger, "Error al iniciar uno o más servidores");
-        exit(EXIT_FAILURE);
+    while (estado_STOP) {
+        printf("\rPresione ENTER para empezar el planificador de largo plazo... \n");
+        fflush(stdout);
+
+        // Esperar entrada con timeout usando select()
+        fd_set set;
+        struct timeval timeout;
+
+        FD_ZERO(&set);
+        FD_SET(STDIN_FILENO, &set);
+
+        timeout.tv_sec = 7, // cada cuantos segundos reimprime
+        timeout.tv_usec = 0;
+
+        int rv = select(STDIN_FILENO + 1, &set, NULL, NULL, &timeout);
+
+        if (rv == -1) {
+            perror("select");
+            break;
+        } else if (rv == 0) {
+            // Timeout: reimprimir mensaje
+            continue;
+        } else {
+            if (fgets(buffer, sizeof(buffer), stdin) != NULL) {
+                if (strcmp(buffer, "\n") == 0) {
+                    estado_STOP = false;
+
+                    break;
+                } else {
+                    printf("\nEntrada no válida. Presione solo ENTER para continuar.\n");
+                }
+            }
+        }
     }
 
-    // Conexión con Memoria
-    memoria_fd = crear_conexion_cliente(IP_MEMORIA, PUERTO_MEMORIA);
-    if (memoria_fd == -1) {
-        log_error(kernel_logger, "No se pudo conectar a Memoria");
-        exit(EXIT_FAILURE);
-    }
-
-    // Hilo para aceptar múltiples IO
-    pthread_t hilo_escucha_io;
-    pthread_create(&hilo_escucha_io, NULL, escuchar_conexiones_io, NULL);
-    pthread_detach(hilo_escucha_io);
-
-    // Hilo para aceptar múltiples CPUs
-    pthread_t hilo_escucha_dispatch, hilo_escucha_interrupt;
-    pthread_create(&hilo_escucha_dispatch, NULL, escuchar_conexiones_dispatch, NULL);
-    pthread_create(&hilo_escucha_interrupt, NULL, escuchar_conexiones_interrupt, NULL);
-    pthread_detach(hilo_escucha_dispatch);
-    pthread_detach(hilo_escucha_interrupt);
-
-
-
- // Hilos para  Memoria
-    pthread_t  hilo_memoria;
-
-    pthread_create(&hilo_memoria, NULL, (void*)atender_kernel_memoria, NULL);
-    pthread_join(hilo_memoria, NULL);
-
-    liberar_lista_io();
-
-    return EXIT_SUCCESS;
+    return NULL;
 }
+

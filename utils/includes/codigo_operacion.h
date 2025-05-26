@@ -10,21 +10,27 @@ typedef enum
     ENVIAR_NOMBRE_DE_DISPATCH_A_KERNEL, // [char* nombre_dispatch]
 	ENVIAR_NOMBRE_DE_INTERRUPT_A_KERNEL, // [char* nombre_interrupt]
     FIN_IO, // [int pid]
-    // Kernel a Memoria
-    OBTENER_INSTRUCCION,
-    CREAR_PROCESO,
-    FINALIZAR_PROCESO,
+    // Kernel y Memoria
+    HANDSHAKE_K_M,
+    INICIALIZAR_PROCESO,//[int pid, int tamanio, char* nombre_archivo_pseudocodigo]le consulto a memoria si puedo mandar proceso a ready
+    CONFIRMAR_INICIALIZACION,//[int confirmacion, int pid] memoria avisa a kernel si pudo o no inicializar el proceso, 1=ok, 0=falta espacio
+    FINALIZAR_PROCESO, //[int pid] kernel le avisa a memoria que el proceso finalizo
+    CONFIRMAR_FINALIZACION,//[int confirmacion] memoria avisa a kernel si pudo o no finalizar el proceso, 1=ok, 0=error
     SUSPENDER_PROCESO,
     DES_SUSPENDER_PROCESO,
     MEMORY_DUMP,
     // CPU a Memoria
     LEER_MEMORIA,
     ESCRIBIR_MEMORIA,
+    FETCH_INSTRUCCION,
+    FETCH_INSTRUCCION_RESPUESTA,
     OBTENER_MARCO_PAGINA,
-    // Kernel hacia CPU
+    HANDSHAKE_C_M,
+
+    // Kernel y CPU
     EJECUTAR_PROCESO,
     DESALOJAR_PROCESO,
-
+    FINALIZO_PROCESO, //[int pid] CPU le avisa a kernel que finalizo el proceso
     // Mensajes de control
     OPERACION_DESCONOCIDA,
 

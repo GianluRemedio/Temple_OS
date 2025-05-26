@@ -3,26 +3,60 @@
 int main(int argc, char* argv[]) {
     //INICIAR MEMORIA
     iniciar_memoria();
-    //INICIAR SERVIDOR KERNEL
-    puerto_escucha_kernel_fd = iniciar_servidor(PUERTO_ESCUCHA, memoria_logger);
-    log_info(memoria_log_debug, "Se inicio el server para kernel!");
+   /*  //INICIAR SERVIDOR KERNEL
+    puerto_escucha_kernel_fd = iniciar_servidor(PUERTO_ESCUCHA, memoria_logger); */
     //INICIAR SERVIDOR CPU
-     puerto_escucha_cpu_fd= iniciar_servidor(PUERTO_ESCUCHA, memoria_logger);
-     log_info(memoria_log_debug, "Se inicio el server para CPU!");
-    // ESPERAR CLIENTE KERNEL
-    cl_kernel_fd=esperar_cliente(puerto_escucha_kernel_fd,memoria_logger);
-    log_info(memoria_log_debug, "Se conecto KERNEL!");
+    puerto_escucha_fd= iniciar_servidor(PUERTO_ESCUCHA, memoria_logger);
+     
+    pthread_t hilo;
+    // pthread_create(&hilo_kernel, NULL,gestionar_conexiones, NULL);
+     pthread_create(&hilo, NULL,gestionar_conexiones, NULL);
+    // pthread_detach(hilo_kernel);
+     pthread_join(hilo, NULL);
+}
 
-     //Esperar cliente CPU
-     cl_cpu_fd=esperar_cliente(puerto_escucha_cpu_fd, memoria_logger);
-     log_info(memoria_log_debug, "Se conecto CPU!");
+void* gestionar_conexiones(void* _) {
+    while (1) {
+        int nuevo_cliente_fd = esperar_cliente(puerto_escucha_fd, memoria_logger);
+        if (nuevo_cliente_fd < 0) {
+            log_error(memoria_logger, "Error al aceptar cliente.");
+            continue;
+        }
 
-    //Atender los mensajes de CPU
-    pthread_t hilo_cpu;
-    pthread_create(&hilo_cpu,NULL,(void*)atender_memoria_cpu,NULL);
-    pthread_detach(hilo_cpu);
-    //Atender los mensajes de Kernel
-    pthread_t hilo_kernel;
-    pthread_create(&hilo_kernel,NULL,(void*)atender_memoria_kernel,NULL);
-    pthread_join(hilo_kernel,NULL);
+        log_info(memoria_logger, "Nuevo cliente conectado - FD: %d", nuevo_cliente_fd);
+
+        //  Esperar el primer mensaje del cliente
+        int cod_op = recibir_operacion(nuevo_cliente_fd);
+
+        if (cod_op == HANDSHAKE_C_M) { //  CPU
+            log_info(memoria_logger, "Identificado como CPU - FD: %d", nuevo_cliente_fd);
+
+            t_cpu_conectada* nueva_cpu = malloc(sizeof(t_cpu_conectada));
+            if (nueva_cpu == NULL) {
+                log_error(memoria_logger, "Error al asignar memoria para nueva CPU.");
+                close(nuevo_cliente_fd);
+                exit(EXIT_FAILURE);
+            }
+            
+            nueva_cpu->fd_cpu = nuevo_cliente_fd;
+            nueva_cpu->cod_op_inicial= cod_op;
+            list_add(lista_cpus, nueva_cpu);
+            int* fd_cpu = malloc(sizeof(int));
+            *fd_cpu = nuevo_cliente_fd;
+            pthread_t hilo_cpu;
+            pthread_create(&hilo_cpu, NULL, atender_memoria_cpu, nueva_cpu);
+            pthread_detach(hilo_cpu);
+        } 
+        else { //  Kernel
+            
+            t_kernel_args* args = malloc(sizeof(t_kernel_args));
+            args->cod_op = cod_op;
+        
+            log_info(memoria_logger, "Identificado como Kernel - FD: %d", nuevo_cliente_fd);
+            cl_kernel_fd = nuevo_cliente_fd;  
+            pthread_t hilo_kernel;
+            pthread_create(&hilo_kernel, NULL, (void*)atender_memoria_kernel, (void*)args);
+            pthread_detach(hilo_kernel);
+        } 
+    }
 }
