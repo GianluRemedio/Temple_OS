@@ -18,9 +18,10 @@ void* atender_memoria_kernel(void* arg){
             desactivar_arg=true;
             break;
         case FINALIZAR_PROCESO:
-        log_info(memoria_logger, "Solicita finalizar proceso.");
-        recibir_finalizacion_proceso(cl_kernel_fd);
-        break;
+            log_info(memoria_logger, "Solicita finalizar proceso.");
+            recibir_finalizacion_proceso(cl_kernel_fd);
+            desactivar_arg=true;
+            break;
 		case DESCONEXION:
 			log_error(memoria_logger, "DESCONEXION DE KERNEL.");
 			salida = 0;
@@ -107,8 +108,12 @@ void enviarRespuestaFinalizacionProceso(int respuesta) {
 
 t_list* obtener_instrucciones_proceso(char* nombre_archivo_pseudocodigo) {
     t_list* instrucciones = list_create();
-    char* ruta_completa = string_from_format("../utils/scripts/%s", nombre_archivo_pseudocodigo);
-    printf("Ruta construida: %s\n", ruta_completa);
+
+    //esto es para pruebas, en realidad hay que usar para la ruta la variable
+    // char* ruta_completa = string_from_format("../utils/scripts/%s", nombre_archivo_pseudocodigo);
+    // printf("Ruta construida: %s\n", ruta_completa);
+    log_debug(memoria_log_debug, "ruta a acceder %s", PATH_INSTRUCCIONES);
+    char* ruta_completa = string_from_format("%s%s",PATH_INSTRUCCIONES, nombre_archivo_pseudocodigo);
     FILE* archivo = fopen(ruta_completa, "r");
 
     if (archivo == NULL) {

@@ -5,6 +5,7 @@
 #include "iniciar_m.h"
 #include "memoria_cpu.h"
 #include "memoria_kernel.h"
+#include "gestionmemoria.h"
 
 t_log* memoria_logger;
 t_log* memoria_log_debug;
@@ -25,7 +26,7 @@ char* PATH_SWAPFILE;
 int RETARDO_SWAP;
 char* LOG_LEVEL;
 char* DUMP_PATH;
-
+char* PATH_INSTRUCCIONES;
 int puerto_escucha_fd;
 int cl_cpu_fd;
 int cl_kernel_fd;

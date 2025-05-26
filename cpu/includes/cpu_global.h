@@ -12,6 +12,7 @@
 #include <pthread.h>
 
 
+
 extern char* IP_MEMORIA;
 extern char* PUERTO_MEMORIA;
 extern char* IP_KERNEL;

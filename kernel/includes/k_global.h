@@ -61,7 +61,7 @@ extern char* ALGORITMO_CORTO_PLAZO;
 extern char* ALFA;
 extern char* TIEMPO_SUSPENSION;
 extern char* LOG_LEVEL;
-
+extern char* ESTIMACION_INICIAL;
 extern int pid_counter;
 
 
@@ -69,7 +69,6 @@ extern t_list* cola_new;
 extern t_list* cola_ready;
 extern t_list* cola_exec;
 extern t_list* cola_blocked;
-extern t_list* cola_exit;
 extern t_list* cola_suspended_ready;
 extern t_list* cola_suspended_blocked;
 

@@ -1,18 +1,11 @@
 #include "../includes/iniciar_cpu.h"
 bool ejecutando_proceso;
 
- void iniciar_loggers(){
-    cpu_logger = log_create(string_from_format("./%s.log", nombre_cpu), nombre_cpu, 1, LOG_LEVEL_INFO);
-    if (cpu_logger == NULL){
-        perror("No se pudo crear o encontrar el archivo. (log CPU)");
-        exit(EXIT_FAILURE);
-    }
-     cpu_debug_logger = log_create(string_from_format("./%s.log", nombre_cpu), nombre_cpu, 1, LOG_LEVEL_INFO);
-    if (cpu_debug_logger == NULL){
-        perror("No se pudo crear o encontrar el archivo. (log debug CPU)");
-        exit(EXIT_FAILURE);
-    }
-    }
+void inicializar_cpu(){
+    iniciar_config();
+    iniciar_loggers();
+    ejecutando_proceso = false;
+}
 
     void iniciar_config(){
     cpu_config = config_create("../cpu.config");
@@ -28,25 +21,26 @@ bool ejecutando_proceso;
     IP_KERNEL = config_get_string_value(cpu_config, "IP_KERNEL");
     PUERTO_ESCUCHA_DISPATCH = config_get_string_value(cpu_config, "PUERTO_ESCUCHA_DISPATCH");
     PUERTO_ESCUCHA_INTERRUPT = config_get_string_value(cpu_config, "PUERTO_ESCUCHA_INTERRUPT");
-    // LOG_LEVEL = config_get_string_value(cpu_config, "LOG_LEVEL");
-
-    log_info(cpu_logger, "IP_MEMORIA: %s", IP_MEMORIA);
-    log_info(cpu_debug_logger, "PUERTO_MEMORIA: %s", PUERTO_MEMORIA);
-    log_info(cpu_logger, "IP_KERNEL: %s", IP_KERNEL);
-    log_debug(cpu_debug_logger, "PUERTO_ESCUCHA_DISPATCH: %s", PUERTO_ESCUCHA_DISPATCH);
-    log_trace(cpu_debug_logger, "PUERTO_ESCUCHA_INTERRUPT: %s", PUERTO_ESCUCHA_INTERRUPT);
+    LOG_LEVEL = config_get_string_value(cpu_config, "LOG_LEVEL");
 
     if(IP_MEMORIA == NULL || PUERTO_MEMORIA == NULL || IP_KERNEL == NULL || PUERTO_ESCUCHA_DISPATCH == NULL || PUERTO_ESCUCHA_INTERRUPT == NULL){
     printf("Error al intentar cargar el config.");
     exit(EXIT_FAILURE);}
 
 }
+void iniciar_loggers(){
+    cpu_logger = log_create(string_from_format("./%s.log", nombre_cpu), nombre_cpu, 1, log_level_from_string(LOG_LEVEL));
+    if (cpu_logger == NULL){
+        perror("No se pudo crear o encontrar el archivo. (log CPU)");
+        exit(EXIT_FAILURE);
+    }
+     cpu_debug_logger = log_create(string_from_format("./%s.log", nombre_cpu), nombre_cpu, 1, LOG_LEVEL_INFO);
+    if (cpu_debug_logger == NULL){
+        perror("No se pudo crear o encontrar el archivo. (log debug CPU)");
+        exit(EXIT_FAILURE);
+    }
+    }
 
-void inicializar_cpu(){
-    iniciar_loggers();
-    iniciar_config();
-    ejecutando_proceso = false;
-}
 
 
 

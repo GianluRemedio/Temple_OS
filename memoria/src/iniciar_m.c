@@ -4,24 +4,12 @@ void iniciar_memoria() {
     lista_procesos_memoria = list_create();
     lista_cpus = list_create();
     lista_tablas_paginas=list_create();
-    iniciar_loggers();
     iniciar_config();
+    iniciar_loggers();
     iniciar_paginas();
 }
 
-void iniciar_loggers() {
-    memoria_logger = log_create("memoria.log", "MEMORIA", true, LOG_LEVEL_INFO);
-    if (memoria_logger == NULL) {
-        perror("No se pudo crear o encontrar el archivo");
-        exit(EXIT_FAILURE);
-    }
 
-    memoria_log_debug = log_create("memoria.log", "MEMORIA", true, LOG_LEVEL_TRACE);
-    if (memoria_log_debug == NULL) {
-        perror("No se pudo crear o encontrar el archivo");
-        exit(EXIT_FAILURE);
-    }
-}
 
 void iniciar_config() {
     memoria_config = config_create("../memoria.config");
@@ -43,8 +31,21 @@ PATH_SWAPFILE = config_get_string_value(memoria_config, "PATH_SWAPFILE");
 RETARDO_SWAP = config_get_int_value(memoria_config, "RETARDO_SWAP");
 LOG_LEVEL = config_get_string_value(memoria_config, "LOG_LEVEL");
 DUMP_PATH = config_get_string_value(memoria_config, "DUMP_PATH");
+PATH_INSTRUCCIONES = config_get_string_value(memoria_config, "PATH_INSTRUCCIONES");
 }
+void iniciar_loggers() {
+    memoria_logger = log_create("memoria.log", "MEMORIA", 1, log_level_from_string(LOG_LEVEL));
+    if (memoria_logger == NULL) {
+        perror("No se pudo crear o encontrar el archivo");
+        exit(EXIT_FAILURE);
+    }
 
+    memoria_log_debug = log_create("memoria.log", "MEMORIA", 1, LOG_LEVEL_TRACE);
+    if (memoria_log_debug == NULL) {
+        perror("No se pudo crear o encontrar el archivo");
+        exit(EXIT_FAILURE);
+    }
+}
 
 void iniciar_paginas() {
     int total_paginas = TAM_MEMORIA / TAM_PAGINA;

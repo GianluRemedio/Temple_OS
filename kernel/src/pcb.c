@@ -148,7 +148,8 @@ void encolar_pcb(t_pcb* pcb, EstadoProceso estado) {
             list_add(cola_suspended_blocked, pcb);
             pthread_mutex_unlock(&mutex_suspended_blocked);
             break;
-
+        case EXIT:
+            return;
         default:
             log_error(kernel_logger, "Estado no válido para encolar PCB");
             return;

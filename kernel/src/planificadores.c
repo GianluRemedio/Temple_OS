@@ -51,6 +51,8 @@ void* planificador_corto_plazo(void* _) {
             ordenar_cola_segun_pcp(cola_ready);
             t_pcb* pcb = list_get(cola_ready, 0);
             pthread_mutex_unlock(&mutex_ready);
+            //ACA DEBERIAMOS PONER IF PARA DISTINTOS ALGORITMOS
+            
             t_cpu* cpu_libre = obtener_cpu_libre();
             if (cpu_libre != NULL) {
                 //OJO: liberar el mutex antes de cambiar estado, ya que cambiar_estado usa mutexes internos

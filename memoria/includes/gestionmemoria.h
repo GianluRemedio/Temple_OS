@@ -2,7 +2,6 @@
 #define GESTIONMEMORIA_H_
 
 #include "m_global.h"
-
 bool hay_espacio_suficiente(int tamanio);
 float porcentaje_memoria_ocupada();
 int calcular_paginas_necesarias(int tamanio_proceso);

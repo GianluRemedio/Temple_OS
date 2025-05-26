@@ -75,6 +75,7 @@ void mostrar_barra_memoria() {
 }
 
 void recibir_finalizacion_proceso(int socket_kernel) {
+    
     t_buffer* buffer = recibir_buffer(socket_kernel);
     if (buffer == NULL) {
         log_error(memoria_logger, "Error al recibir buffer de finalización de proceso.");
@@ -138,3 +139,4 @@ void sumar_acceso_tablas(t_proceso_memoria* proceso) {
     proceso->accesos_tablas++;
     usleep(RETARDO_MEMORIA * 1000);
 }
+

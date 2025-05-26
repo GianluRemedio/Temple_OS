@@ -76,7 +76,7 @@ extern char* PATH_SWAPFILE;
 extern int RETARDO_SWAP;
 extern char* LOG_LEVEL;
 extern char* DUMP_PATH;
-
+extern char* PATH_INSTRUCCIONES;
 extern int puerto_escucha_fd;
 extern int cl_cpu_fd;
 extern int cl_kernel_fd;

@@ -28,9 +28,6 @@ t_pcb* buscar_pcb_en_todas_las_colas(int pid) {
     pcb = buscar_pcb_en_cola(cola_blocked, pid);
     if (pcb) return pcb;
 
-    pcb = buscar_pcb_en_cola(cola_exit, pid);
-    if (pcb) return pcb;
-
     pcb = buscar_pcb_en_cola(cola_new, pid);
     if (pcb) return pcb;
 
@@ -135,9 +132,9 @@ void terminar_proceso(t_pcb* pcb) {
     int cod_op = recibir_operacion(memoria_fd);
     if (cod_op == CONFIRMAR_FINALIZACION) {
         //recibir el resultado
-        t_buffer* buffer = recibir_buffer(memoria_fd);
-        int resultado = extraer_int(buffer);
-        liberar_buffer(buffer);
+        t_buffer* buffer_respuesta = recibir_buffer(memoria_fd);
+        int resultado = extraer_int(buffer_respuesta);
+        liberar_buffer(buffer_respuesta);
         if (resultado == 1) {
             log_info(kernel_logger, "## PID: %d - Proceso finalizado correctamente", pcb->pid);
 
