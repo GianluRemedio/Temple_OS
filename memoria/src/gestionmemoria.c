@@ -75,7 +75,7 @@ void mostrar_barra_memoria() {
 }
 
 void recibir_finalizacion_proceso(int socket_kernel) {
-    
+
     t_buffer* buffer = recibir_buffer(socket_kernel);
     if (buffer == NULL) {
         log_error(memoria_logger, "Error al recibir buffer de finalización de proceso.");
@@ -94,7 +94,7 @@ void recibir_finalizacion_proceso(int socket_kernel) {
     if (proceso == NULL) {
         log_warning(memoria_logger, "El proceso %d no existe en Memoria.", pid);
         int respuesta = 0;
-        enviarRespuestaFinalizacionProceso(respuesta);
+        enviarRespuestaFinalizacionProceso(respuesta, socket_kernel);
         return;
     }
 
@@ -112,7 +112,7 @@ void recibir_finalizacion_proceso(int socket_kernel) {
 
     //  Confirmar al Kernel que el proceso fue eliminado correctamente
     int respuesta = 1;
-    enviarRespuestaFinalizacionProceso(respuesta);
+    enviarRespuestaFinalizacionProceso(respuesta, socket_kernel);
     mostrar_barra_memoria();
 }
 

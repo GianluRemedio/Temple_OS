@@ -48,12 +48,12 @@ void* gestionar_conexiones(void* _) {
             pthread_detach(hilo_cpu);
         }
         else { //  Kernel
-        
+
             t_kernel_args* args = malloc(sizeof(t_kernel_args));
             args->cod_op = cod_op;
-
+            args->socket_kernel = nuevo_cliente_fd;
             log_info(memoria_logger, "Identificado como Kernel - FD: %d", nuevo_cliente_fd);
-            cl_kernel_fd = nuevo_cliente_fd;
+
             pthread_t hilo_kernel;
             pthread_create(&hilo_kernel, NULL, (void*)atender_memoria_kernel, (void*)args);
             pthread_detach(hilo_kernel);

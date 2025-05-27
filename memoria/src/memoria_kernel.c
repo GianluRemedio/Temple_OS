@@ -6,28 +6,29 @@ void* atender_memoria_kernel(void* arg){
 
     t_kernel_args* args = (t_kernel_args*)arg;
     int cod_op = args->cod_op;
+    int socker_kernel_fd = args->socket_kernel;
     free(args);
     bool desactivar_arg = false;
 	while (salida) {
 
-        if(desactivar_arg) cod_op = recibir_operacion(cl_kernel_fd);//es para que no siga ciclando con el primer cod_op que recibe como args->cod_op, de esta manera espera a recibir otro :)
-        log_info(memoria_log_debug, "Código de operación recibido: %d", cod_op);
+        if(desactivar_arg) cod_op = recibir_operacion(socker_kernel_fd);//es para que no siga ciclando con el primer cod_op que recibe como args->cod_op, de esta manera espera a recibir otro :)
+        
 		switch (cod_op) {
         case INICIALIZAR_PROCESO:
             usleep(RETARDO_MEMORIA* 1000); // Convertir a microsegundos
             log_info(memoria_logger, "Solicita crear proceso.");
-            recibir_creacion_proceso(cl_kernel_fd);
+            recibir_creacion_proceso(socker_kernel_fd);
             desactivar_arg=true;
             break;
         case FINALIZAR_PROCESO:
             usleep(RETARDO_MEMORIA* 1000); // Convertir a microsegundos
             log_info(memoria_logger, "Solicita finalizar proceso.");
-            recibir_finalizacion_proceso(cl_kernel_fd);
+            recibir_finalizacion_proceso(socker_kernel_fd);
             desactivar_arg=true;
             break;
         case SUSPENDER_PROCESO:
             log_info(memoria_logger, "Solicita suspender proceso.");
-            suspender_proceso(cl_kernel_fd);
+            suspender_proceso(socker_kernel_fd);
             desactivar_arg=true;
             break;
 		case DESCONEXION:
@@ -59,7 +60,7 @@ void recibir_creacion_proceso(int socket_kernel) {
         respuesta = 0;
         log_error(memoria_logger, "No hay suficiente espacio para el proceso %d.", pid);
     }
-    enviarRespuestaInicializacionProceso(respuesta, pid, nombre_archivo_pseudocodigo); //FALTA MANADAR EL NOMBRE DEL ARCHIVO
+    enviarRespuestaInicializacionProceso(respuesta, pid, nombre_archivo_pseudocodigo, socket_kernel); //FALTA MANADAR EL NOMBRE DEL ARCHIVO
 }
 
 t_proceso_memoria* crear_proceso_memoria(int pid, int tamanio, char* nombre_archivo_pseudocodigo) {
@@ -98,19 +99,19 @@ t_proceso_memoria* crear_proceso_memoria(int pid, int tamanio, char* nombre_arch
 }
 
 
-void enviarRespuestaInicializacionProceso(int respuesta, int pid, char* nombre_archivo_pseudocodigo) {
+void enviarRespuestaInicializacionProceso(int respuesta, int pid, char* nombre_archivo_pseudocodigo, int socket_kernel) {
     t_buffer* buffer = crear_buffer();
     agregar_int_a_buffer(buffer, respuesta);
     agregar_int_a_buffer(buffer, pid);
     t_paquete* paquete = crear_paquete_con_codigo_de_operacion(CONFIRMAR_INICIALIZACION, buffer);
-    enviar_paquete(paquete, cl_kernel_fd);
+    enviar_paquete(paquete, socket_kernel);
     liberar_paquete(paquete);
 }
-void enviarRespuestaFinalizacionProceso(int respuesta) {
+void enviarRespuestaFinalizacionProceso(int respuesta, int socket_kernel) {
     t_buffer* buffer = crear_buffer();
     agregar_int_a_buffer(buffer, respuesta);
     t_paquete* paquete = crear_paquete_con_codigo_de_operacion(CONFIRMAR_FINALIZACION, buffer);
-    enviar_paquete(paquete, cl_kernel_fd);
+    enviar_paquete(paquete, socket_kernel);
     liberar_paquete(paquete);
 }
 
@@ -120,7 +121,7 @@ t_list* obtener_instrucciones_proceso(char* nombre_archivo_pseudocodigo) {
     //esto es para pruebas, en realidad hay que usar para la ruta la variable
     // char* ruta_completa = string_from_format("../utils/scripts/%s", nombre_archivo_pseudocodigo);
     // printf("Ruta construida: %s\n", ruta_completa);
-   
+
     char* ruta_completa = string_from_format("%s%s",PATH_INSTRUCCIONES, nombre_archivo_pseudocodigo);
     FILE* archivo = fopen(ruta_completa, "r");
 
@@ -153,12 +154,12 @@ void suspender_proceso(int socket_kernel) {
     int pid = extraer_int(buffer);
     liberar_buffer(buffer);
     //ejecutar cosas de swap
-    confirmar_suspension(socket_kernel, 1); // 1 = éxito
+    confirmar_suspension(1, socket_kernel); // 1 = éxito
 }
 
-void confirmar_suspension(int socket_kernel, int resultado) {
+void confirmar_suspension(int respuesta, int socket_kernel) {
     t_buffer* buffer = crear_buffer();
-    agregar_int_a_buffer(buffer, resultado);
+    agregar_int_a_buffer(buffer, respuesta);
     t_paquete* paquete = crear_paquete_con_codigo_de_operacion(CONFIRMAR_SUSPENSION, buffer);
     enviar_paquete(paquete, socket_kernel);
     liberar_paquete(paquete);
