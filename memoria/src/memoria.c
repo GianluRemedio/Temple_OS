@@ -7,7 +7,7 @@ int main(int argc, char* argv[]) {
     puerto_escucha_kernel_fd = iniciar_servidor(PUERTO_ESCUCHA, memoria_logger); */
     //INICIAR SERVIDOR CPU
     puerto_escucha_fd= iniciar_servidor(PUERTO_ESCUCHA, memoria_logger);
-     
+
     pthread_t hilo;
     // pthread_create(&hilo_kernel, NULL,gestionar_conexiones, NULL);
      pthread_create(&hilo, NULL,gestionar_conexiones, NULL);
@@ -37,7 +37,7 @@ void* gestionar_conexiones(void* _) {
                 close(nuevo_cliente_fd);
                 exit(EXIT_FAILURE);
             }
-            
+
             nueva_cpu->fd_cpu = nuevo_cliente_fd;
             nueva_cpu->cod_op_inicial= cod_op;
             list_add(lista_cpus, nueva_cpu);
@@ -46,17 +46,17 @@ void* gestionar_conexiones(void* _) {
             pthread_t hilo_cpu;
             pthread_create(&hilo_cpu, NULL, atender_memoria_cpu, nueva_cpu);
             pthread_detach(hilo_cpu);
-        } 
+        }
         else { //  Kernel
-            
+        
             t_kernel_args* args = malloc(sizeof(t_kernel_args));
             args->cod_op = cod_op;
-        
+
             log_info(memoria_logger, "Identificado como Kernel - FD: %d", nuevo_cliente_fd);
-            cl_kernel_fd = nuevo_cliente_fd;  
+            cl_kernel_fd = nuevo_cliente_fd;
             pthread_t hilo_kernel;
             pthread_create(&hilo_kernel, NULL, (void*)atender_memoria_kernel, (void*)args);
             pthread_detach(hilo_kernel);
-        } 
+        }
     }
 }

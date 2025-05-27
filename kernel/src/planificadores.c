@@ -78,29 +78,32 @@ void* planificador_corto_plazo(void* _) {
 
 bool solicitar_inicio_proceso(t_pcb* pcb) {
     log_info(kernel_logger, "## PID: %d - Solicitando inicio de proceso", pcb->pid);
-    // Conexión con Memoria
+
+    pthread_mutex_lock(&hablar_con_memoria_mutex);
+
     memoria_fd = crear_conexion_cliente(IP_MEMORIA, PUERTO_MEMORIA);
     if (memoria_fd == -1) {
         log_error(kernel_logger, "No se pudo conectar a Memoria");
+        pthread_mutex_unlock(&hablar_con_memoria_mutex);
         return false;
     }
-    //handshake_memoria();
 
     pedido_de_inicializacion_de_proceso(pcb);
 
     int cod_op = recibir_operacion(memoria_fd);
+    
     if (cod_op == CONFIRMAR_INICIALIZACION) {
         recibir_confirmacion_inicializacion(memoria_fd);
         close(memoria_fd);
-        log_info(kernel_log_debug,"confirmacion=%d",pcb->inicializado_en_memoria);
+        pthread_mutex_unlock(&hablar_con_memoria_mutex);
 
+        log_info(kernel_log_debug, "confirmacion=%d", pcb->inicializado_en_memoria);
         return pcb->inicializado_en_memoria;
     }
 
     log_error(kernel_logger, "Memoria rechazó el proceso PID %d", pcb->pid);
     close(memoria_fd);
-
-
+    pthread_mutex_unlock(&hablar_con_memoria_mutex);
 
     return false;
 }

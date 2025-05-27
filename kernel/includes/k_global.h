@@ -83,9 +83,12 @@ extern pthread_mutex_t mutex_exec;
 extern pthread_mutex_t mutex_blocked;
 extern pthread_mutex_t mutex_suspended_blocked;
 
+extern pthread_mutex_t hablar_con_memoria_mutex;
 
 //semaforos para evitar que el plp se ejecute si no hay procesos en ready o new
 extern sem_t sem_procesos_en_ready;
 extern sem_t sem_procesos_en_new_o_suspended;
+
+//
 
 #endif

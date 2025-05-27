@@ -95,7 +95,6 @@ void recibir_syscall_de_io(int socket) {
     int program_counter = extraer_int(buffer);
     int tiempo_bloqueo = extraer_int(buffer);
     char* nombre_io = extraer_string(buffer);
-    printf("nombre_io: %s\n", nombre_io);
     liberar_buffer(buffer);
     log_info(kernel_logger, "## %d - Solicito syscall - IO ", pid);
     manejar_syscall_io(pid, program_counter,nombre_io, tiempo_bloqueo);
