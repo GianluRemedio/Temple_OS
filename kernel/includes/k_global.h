@@ -49,7 +49,7 @@ extern int escucha_io_fd;
 extern int cl_io_fd;
 extern int cl_interrupt_fd;
 extern int cl_dispatch_fd;
-extern int memoria_fd;
+
 
 extern char* IP_MEMORIA;
 extern char* PUERTO_MEMORIA;

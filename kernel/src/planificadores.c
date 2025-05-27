@@ -81,17 +81,17 @@ bool solicitar_inicio_proceso(t_pcb* pcb) {
 
     pthread_mutex_lock(&hablar_con_memoria_mutex);
 
-    memoria_fd = crear_conexion_cliente(IP_MEMORIA, PUERTO_MEMORIA);
+    int memoria_fd = crear_conexion_cliente(IP_MEMORIA, PUERTO_MEMORIA);
     if (memoria_fd == -1) {
         log_error(kernel_logger, "No se pudo conectar a Memoria");
         pthread_mutex_unlock(&hablar_con_memoria_mutex);
         return false;
     }
 
-    pedido_de_inicializacion_de_proceso(pcb);
+    pedido_de_inicializacion_de_proceso(pcb, memoria_fd);
 
     int cod_op = recibir_operacion(memoria_fd);
-    
+
     if (cod_op == CONFIRMAR_INICIALIZACION) {
         recibir_confirmacion_inicializacion(memoria_fd);
         close(memoria_fd);

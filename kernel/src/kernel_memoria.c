@@ -22,7 +22,7 @@
 // 	}
 // }
 
-void pedido_de_inicializacion_de_proceso(t_pcb* pcb){
+void pedido_de_inicializacion_de_proceso(t_pcb* pcb, int memoria_fd) {
 	t_buffer* buffer = crear_buffer();
 
 	agregar_int_a_buffer(buffer, pcb->pid);

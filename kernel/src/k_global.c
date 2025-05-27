@@ -28,7 +28,7 @@ int escucha_io_fd = 0;
 int cl_io_fd = 0;
 int cl_interrupt_fd = 0;
 int cl_dispatch_fd = 0;
-int memoria_fd = 0;
+
 
 t_list* cola_new = NULL;
 t_list* cola_ready = NULL;
