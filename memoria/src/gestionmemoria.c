@@ -140,3 +140,12 @@ void sumar_acceso_tablas(t_proceso_memoria* proceso) {
     usleep(RETARDO_MEMORIA * 1000);
 }
 
+void liberar_recursos(){
+    list_destroy_and_destroy_elements(lista_procesos_memoria, free);
+    list_destroy_and_destroy_elements(lista_cpus, free);
+    list_destroy(lista_tablas_paginas);
+    config_destroy(memoria_config);
+    log_destroy(memoria_logger);
+    log_destroy(memoria_log_debug);
+    free(tabla_paginas);
+}

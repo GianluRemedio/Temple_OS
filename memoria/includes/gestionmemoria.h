@@ -11,4 +11,5 @@ void mostrar_barra_memoria();
 void recibir_finalizacion_proceso(int socket_kernel);
 void asignar_pagina_a_tabla(t_proceso_memoria* proceso, int pagina_fisica, int indice_pagina);
 void sumar_acceso_tablas(t_proceso_memoria* proceso);
+void liberar_recursos();
 #endif

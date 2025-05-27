@@ -13,6 +13,8 @@ int main(int argc, char* argv[]) {
      pthread_create(&hilo, NULL,gestionar_conexiones, NULL);
     // pthread_detach(hilo_kernel);
      pthread_join(hilo, NULL);
+    //Liberar recursos 
+    liberar_recursos();
 }
 
 void* gestionar_conexiones(void* _) {
