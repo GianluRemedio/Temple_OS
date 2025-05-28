@@ -28,6 +28,9 @@ int main(int argc, char* argv[]) {
     pthread_t hilo_kernel_interrupt;
     pthread_create(&hilo_kernel_interrupt,NULL,(void*)atender_cpu_kernel_interrupt,NULL);
     pthread_join(hilo_kernel_interrupt, NULL);
+
+    //Liberar recursos
+    liberar_recursos();
     //Atender los mensajes de memoria
 
 
@@ -44,4 +47,10 @@ int main(int argc, char* argv[]) {
     log_destroy(logger); */
 
     return 0;
+}
+
+void liberar_recursos(){
+    config_destroy(cpu_config);
+    log_destroy(cpu_logger);
+    log_destroy(cpu_debug_logger);
 }
