@@ -16,4 +16,5 @@ char* LOG_LEVEL;
 int cl_io_fd;
 char* nombre_io;
 
+void limpiar_recursos();
 #endif

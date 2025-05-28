@@ -24,8 +24,14 @@ int main(int argc, char* argv[]) {
     pthread_create(&hilo_kernel, NULL, atender_io_kernel, NULL);
     pthread_join(hilo_kernel, NULL);
 
+    limpiar_recursos();
     return EXIT_SUCCESS;
 }
 
+void limpiar_recursos(){
+    config_destroy(io_config);
+    log_destroy(io_log_debug);
+    log_destroy(io_logger);
+}
 
 
