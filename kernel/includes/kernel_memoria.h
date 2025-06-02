@@ -6,6 +6,6 @@
 #include "kernel_procesos.h"
 void atender_kernel_memoria();
 void pedido_de_inicializacion_de_proceso(t_pcb* pcb, int memoria_fd);
-void recibir_confirmacion_inicializacion(int socket_memoria);
+void recibir_confirmacion_inicializacion(int socket_memoria, t_pcb* pcb);
 void handshake_memoria();
 #endif

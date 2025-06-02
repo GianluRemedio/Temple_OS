@@ -5,6 +5,7 @@ void inicializar_cpu(){
     iniciar_config();
     iniciar_loggers();
     ejecutando_proceso = false;
+
 }
 
     void iniciar_config(){

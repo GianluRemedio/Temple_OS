@@ -5,6 +5,9 @@ void atender_cpu_kernel_interrupt(){
 	while (salida) {
 		int cod_op = recibir_operacion(cl_interrupt_fd);
 		switch (cod_op) {
+		case DESALOJAR_PROCESO:
+			recibir_interrupcion_desalojo(cl_interrupt_fd);
+			break;
 		case -1:
 			log_error(cpu_logger, "DESCONEXION KERNEL - INTERRUPT.");
 			salida = 0;
@@ -26,3 +29,34 @@ void enviar_nombre_a_kernel_interrupt() {
 
     log_info(cpu_debug_logger, "Nombre del INTERRUPT enviado al Kernel: %s", nombre_cpu);
 }
+
+void recibir_interrupcion_desalojo(int socket) {
+    log_info(cpu_logger, "## Llega interrupción al puerto Interrupt");
+    t_buffer* buffer = recibir_buffer(socket);
+    int pid = extraer_int(buffer);
+
+    if (pid != pid_ejecutando) {
+        log_error(cpu_logger, "El PID a desalojar no es el que se está ejecutando");
+        liberar_buffer(buffer);
+        return;
+    }
+
+    pthread_mutex_lock(&mutex_interrupcion);
+    interrupcion_actual.hay_interrupcion = true;
+    interrupcion_actual.socket = socket;
+    interrupcion_actual.pid = pid;
+    pthread_mutex_unlock(&mutex_interrupcion);
+
+    liberar_buffer(buffer);
+}
+
+
+void enviar_respuesta_interrupcion(int socket){
+	t_buffer* buffer= crear_buffer();
+	agregar_int_a_buffer(buffer,pid_ejecutando);
+	agregar_int_a_buffer(buffer,program_counter);
+	t_paquete* paquete = crear_paquete_con_codigo_de_operacion(CONFIRMACION_DESALOJO, buffer);
+	enviar_paquete(paquete, socket);
+	liberar_paquete(paquete);
+}
+

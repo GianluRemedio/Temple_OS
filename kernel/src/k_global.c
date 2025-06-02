@@ -52,5 +52,7 @@ pthread_mutex_t hablar_con_memoria_mutex = PTHREAD_MUTEX_INITIALIZER;
 sem_t sem_procesos_en_ready;
 sem_t sem_procesos_en_new_o_suspended;
 
+sem_t sem_desalojo_completado;
+
 
 

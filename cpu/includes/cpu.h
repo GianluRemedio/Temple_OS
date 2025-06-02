@@ -26,4 +26,6 @@ int cl_interrupt_fd;
 char* nombre_cpu;
 int program_counter;
 int pid_ejecutando;
+t_interrupcion interrupcion_actual;
+
 #endif

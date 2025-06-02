@@ -32,6 +32,7 @@ typedef enum
     EJECUTAR_PROCESO,
     DESALOJAR_PROCESO,
     FINALIZO_PROCESO, //[int pid] CPU le avisa a kernel que finalizo el proceso
+    CONFIRMACION_DESALOJO,//[int pid,int pc]
     // Mensajes de control
     SYSCALL_IO, // [int pid, int program_counter, int tiempo_bloqueo, char* nombre_io]
     SYSCALL_INIT_PROC, // [int pid, char* nombre_archivo, int tamanio]

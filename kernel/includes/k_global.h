@@ -85,6 +85,10 @@ extern pthread_mutex_t mutex_suspended_blocked;
 
 extern pthread_mutex_t hablar_con_memoria_mutex;
 
+// semaforo para esperar respuesta de interrupcion de cpu
+extern sem_t sem_desalojo_completado;
+
+
 //semaforos para evitar que el plp se ejecute si no hay procesos en ready o new
 extern sem_t sem_procesos_en_ready;
 extern sem_t sem_procesos_en_new_o_suspended;

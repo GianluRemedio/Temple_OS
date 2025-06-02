@@ -7,14 +7,22 @@ void* planificador_largo_plazo(void* _) {
 
             // Revisar SUSPENDED_READY
             pthread_mutex_lock(&mutex_suspended_ready);
+            log_debug(kernel_log_debug, "procesos en suspended ready: %d", list_size(cola_suspended_ready));
             bool hay_suspendidos = !list_is_empty(cola_suspended_ready);
             if (hay_suspendidos) {
                 ordenar_cola_segun_plp(cola_suspended_ready);
                 t_pcb* pcb = list_get(cola_suspended_ready, 0);
-                pthread_mutex_unlock(&mutex_suspended_ready); // liberar antes de iniciar proceso
+                //pthread_mutex_unlock(&mutex_suspended_ready); // liberar antes de iniciar proceso
                 if (solicitar_inicio_proceso(pcb)) {//aca seguramente seria otra funcion, para ver si puede hacer el swap in
                     //OJO: liberar el mutex antes de cambiar estado, ya que cambiar_estado usa mutexes internos
+                    pthread_mutex_lock(&mutex_ready);
                     cambiar_estado(pcb, READY);
+                    pthread_mutex_unlock(&mutex_ready);
+                    pthread_mutex_unlock(&mutex_suspended_ready);
+
+                }
+                else {
+                    pthread_mutex_unlock(&mutex_suspended_ready);
                 }
                 continue; // ya procesamos uno, volvemos a esperar
             }
@@ -23,14 +31,21 @@ void* planificador_largo_plazo(void* _) {
             }
             // Revisar NEW
             pthread_mutex_lock(&mutex_new);
+            log_debug(kernel_log_debug, "procesos en new: %d", list_size(cola_new));
             bool hay_new = !list_is_empty(cola_new);
             if (hay_new) {
                 ordenar_cola_segun_plp(cola_new);
                 t_pcb* pcb = list_get(cola_new, 0);
-                pthread_mutex_unlock(&mutex_new); // liberar antes de iniciar proceso
+                //pthread_mutex_unlock(&mutex_new); // liberar antes de iniciar proceso
                 if (solicitar_inicio_proceso(pcb)) {
                     //OJO: liberar el mutex antes de cambiar estado, ya que cambiar_estado usa mutexes internos
+                    pthread_mutex_lock(&mutex_ready);
                     cambiar_estado(pcb, READY);
+                    pthread_mutex_unlock(&mutex_new);
+                    pthread_mutex_unlock(&mutex_ready);
+                }
+                else {
+                    pthread_mutex_unlock(&mutex_new);
                 }
             } else {
                 pthread_mutex_unlock(&mutex_new);
@@ -45,27 +60,68 @@ void* planificador_largo_plazo(void* _) {
 void* planificador_corto_plazo(void* _) {
     while (1) {
         sem_wait(&sem_procesos_en_ready);
+
         pthread_mutex_lock(&mutex_ready);
         bool hay_procesos_en_ready = !list_is_empty(cola_ready);
+        t_pcb* pcb = NULL;
+
         if (hay_procesos_en_ready) {
             ordenar_cola_segun_pcp(cola_ready);
-            t_pcb* pcb = list_get(cola_ready, 0);
-            pthread_mutex_unlock(&mutex_ready);
-            //ACA DEBERIAMOS PONER IF PARA DISTINTOS ALGORITMOS
+            pcb = list_get(cola_ready, 0); // no lo desencolamos aún, cambiar_estado se encarga
+        }
 
+        if (pcb != NULL) {
             t_cpu* cpu_libre = obtener_cpu_libre();
+
             if (cpu_libre != NULL) {
-                //OJO: liberar el mutex antes de cambiar estado, ya que cambiar_estado usa mutexes internos
+                pthread_mutex_lock(&mutex_exec);
                 cambiar_estado(pcb, EXEC);
                 enviar_proceso_a_cpu(cpu_libre, pcb);
                 cpu_libre->ocupada = true;
                 cpu_libre->pid_en_ejecucion = pcb->pid;
-            } else {
-                    // No hacer nada, el proceso ya está en ready
-                    sem_post(&sem_procesos_en_ready); // para que el planificador lo intente de nuevo
+                pthread_mutex_unlock(&mutex_exec);
+                pthread_mutex_unlock(&mutex_ready);
+
+                log_debug(kernel_log_debug, "## PID: %d - Asignado a CPU - nombre: %s", pcb->pid, pcb->nombre_archivo_pseudocodigo);
             }
 
+            else if (strcmp(ALGORITMO_CORTO_PLAZO, "SRT") == 0) {
+                pthread_mutex_lock(&mutex_exec);
 
+                if (!list_is_empty(cola_exec)) {
+                    t_pcb* pcb_mas_lento = list_get_maximum(cola_exec, proceso_con_mayor_tiempo_restante);
+
+                    if (pcb_mas_lento && siguiente_rafaga(pcb) < tiempo_restante(pcb_mas_lento)) {
+                        t_cpu* cpu_mas_lenta = buscar_cpu_por_pid(pcb_mas_lento->pid);
+                        if (cpu_mas_lenta) {
+                            enviar_interrupcion_a_cpu(cpu_mas_lenta->socket_interrupt, pcb_mas_lento->pid);
+                            log_info(kernel_logger, "## (%d) - Desalojado por algoritmo SJF/SRT", pcb_mas_lento->pid);
+
+                            pthread_mutex_unlock(&mutex_exec);
+                            pthread_mutex_unlock(&mutex_ready);
+
+                            sem_wait(&sem_desalojo_completado);
+                        } else {
+                            pthread_mutex_unlock(&mutex_exec);
+                            pthread_mutex_unlock(&mutex_ready);
+                            sem_post(&sem_procesos_en_ready);
+                        }
+                    } else {
+                        pthread_mutex_unlock(&mutex_exec);
+                        pthread_mutex_unlock(&mutex_ready);
+                        sem_post(&sem_procesos_en_ready);
+                    }
+                } else {
+                    pthread_mutex_unlock(&mutex_exec);
+                    pthread_mutex_unlock(&mutex_ready);
+                    sem_post(&sem_procesos_en_ready);
+                }
+            }
+
+            else {
+                pthread_mutex_unlock(&mutex_ready);
+                sem_post(&sem_procesos_en_ready);
+            }
         } else {
             pthread_mutex_unlock(&mutex_ready);
         }
@@ -76,8 +132,9 @@ void* planificador_corto_plazo(void* _) {
 
 
 
+
+
 bool solicitar_inicio_proceso(t_pcb* pcb) {
-    log_info(kernel_logger, "## PID: %d - Solicitando inicio de proceso", pcb->pid);
 
     pthread_mutex_lock(&hablar_con_memoria_mutex);
 
@@ -93,11 +150,9 @@ bool solicitar_inicio_proceso(t_pcb* pcb) {
     int cod_op = recibir_operacion(memoria_fd);
 
     if (cod_op == CONFIRMAR_INICIALIZACION) {
-        recibir_confirmacion_inicializacion(memoria_fd);
+        recibir_confirmacion_inicializacion(memoria_fd, pcb);
         close(memoria_fd);
         pthread_mutex_unlock(&hablar_con_memoria_mutex);
-
-        log_info(kernel_log_debug, "confirmacion=%d", pcb->inicializado_en_memoria);
         return pcb->inicializado_en_memoria;
     }
 
@@ -122,3 +177,21 @@ t_cpu* obtener_cpu_libre() {
 }
 
 
+
+uint64_t tiempo_restante(t_pcb* pcb) {
+    if (!pcb || !pcb->temporizador_rafaga) return UINT64_MAX;
+    uint64_t ejecutado = temporal_gettime(pcb->temporizador_rafaga);
+    return (pcb->estimacion_rafaga_anterior > ejecutado)
+        ? pcb->estimacion_rafaga_anterior - ejecutado
+        : 0;
+}
+
+void* proceso_con_mayor_tiempo_restante(void* elem1, void* elem2) {
+    t_pcb* pcb1 = (t_pcb*) elem1;
+    t_pcb* pcb2 = (t_pcb*) elem2;
+
+    uint64_t restante1 = tiempo_restante(pcb1);
+    uint64_t restante2 = tiempo_restante(pcb2);
+
+    return restante1>=restante2 ? pcb1 : pcb2;
+}

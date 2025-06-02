@@ -16,6 +16,7 @@ void iniciar_kernel(){
     //iniciar semaforos
     sem_init(&sem_procesos_en_ready, 0, 0);
     sem_init(&sem_procesos_en_new_o_suspended, 0, 0);
+    sem_init(&sem_desalojo_completado, 0, 0);
 }
 
 void iniciar_config(){

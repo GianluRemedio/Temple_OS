@@ -40,6 +40,9 @@ typedef struct {
     t_temporal* temporizador_estado; // Para calcular tiempo en estado
     char* nombre_io_en_bloqueo;              // Si está bloqueado por IO
     int tiempo_bloqueo;                      // Tiempo de bloqueo en ms
+    uint64_t tiempo_real_rafaga;
+    uint64_t estimacion_rafaga_anterior;
+    t_temporal* temporizador_rafaga;
 
     bool inicializado_en_memoria;
 
@@ -50,16 +53,20 @@ typedef struct {
 uint64_t get_time_in_milliseconds();
 // Funciones para manejar PCBs
 t_pcb* crear_pcb(int tamanio, char* nombre_archivo);
-void cambiar_estado(t_pcb* pcb, EstadoProceso nuevo_estado);
+bool cambiar_estado(t_pcb* pcb, EstadoProceso nuevo_estado);
 void loggear_cambio_estado(t_pcb* pcb, EstadoProceso anterior, EstadoProceso nuevo);
 void destruir_pcb(t_pcb* pcb);
 const char* estado_a_string(EstadoProceso estado);
 void encolar_pcb(t_pcb* pcb, EstadoProceso estado);
-void desencolar_pcb(t_pcb* pcb, EstadoProceso estado);
+bool desencolar_pcb(t_pcb* pcb, EstadoProceso estado);
 void ordenar_cola_segun_plp();
-int comparar_pcb_por_tamanio(t_pcb* pcb1, t_pcb* pcb2);
+bool comparar_pcb_por_tamanio(t_pcb* pcb1, t_pcb* pcb2);
+bool comparar_pcb_por_rafaga(t_pcb* pcb1, t_pcb* pcb2);
 void ordenar_cola_segun_pcp();
 void terminar_proceso(t_pcb* pcb);
 
+t_list* obtener_cola_por_estado(EstadoProceso estado);
+pthread_mutex_t* obtener_mutex_por_estado(EstadoProceso estado);
 
+uint64_t siguiente_rafaga(t_pcb* pcb);
 #endif // PCB_H_
