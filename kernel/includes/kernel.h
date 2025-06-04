@@ -23,4 +23,5 @@ void* escuchar_conexiones_dispatch(void* _);
 void* escuchar_conexiones_interrupt(void* _);
 t_cpu* crear_cpu(int socket_dispatch, int socket_interrupt);
 void* esperar_enter_para_iniciar();
+void limpiar_rescursos();
 #endif

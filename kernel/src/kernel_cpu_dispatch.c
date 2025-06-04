@@ -43,8 +43,11 @@ void recibir_nombre_dispatch(int socket) {
 
     t_cpu* cpu_encontrado = list_find(lista_cpu, fd_correspondiente);
     if (cpu_encontrado != NULL) {
+        char* ruta_log = string_from_format("./%s.log", cpu_encontrado->nombre_cpu);
+
         cpu_encontrado->nombre_cpu = strdup(nombre_dispatch);
-        cpu_encontrado->logger_cpu = log_create(string_from_format("./%s.log", cpu_encontrado->nombre_cpu), cpu_encontrado->nombre_cpu, 1, LOG_LEVEL_INFO);
+        cpu_encontrado->logger_cpu = log_create(ruta_log, cpu_encontrado->nombre_cpu, 1, LOG_LEVEL_INFO);
+        free(ruta_log);
     }
     log_info(cpu_encontrado->logger_cpu, "Nombre recibido y registrado: %s", cpu_encontrado->nombre_cpu);
     free(nombre_dispatch);

@@ -223,3 +223,8 @@ void* esperar_enter_para_iniciar(void* _) {
     return NULL;
 }
 
+void limpiar_rescursos(){
+    config_destroy(kernel_config);
+    log_destroy(kernel_logger);
+    log_destroy(kernel_log_debug);
+}
