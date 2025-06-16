@@ -17,8 +17,8 @@ if (argc != 3) {
     //crear proceso inicial
     crear_pcb(tamanio_proceso, nombre_archivo);
 
-    // //crear procesos de prueba
-    // crear_pcb(10, "proceso1");
+    // crear procesos de prueba
+    crear_pcb(600, "srt_short");
     // crear_pcb(200, "proceso2");
     // crear_pcb(300, "proceso3");
     // Iniciar servidores

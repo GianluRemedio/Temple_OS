@@ -22,7 +22,7 @@
 // 	}
 // }
 
-void pedido_de_inicializacion_de_proceso(t_pcb* pcb){
+void pedido_de_inicializacion_de_proceso(t_pcb* pcb, int memoria_fd) {
 	t_buffer* buffer = crear_buffer();
 
 	agregar_int_a_buffer(buffer, pcb->pid);
@@ -30,29 +30,40 @@ void pedido_de_inicializacion_de_proceso(t_pcb* pcb){
 	agregar_string_a_buffer(buffer, pcb->nombre_archivo_pseudocodigo);
 
 	t_paquete* paquete = crear_paquete_con_codigo_de_operacion(INICIALIZAR_PROCESO, buffer);
+
 	enviar_paquete(paquete, memoria_fd);
+
 	liberar_paquete(paquete);
 }
 
-void recibir_confirmacion_inicializacion(int socket_memoria){
+void recibir_confirmacion_inicializacion(int socket_memoria, t_pcb* pcb) {
+
     t_buffer* buffer = recibir_buffer(socket_memoria);
     int confirmacion = extraer_int(buffer);
     int pid = extraer_int(buffer);
 
-    t_pcb* pcb = buscar_pcb_en_todas_las_colas(pid); // busca en todas las colas
-	log_info(kernel_log_debug,"pid de pcb: %d",pcb->pid);
-    if (pcb != NULL) {
+    if (pid != pcb->pid) {
+        log_error(kernel_logger, "PID %d - Confirmación de Memoria para PID %d no coincide con el PCB actual.", pid, pcb->pid);
+        liberar_buffer(buffer);
+        return;
+    }
+    // t_pcb* pcb = buscar_pcb_en_todas_las_colas(pid); // busca en todas las colas
 
-        if (pcb->estado_actual != NEW) {
-            log_warning(kernel_logger, "PID %d no está en estado NEW al recibir confirmación de Memoria (estado actual: %s)",
-                        pid, estado_a_string(pcb->estado_actual));
+    if (pcb != NULL) {
+        if (pcb->estado_actual != NEW && pcb->estado_actual != SUSPENDED_READY) {
+            log_error(kernel_logger, "PID %d - No se puede confirmar inicialización, el proceso no está en estado NEW o SUSPENDED_READY. Estado actual: %s",  pid, estado_a_string(pcb->estado_actual));
+            pcb->inicializado_en_memoria = false;
+            liberar_buffer(buffer);
+            return;
         }
 
         pcb->inicializado_en_memoria = (confirmacion == 1);
 		if(confirmacion != 1){
-			plp_frenado_por_falta_memoria = true; //se frena el planificador de largo plazo por el rechazo de memoria hasta que finalice un proceso
-        log_info(kernel_logger, "PID %d - Confirmación de Memoria: %s", pid, confirmacion == 1 ? "OK" : "RECHAZADO");
+            if(strcmp(ALGORITMO_INGRESO_A_READY, "PMCP")!=0){
+                plp_frenado_por_falta_memoria = true; //se frena el planificador de largo plazo por el rechazo de memoria hasta que finalice un proceso
+            }
     	}
+        log_info(kernel_logger, "PID %d - Confirmación de Memoria: %s", pid, confirmacion == 1 ? "OK" : "RECHAZADO");
 	}
 	else {
         log_error(kernel_logger, "No se encontró el PCB para PID %d.", pid);

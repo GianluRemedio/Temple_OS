@@ -17,6 +17,7 @@ typedef enum
     FINALIZAR_PROCESO, //[int pid] kernel le avisa a memoria que el proceso finalizo
     CONFIRMAR_FINALIZACION,//[int confirmacion] memoria avisa a kernel si pudo o no finalizar el proceso, 1=ok, 0=error
     SUSPENDER_PROCESO,
+    CONFIRMAR_SUSPENSION, //[int confirmacion] memoria avisa a kernel si pudo o no suspender el proceso, 1=ok, 0=error
     DES_SUSPENDER_PROCESO,
     MEMORY_DUMP,
     // CPU a Memoria
@@ -31,7 +32,10 @@ typedef enum
     EJECUTAR_PROCESO,
     DESALOJAR_PROCESO,
     FINALIZO_PROCESO, //[int pid] CPU le avisa a kernel que finalizo el proceso
+    CONFIRMACION_DESALOJO,//[int pid,int pc]
     // Mensajes de control
+    SYSCALL_IO, // [int pid, int program_counter, int tiempo_bloqueo, char* nombre_io]
+    SYSCALL_INIT_PROC, // [int pid, char* nombre_archivo, int tamanio]
     OPERACION_DESCONOCIDA,
 
 }op_code;

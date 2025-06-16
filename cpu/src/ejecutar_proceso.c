@@ -4,81 +4,111 @@ void* ejecutar_proceso() {
     log_info(cpu_logger, "Ejecutando proceso con PID: %d y PC inicial: %d", pid_ejecutando, program_counter);
 
     while (ejecutando_proceso) {
-        log_info(cpu_debug_logger, "haciendo fetch para pid %d - obteniendo instruccion %d", pid_ejecutando, program_counter);
         fetch_instruccion();
         int cod_op = recibir_operacion(socket_memoria_fd);
-        if (cod_op == FETCH_INSTRUCCION_RESPUESTA) {
-            char* instruccion = recibir_instruccion();
-            char* operacion = leer_palabra(instruccion, 0);
 
-            if (operacion == NULL) {
-                log_error(cpu_logger, "No se pudo leer la operación.");
-                free(instruccion);
-                break;
-            }
-
-            if (strcmp(operacion, "NOOP") == 0) {
-                // No hacer nada
-            } else if (strcmp(operacion, "EXIT") == 0) {
-                log_info(cpu_logger, "Proceso %d finalizado.", pid_ejecutando);
-                enviar_syscall_de_finalizacion_proceso_a_kernel(pid_ejecutando);
-                free(operacion);
-                free(instruccion);
-                ejecutando_proceso = false;
-                break;
-            } else if (strcmp(operacion, "IO") == 0) {
-                char* dispositivo = leer_palabra(instruccion, 1);
-                char* tiempo_str = leer_palabra(instruccion, 2);
-                log_info(cpu_logger, "Esperando I/O en dispositivo %s durante %s ms", dispositivo, tiempo_str);
-                int tiempo = atoi(tiempo_str);
-                //hacer_syscall_io(dispositivo, tiempo)
-                free(dispositivo);
-                free(tiempo_str);
-                ejecutando_proceso = false;
-                break;
-            } else if (strcmp(operacion, "GOTO") == 0) {
-                char* nuevo_pc_str = leer_palabra(instruccion, 1);
-                int nuevo_pc = atoi(nuevo_pc_str);
-                free(nuevo_pc_str);
-                program_counter = nuevo_pc;
-                log_info(cpu_logger, "Cambiando PC a %d", program_counter);
-                free(operacion);
-                free(instruccion);
-                continue;
-            } else if (strcmp(operacion, "READ")==0){
-
-            } else if (strcmp(operacion, "WRITE")==0){
-                
-            }
-            else if (strcmp(operacion, "DUMP")==0){
-            
-            } 
-        
-            else {
-                log_error(cpu_logger, "Instrucción desconocida: %s", operacion);
-            }
-
-        free(operacion);
-        free(instruccion);
-        //FALTA AGREGAR PARA CHECKEAR INTERRUPCIONES
-        program_counter++;
-        //provisional, por si falla, para que no se quede en un bucle infinito
-        if (program_counter>10){
-            log_info(cpu_logger, "Se ha alcanzado el límite de instrucciones. Finalizando proceso.");
+        if (cod_op != FETCH_INSTRUCCION_RESPUESTA) {
+            log_error(cpu_logger, "Error al recibir la instrucción de Memoria. Código de operación: %d", cod_op);
             ejecutando_proceso = false;
-            enviar_syscall_de_finalizacion_proceso_a_kernel(pid_ejecutando);
             break;
         }
 
+        char* instruccion = recibir_instruccion();
+        if (!instruccion) {
+            log_error(cpu_logger, "No se pudo recibir la instrucción.");
+            ejecutando_proceso = false;
+            break;
         }
-        else {
-            log_error(cpu_logger, "Error al recibir la instrucción de Memoria. Código de operación: %d", cod_op);
-            return NULL;
+
+        char* operacion = leer_palabra(instruccion, 0);
+        if (!operacion) {
+            log_error(cpu_logger, "No se pudo leer la operación.");
+            free(instruccion);
+            ejecutando_proceso = false;
+            break;
+        }
+
+        log_info(cpu_logger, "## PID: %d - Ejecutando: %s", pid_ejecutando, operacion);
+
+        if (strcmp(operacion, "NOOP") == 0) {
+            // No hacer nada
+
+        } else if (strcmp(operacion, "GOTO") == 0) {
+            char* nuevo_pc_str = leer_palabra(instruccion, 1);
+            if (nuevo_pc_str) {
+                int nuevo_pc = atoi(nuevo_pc_str);
+                program_counter = nuevo_pc;
+                log_info(cpu_logger, "Cambiando PC a %d", program_counter);
+                free(nuevo_pc_str);
+            } else {
+                log_error(cpu_logger, "No se pudo leer el nuevo PC.");
+            }
+
+            free(operacion);
+            free(instruccion);
+            checkear_interrupcion();
+            continue;
+
+        } else if (strcmp(operacion, "READ") == 0) {
+            // Por implementar
+
+        } else if (strcmp(operacion, "WRITE") == 0) {
+            // Por implementar
+
+        } else if (strcmp(operacion, "DUMP") == 0) {
+            // Por implementar
+
+        } else if (strcmp(operacion, "INIT_PROC") == 0) {
+            char* nombre_archivo = leer_palabra(instruccion, 1);
+            char* tamanio_str = leer_palabra(instruccion, 2);
+            if (nombre_archivo && tamanio_str) {
+                int tamanio = atoi(tamanio_str);
+                enviar_syscall_iniciar_proceso_a_kernel(pid_ejecutando, nombre_archivo, tamanio);
+            } else {
+                log_error(cpu_logger, "Error al leer parámetros de INIT_PROC.");
+            }
+            free(nombre_archivo);
+            free(tamanio_str);
+
+        } else if (strcmp(operacion, "IO") == 0) {
+            char* dispositivo = leer_palabra(instruccion, 1);
+            char* tiempo_str = leer_palabra(instruccion, 2);
+            if (dispositivo && tiempo_str) {
+                int tiempo = atoi(tiempo_str);
+                log_info(cpu_logger, "Esperando I/O en dispositivo %s durante %d ms", dispositivo, tiempo);
+                enviar_syscall_de_io_a_kernel(pid_ejecutando, program_counter, dispositivo, tiempo);
+                ejecutando_proceso = false;
+            } else {
+                log_error(cpu_logger, "Error al leer parámetros de IO.");
+            }
+            free(dispositivo);
+            free(tiempo_str);
+
+        } else if (strcmp(operacion, "EXIT") == 0) {
+            log_info(cpu_logger, "Proceso %d finalizado.", pid_ejecutando);
+            enviar_syscall_de_finalizacion_proceso_a_kernel(pid_ejecutando);
+            ejecutando_proceso = false;
+
+        } else {
+            log_error(cpu_logger, "Instrucción desconocida: %s", operacion);
+        }
+
+        free(operacion);
+        free(instruccion);
+
+        program_counter++;
+        checkear_interrupcion();
+
+        if (program_counter > 10) {
+            log_info(cpu_logger, "Se ha alcanzado el límite de instrucciones. Finalizando proceso.");
+            enviar_syscall_de_finalizacion_proceso_a_kernel(pid_ejecutando);
+            ejecutando_proceso = false;
         }
     }
 
     return NULL;
 }
+
 
 
 char* leer_palabra(char* instruccion, int palabra_numero) {
@@ -93,4 +123,13 @@ char* leer_palabra(char* instruccion, int palabra_numero) {
 
     string_array_destroy(partes); // Liberamos el array de strings
     return palabra;
+}
+void checkear_interrupcion() {
+    pthread_mutex_lock(&mutex_interrupcion);
+    if (interrupcion_actual.hay_interrupcion && interrupcion_actual.pid == pid_ejecutando) {
+        enviar_respuesta_interrupcion(interrupcion_actual.socket);
+        interrupcion_actual.hay_interrupcion = false;
+        ejecutando_proceso = false;
+    }
+    pthread_mutex_unlock(&mutex_interrupcion);
 }

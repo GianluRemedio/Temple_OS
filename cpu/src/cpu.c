@@ -1,6 +1,8 @@
 #include "../includes/cpu.h"
-int main(int argc, char* argv[]) {
+pthread_mutex_t mutex_interrupcion = PTHREAD_MUTEX_INITIALIZER;
+t_interrupcion interrupcion_actual = { .hay_interrupcion = false, .socket = -1, .pid = -1 };
 
+int main(int argc, char* argv[]) {
     if (argc < 2) {
         fprintf(stderr, "Uso: %s <nombre_cpu>\n", argv[0]);
         return EXIT_FAILURE;

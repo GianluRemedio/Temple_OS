@@ -11,6 +11,13 @@
 #include <string.h>
 #include <pthread.h>
 
+typedef struct {
+    bool hay_interrupcion;
+    int socket;
+    int pid;
+} t_interrupcion;
+
+extern t_interrupcion interrupcion_actual;
 
 
 extern char* IP_MEMORIA;
@@ -33,4 +40,6 @@ extern int program_counter;
 extern int pid_ejecutando;
 
 extern bool ejecutando_proceso;
+extern pthread_mutex_t mutex_interrupcion;
+
 #endif

@@ -49,7 +49,7 @@ extern int escucha_io_fd;
 extern int cl_io_fd;
 extern int cl_interrupt_fd;
 extern int cl_dispatch_fd;
-extern int memoria_fd;
+
 
 extern char* IP_MEMORIA;
 extern char* PUERTO_MEMORIA;
@@ -58,10 +58,10 @@ extern char* PUERTO_ESCUCHA_INTERRUPT;
 extern char* PUERTO_ESCUCHA_IO;
 extern char* ALGORITMO_INGRESO_A_READY;
 extern char* ALGORITMO_CORTO_PLAZO;
-extern char* ALFA;
-extern char* TIEMPO_SUSPENSION;
+extern float ALFA;
+extern int TIEMPO_SUSPENSION;
 extern char* LOG_LEVEL;
-extern char* ESTIMACION_INICIAL;
+extern int ESTIMACION_INICIAL;
 extern int pid_counter;
 
 
@@ -83,9 +83,16 @@ extern pthread_mutex_t mutex_exec;
 extern pthread_mutex_t mutex_blocked;
 extern pthread_mutex_t mutex_suspended_blocked;
 
+extern pthread_mutex_t hablar_con_memoria_mutex;
+
+// semaforo para esperar respuesta de interrupcion de cpu
+extern sem_t sem_desalojo_completado;
+
 
 //semaforos para evitar que el plp se ejecute si no hay procesos en ready o new
 extern sem_t sem_procesos_en_ready;
 extern sem_t sem_procesos_en_new_o_suspended;
+
+//
 
 #endif

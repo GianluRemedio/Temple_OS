@@ -16,10 +16,10 @@ char* PUERTO_ESCUCHA_INTERRUPT = NULL;
 char* PUERTO_ESCUCHA_IO = NULL;
 char* ALGORITMO_INGRESO_A_READY = NULL;
 char* ALGORITMO_CORTO_PLAZO = NULL;
-char* ALFA = NULL;
-char* TIEMPO_SUSPENSION = NULL;
+float ALFA = 0;
+int TIEMPO_SUSPENSION = 0;
 char* LOG_LEVEL = NULL;
-char* ESTIMACION_INICIAL = NULL;
+int ESTIMACION_INICIAL = 0;
 
 
 int escucha_interrupt_fd = 0;
@@ -28,7 +28,7 @@ int escucha_io_fd = 0;
 int cl_io_fd = 0;
 int cl_interrupt_fd = 0;
 int cl_dispatch_fd = 0;
-int memoria_fd = 0;
+
 
 t_list* cola_new = NULL;
 t_list* cola_ready = NULL;
@@ -47,8 +47,12 @@ pthread_mutex_t mutex_exec = PTHREAD_MUTEX_INITIALIZER;
 pthread_mutex_t mutex_blocked = PTHREAD_MUTEX_INITIALIZER;
 pthread_mutex_t mutex_suspended_blocked = PTHREAD_MUTEX_INITIALIZER;
 
+pthread_mutex_t hablar_con_memoria_mutex = PTHREAD_MUTEX_INITIALIZER;
+
 sem_t sem_procesos_en_ready;
 sem_t sem_procesos_en_new_o_suspended;
+
+sem_t sem_desalojo_completado;
 
 
 

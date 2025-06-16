@@ -14,6 +14,12 @@ void* atender_kernel_cpu_dispatch(void* arg){
         case FINALIZO_PROCESO:
             recibir_syscall_de_finalizar_proceso(fd_dispatch);
             break;
+        case SYSCALL_IO:
+            recibir_syscall_de_io(fd_dispatch);
+            break;
+        case SYSCALL_INIT_PROC:
+            recibir_syscall_init_proc(fd_dispatch);
+            break;
 		case -1:
 			log_error(kernel_logger, "DESCONEXION CPU - DISPATCH");
 			salida = 0;
@@ -78,5 +84,36 @@ void recibir_syscall_de_finalizar_proceso(int socket) {
         liberar_buffer(buffer);
         return;
     }
+    log_info(kernel_logger, "## %d - Solicito syscall - EXIT ", pid);
     terminar_proceso(pcb);
+}
+
+void recibir_syscall_de_io(int socket) {
+    t_buffer* buffer = recibir_buffer(socket);
+    if (buffer == NULL) {
+        log_error(kernel_logger, "Error al recibir buffer con syscall de IO.");
+        return;
+    }
+    int pid = extraer_int(buffer);
+    int program_counter = extraer_int(buffer);
+    int tiempo_bloqueo = extraer_int(buffer);
+    char* nombre_io = extraer_string(buffer);
+    liberar_buffer(buffer);
+    log_info(kernel_logger, "## %d - Solicito syscall - IO ", pid);
+    manejar_syscall_io(pid, program_counter,nombre_io, tiempo_bloqueo);
+}
+
+void recibir_syscall_init_proc(int socket) {
+    t_buffer* buffer = recibir_buffer(socket);
+    if (buffer == NULL) {
+        log_error(kernel_logger, "Error al recibir buffer con syscall de inicialización de proceso.");
+        return;
+    }
+
+    int pid = extraer_int(buffer);
+    char* nombre_archivo = extraer_string(buffer);
+    int tamanio = extraer_int(buffer);
+    liberar_buffer(buffer);
+    log_info(kernel_logger, "## %d - Solicito syscall - INIT_PROC ", pid);
+    crear_pcb(tamanio, nombre_archivo);
 }

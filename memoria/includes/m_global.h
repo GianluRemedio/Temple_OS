@@ -55,6 +55,7 @@ typedef struct {
 
 typedef struct {
     int cod_op;
+    int socket_kernel;  // Socket del kernel
     } t_kernel_args;
 
 extern t_log* memoria_logger;
@@ -79,6 +80,6 @@ extern char* DUMP_PATH;
 extern char* PATH_INSTRUCCIONES;
 extern int puerto_escucha_fd;
 extern int cl_cpu_fd;
-extern int cl_kernel_fd;
+
 
 #endif
