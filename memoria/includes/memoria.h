@@ -11,6 +11,7 @@ t_log* memoria_logger;
 t_log* memoria_log_debug;
 t_config* memoria_config;
 t_list* lista_procesos_memoria;
+t_list* lista_procesos_memoria_suspendidos;
 t_list* lista_cpus;
 t_pagina* tabla_paginas;
 t_list* lista_tablas_paginas;

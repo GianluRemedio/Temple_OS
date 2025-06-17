@@ -96,20 +96,18 @@ void obtener_instruccion(int socket_cpu){
 
 char* obtener_instruccion_memoria(int pid, int program_counter) {
     // Busca el proceso por PID
-    for (int i = 0; i < list_size(lista_procesos_memoria); i++) {
-        t_proceso_memoria* proceso = list_get(lista_procesos_memoria, i);
-        if (proceso->pid == pid) {
-            // Verifica que el program_counter sea válido
-            if (program_counter >= 0 && program_counter < list_size(proceso->instrucciones)) {
-                char* instruccion = list_get(proceso->instrucciones, program_counter);
-                return strdup(instruccion); // Devuelve una copia para que el llamador la libere
-            } else {
-                log_error(memoria_logger, "Program Counter fuera de rango para PID %d, pc %d", pid, program_counter);
-                return strdup(""); // Devuelve string vacío si no hay instrucción
-            }
-        }
+    t_proceso_memoria* proceso = buscar_proceso_por_pid(pid);
+    // Verifica que el program_counter sea válido
+    if(proceso==NULL){
+        return strdup(""); // Devuelve string vacío si no hay proceso con ese pid
     }
-    log_error(memoria_logger, "No se encontró el proceso con PID %d", pid);
+    if (program_counter >= 0 && program_counter < list_size(proceso->instrucciones)) {
+        char* instruccion = list_get(proceso->instrucciones, program_counter);
+        return strdup(instruccion); // Devuelve una copia para que el llamador la libere
+    } else {
+        log_error(memoria_logger, "Program Counter fuera de rango para PID %d, pc %d", pid, program_counter);
+        return strdup(""); // Devuelve string vacío si no hay instrucción
+    }
     return strdup(""); // Devuelve string vacío si no se encuentra el proceso
 }
 void log_instrucciones(t_list* instrucciones) {

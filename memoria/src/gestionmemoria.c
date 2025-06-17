@@ -5,13 +5,25 @@
 //tamanio % TAM_PAGINA calcula el residuo cuando tamanio se divide por TAM_PAGINA.
 //Si el residuo no es 0, significa que el proceso no ocupa un número exacto de páginas.
 //Entonces, ? 1 : 0 agrega una página adicional para cubrir los datos restantes.
-//Ejemplo: 📌 Supongamos que TAM_PAGINA = 64 y queremos asignar tamanio = 130 bytes.
+//Ejemplo: Supongamos que TAM_PAGINA = 64 y queremos asignar tamanio = 130 bytes.
 //130 / 64 = 2 páginas completas.
 //130 % 64 = 2 bytes sobrantes.
 //Como sobra espacio, necesitamos una tercera página.
 // Por eso esta expresión garantiza que siempre reservas la cantidad correcta de páginas.
+t_proceso_memoria* buscar_proceso_por_pid(int pid){
+    bool buscar_proceso(void* ptr) {
+        t_proceso_memoria* proceso = (t_proceso_memoria*) ptr;
+        return proceso->pid == pid;
+    }
 
-
+    t_proceso_memoria* proceso = list_find(lista_procesos_memoria, buscar_proceso);
+    if (proceso != NULL) {
+        return proceso;
+    } else {
+        log_error(memoria_logger, "No se encontró CPU para PID %d", pid);
+    }
+    return NULL;
+}
 
 bool hay_espacio_suficiente(int tamanio) {
     int paginas_necesarias = tamanio / TAM_PAGINA + (tamanio % TAM_PAGINA != 0 ? 1 : 0);
@@ -44,16 +56,21 @@ float porcentaje_memoria_ocupada() {
 int calcular_paginas_necesarias(int tamanio_proceso) {
     return (tamanio_proceso + TAM_PAGINA - 1) / TAM_PAGINA;  //  Redondea hacia arriba
 }
-void liberar_proceso_memoria(t_proceso_memoria* proceso) {
+void liberar_proceso_memoria(t_proceso_memoria* proceso, int cod_op) {
     for (int i = 0; i < list_size(proceso->tabla_paginas); i++) {
         t_pagina* pagina = list_get(proceso->tabla_paginas, i);
         pagina->libre = true;  // Marcar la página como disponible
     }
-
-    list_destroy(proceso->tabla_paginas);
-    free(proceso);
-    log_info(memoria_logger, "Proceso %d eliminado y memoria liberada.", proceso->pid);
+    if(cod_op == FINALIZAR_PROCESO){
+        list_destroy(proceso->tabla_paginas);
+        log_info(memoria_logger, "Proceso %d eliminado y memoria liberada.", proceso->pid);
+        free(proceso);
+        return;
+    }
+    else {log_info(memoria_logger, "Proceso %d swapeado y memoria liberada.", proceso->pid);
+    }
 }
+
 int obtener_tamanio_proceso(t_proceso_memoria* proceso) {
     return proceso->paginas * TAM_PAGINA;  //  Multiplica el número de páginas por el tamaño de cada página
 }
@@ -85,12 +102,7 @@ void recibir_finalizacion_proceso(int socket_kernel) {
     int pid = extraer_int(buffer);  //  Obtener el PID del proceso a eliminar
     liberar_buffer(buffer);
 
-    bool buscar_proceso(void* ptr) {
-        t_proceso_memoria* proceso = (t_proceso_memoria*) ptr;
-        return proceso->pid == pid;
-    }
-
-    t_proceso_memoria* proceso = list_find(lista_procesos_memoria, buscar_proceso);
+    t_proceso_memoria* proceso = buscar_proceso_por_pid(pid);
     if (proceso == NULL) {
         log_warning(memoria_logger, "El proceso %d no existe en Memoria.", pid);
         int respuesta = 0;
@@ -98,17 +110,7 @@ void recibir_finalizacion_proceso(int socket_kernel) {
         return;
     }
 
-    //  Liberar las páginas del proceso
-    for (int i = 0; i < list_size(proceso->tabla_paginas); i++) {
-        t_pagina* pagina = list_get(proceso->tabla_paginas, i);
-        pagina->libre = true;  // Marcar la página como disponible
-    }
-
-    list_destroy(proceso->tabla_paginas);
-    list_remove_element(lista_procesos_memoria, proceso);  // Remover de la lista global
-    free(proceso);  //  Liberar la memoria reservada
-
-    log_info(memoria_logger, "Proceso %d finalizado y memoria liberada.", pid);
+    liberar_proceso_memoria(proceso, FINALIZAR_PROCESO);
 
     //  Confirmar al Kernel que el proceso fue eliminado correctamente
     int respuesta = 1;
@@ -139,7 +141,64 @@ void sumar_acceso_tablas(t_proceso_memoria* proceso) {
     proceso->accesos_tablas++;
     usleep(RETARDO_MEMORIA * 1000);
 }
+int swap_out(int pid) {
+    log_info(memoria_logger, "PID: %d - Iniciando Swap OUT", pid);
+    log_info(memoria_logger, "EL PATH ES %s ", PATH_SWAPFILE);
+    FILE* swapfile = fopen(PATH_SWAPFILE, "ab"); 
+    if (!swapfile) {
+        log_error(memoria_logger, "Error al abrir swapfile.bin");
+        return 0;
+    }
 
+    t_proceso_memoria* proceso = buscar_proceso_por_pid(pid);
+    if (!proceso) {
+        log_error(memoria_logger, "Proceso %d no encontrado", pid);
+        fclose(swapfile);
+        return 0;
+    }
+
+    for (int i = 0; i < list_size(proceso->tabla_paginas); i++) {
+        t_entrada_tabla * pagina = list_get(proceso->tabla_paginas, i);
+        
+        fwrite(pagina, sizeof(t_pagina), 1, swapfile);
+        pagina->presente = false; // Marcamos la página como ausente en Memoria
+    }
+
+    liberar_proceso_memoria(proceso, SUSPENDER_PROCESO); // Elimina el proceso de memoria activa
+    fclose(swapfile);
+    log_info(memoria_logger, "PID: %d - Swap OUT exitoso", pid);
+    return 1;
+}
+int swap_in(int pid) {
+    log_info(memoria_logger, "PID: %d - Iniciando Swap IN", pid);
+
+    FILE* swapfile = fopen(PATH_SWAPFILE, "ab"); 
+    if (!swapfile) {
+        log_error(memoria_logger, "Error al abrir swapfile.bin");
+        return 0;
+    }
+
+    // Recuperamos el proceso desde la lista de suspendidos
+    t_proceso_memoria* proceso = buscar_proceso_por_pid(pid);
+    if (!proceso) {
+        log_error(memoria_logger, "Proceso %d no está en Swap.", pid);
+        fclose(swapfile);
+        return 0;
+    }
+
+    // Restauramos las páginas desde SWAP
+    for (int i = 0; i < list_size(proceso->tabla_paginas); i++) {
+        t_entrada_tabla* entrada = list_get(proceso->tabla_paginas, i);
+        fread(entrada, sizeof(t_entrada_tabla), 1, swapfile);
+        entrada->presente = true; // Marcamos la página como activa en memoria
+    }
+    fclose(swapfile);
+
+    list_add(lista_procesos_memoria, proceso);
+
+    log_info(memoria_logger, "PID: %d - Swap IN exitoso, proceso restaurado.", pid);
+    return 1;
+}
 void liberar_recursos(){
     list_destroy_and_destroy_elements(lista_procesos_memoria, free);
     list_destroy_and_destroy_elements(lista_cpus, free);

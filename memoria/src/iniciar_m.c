@@ -70,7 +70,7 @@ void inicializar_tablas_paginacion(t_proceso_memoria* proceso) {
 
     for (int i = 0; i < CANTIDAD_NIVELES; i++) {
         t_tabla_paginas* nueva_tabla = malloc(sizeof(t_tabla_paginas));
-        nueva_tabla->entradas = malloc(sizeof(t_entrada_tabla) * ENTRADAS_POR_TABLA);  // ✅ Asignamos memoria dinámica
+        nueva_tabla->entradas = malloc(sizeof(t_entrada_tabla) * ENTRADAS_POR_TABLA);  //  Asignamos memoria dinámica
 
         for (int j = 0; j < ENTRADAS_POR_TABLA; j++) {
             nueva_tabla->entradas[j].numero_entrada = j;

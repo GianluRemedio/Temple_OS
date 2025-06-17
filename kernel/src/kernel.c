@@ -18,7 +18,7 @@ if (argc != 3) {
     crear_pcb(tamanio_proceso, nombre_archivo);
 
     //*ATENCION crear procesos de prueba
-    crear_pcb(600, "srt_short");
+    // crear_pcb(600, "srt_short");
     // crear_pcb(200, "proceso2");
     // crear_pcb(300, "proceso3");
 

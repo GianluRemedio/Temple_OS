@@ -2,7 +2,7 @@
 #define MEMORIA_CPU_H_
 
 #include "m_global.h"
-
+#include "gestionmemoria.h"
 
 void* atender_memoria_cpu(void* arg);
 void enviar_instruccion(int socket);

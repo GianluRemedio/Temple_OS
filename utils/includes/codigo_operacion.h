@@ -19,6 +19,7 @@ typedef enum
     SUSPENDER_PROCESO,
     CONFIRMAR_SUSPENSION, //[int confirmacion] memoria avisa a kernel si pudo o no suspender el proceso, 1=ok, 0=error
     DES_SUSPENDER_PROCESO,
+    CONFIRMAR_DES_SUSPENCION,//[int confirmacion] memoria avisa a kernel si pudo o no suspender el proceso, 1=ok, 0=error
     MEMORY_DUMP,
     // CPU a Memoria
     LEER_MEMORIA,

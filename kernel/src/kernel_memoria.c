@@ -36,6 +36,18 @@ void pedido_de_inicializacion_de_proceso(t_pcb* pcb, int memoria_fd) {
 	liberar_paquete(paquete);
 }
 
+void pedido_de_swap_in(t_pcb* pcb, int memoria_fd) {
+	t_buffer* buffer = crear_buffer();
+
+	agregar_int_a_buffer(buffer, pcb->pid);
+
+	t_paquete* paquete = crear_paquete_con_codigo_de_operacion(DES_SUSPENDER_PROCESO, buffer);
+
+	enviar_paquete(paquete, memoria_fd);
+
+	liberar_paquete(paquete);
+}
+
 void recibir_confirmacion_inicializacion(int socket_memoria, t_pcb* pcb) {
 
     t_buffer* buffer = recibir_buffer(socket_memoria);

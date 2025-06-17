@@ -31,6 +31,11 @@ void* atender_memoria_kernel(void* arg){
             suspender_proceso(socker_kernel_fd);
             desactivar_arg=true;
             break;
+        case DES_SUSPENDER_PROCESO:
+            log_info(memoria_logger, "Solicita des-suspender proceso.");
+            des_suspender_proceso(socker_kernel_fd);
+            desactivar_arg=true;
+            break;
 		case DESCONEXION:
 			log_error(memoria_logger, "DESCONEXION DE KERNEL.");
 			salida = 0;
@@ -87,7 +92,7 @@ t_proceso_memoria* crear_proceso_memoria(int pid, int tamanio, char* nombre_arch
     //  Si no se asignaron todas las páginas, cancelamos la creación
     if (list_size(nuevo_proceso->tabla_paginas) < nuevo_proceso->paginas) {
         log_error(memoria_logger, "Error: No se pudo asignar todas las páginas al proceso %d.", pid);
-        liberar_proceso_memoria(nuevo_proceso);
+        liberar_proceso_memoria(nuevo_proceso, FINALIZAR_PROCESO);
         return NULL;
     }
     log_info(memoria_logger, "Proceso %d creado con %d páginas. Ocupa %d bytes en memoria.",
@@ -154,13 +159,32 @@ void suspender_proceso(int socket_kernel) {
     int pid = extraer_int(buffer);
     liberar_buffer(buffer);
     //ejecutar cosas de swap
-    confirmar_suspension(1, socket_kernel); // 1 = éxito
+    
+    int respuesta = swap_out(pid);
+    confirmar_suspension(respuesta, socket_kernel); // 1 = éxito
 }
+
+void des_suspender_proceso(int socket_kernel) {
+    t_buffer* buffer = recibir_buffer(socket_kernel);
+    int pid = extraer_int(buffer);
+    liberar_buffer(buffer);
+    //ejecutar cosas de swap
+    int respuesta = swap_in(pid);
+    confirmar_des_suspension(respuesta, socket_kernel); // 1 = éxito
+}
+
 
 void confirmar_suspension(int respuesta, int socket_kernel) {
     t_buffer* buffer = crear_buffer();
     agregar_int_a_buffer(buffer, respuesta);
     t_paquete* paquete = crear_paquete_con_codigo_de_operacion(CONFIRMAR_SUSPENSION, buffer);
+    enviar_paquete(paquete, socket_kernel);
+    liberar_paquete(paquete);
+}
+void confirmar_des_suspension(int respuesta, int socket_kernel) {
+    t_buffer* buffer = crear_buffer();
+    agregar_int_a_buffer(buffer, respuesta);
+    t_paquete* paquete = crear_paquete_con_codigo_de_operacion(CONFIRMAR_DES_SUSPENCION, buffer);
     enviar_paquete(paquete, socket_kernel);
     liberar_paquete(paquete);
 }
