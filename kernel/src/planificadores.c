@@ -11,9 +11,11 @@ void* planificador_largo_plazo(void* _) {
             bool hay_suspendidos = !list_is_empty(cola_suspended_ready);
             if (hay_suspendidos) {
                 ordenar_cola_segun_plp(cola_suspended_ready);
+                log_debug(kernel_log_debug,"cola suspended ordenada");
                 t_pcb* pcb = list_get(cola_suspended_ready, 0);
                 //pthread_mutex_unlock(&mutex_suspended_ready); // liberar antes de iniciar proceso
                 if (solicitar_swap_in(pcb)) {
+                    log_debug(kernel_log_debug,"aprobo swapin");
                     //OJO: liberar el mutex antes de cambiar estado, ya que cambiar_estado usa mutexes internos
                     pthread_mutex_lock(&mutex_ready);
                     cambiar_estado(pcb, READY);
@@ -22,6 +24,7 @@ void* planificador_largo_plazo(void* _) {
 
                 }
                 else {
+                    sem_post(&sem_procesos_en_new_o_suspended);
                     pthread_mutex_unlock(&mutex_suspended_ready);
                 }
                 continue; // ya procesamos uno, volvemos a esperar
@@ -45,11 +48,16 @@ void* planificador_largo_plazo(void* _) {
                     pthread_mutex_unlock(&mutex_ready);
                 }
                 else {
+                    sem_post(&sem_procesos_en_new_o_suspended);
                     pthread_mutex_unlock(&mutex_new);
+
                 }
             } else {
                 pthread_mutex_unlock(&mutex_new);
             }
+        }
+        else if(plp_frenado_por_falta_memoria){
+            log_debug(kernel_log_debug, "plp frenado por falta de memoria");
         }
     }
     return NULL;
@@ -94,7 +102,7 @@ void* planificador_corto_plazo(void* _) {
                     if (pcb_mas_lento && siguiente_rafaga(pcb) < tiempo_restante(pcb_mas_lento)) {
                         t_cpu* cpu_mas_lenta = buscar_cpu_por_pid(pcb_mas_lento->pid);
                         if (cpu_mas_lenta) {
-                            //TODO:ver si tengo que bloquear proceso hasta que me responda la interrupcion 
+                            //TODO:ver si tengo que bloquear proceso hasta que me responda la interrupcion
                             enviar_interrupcion_a_cpu(cpu_mas_lenta->socket_interrupt, pcb_mas_lento->pid);
                             log_info(kernel_logger, "## (%d) - Desalojado por algoritmo SJF/SRT", pcb_mas_lento->pid);
 
@@ -174,7 +182,7 @@ bool solicitar_swap_in(t_pcb* pcb) {
         pthread_mutex_unlock(&hablar_con_memoria_mutex);
         return false;
     }
-
+    log_debug(kernel_log_debug, "voy a solicitar swap in");
     pedido_de_swap_in(pcb, memoria_fd);
 
     int cod_op = recibir_operacion(memoria_fd);

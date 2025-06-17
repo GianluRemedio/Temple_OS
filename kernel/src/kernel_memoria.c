@@ -72,6 +72,7 @@ void recibir_confirmacion_inicializacion(int socket_memoria, t_pcb* pcb) {
         pcb->inicializado_en_memoria = (confirmacion == 1);
 		if(confirmacion != 1){
             if(strcmp(ALGORITMO_INGRESO_A_READY, "PMCP")!=0){
+                log_debug(kernel_log_debug,"no se usa algoritmo PMCP, entonces no se frena por falta de memoria");
                 plp_frenado_por_falta_memoria = true; //se frena el planificador de largo plazo por el rechazo de memoria hasta que finalice un proceso
             }
     	}

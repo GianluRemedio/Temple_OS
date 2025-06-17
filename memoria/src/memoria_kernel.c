@@ -12,7 +12,7 @@ void* atender_memoria_kernel(void* arg){
 	while (salida) {
 
         if(desactivar_arg) cod_op = recibir_operacion(socker_kernel_fd);//es para que no siga ciclando con el primer cod_op que recibe como args->cod_op, de esta manera espera a recibir otro :)
-        
+
 		switch (cod_op) {
         case INICIALIZAR_PROCESO:
             usleep(RETARDO_MEMORIA* 1000); // Convertir a microsegundos
@@ -159,7 +159,7 @@ void suspender_proceso(int socket_kernel) {
     int pid = extraer_int(buffer);
     liberar_buffer(buffer);
     //ejecutar cosas de swap
-    
+
     int respuesta = swap_out(pid);
     confirmar_suspension(respuesta, socket_kernel); // 1 = éxito
 }
@@ -168,9 +168,18 @@ void des_suspender_proceso(int socket_kernel) {
     t_buffer* buffer = recibir_buffer(socket_kernel);
     int pid = extraer_int(buffer);
     liberar_buffer(buffer);
+    t_proceso_memoria* proceso=buscar_proceso_por_pid(pid);
+    if(proceso==NULL){
+        log_error(memoria_logger,"no existe proceso con ese pid");
+        confirmar_des_suspension(0, pid,socket_kernel); //0 = fracaso
+    }
+    if (proceso->paginas > paginas_libres){
+        log_info(memoria_logger,"no hay suficientes paginas libres para inicializar proceso %d", pid);
+        confirmar_des_suspension(0, pid,socket_kernel); //0 = fracaso
+    }
     //ejecutar cosas de swap
     int respuesta = swap_in(pid);
-    confirmar_des_suspension(respuesta, socket_kernel); // 1 = éxito
+    confirmar_des_suspension(respuesta, pid,socket_kernel); // 1 = éxito
 }
 
 
@@ -181,9 +190,10 @@ void confirmar_suspension(int respuesta, int socket_kernel) {
     enviar_paquete(paquete, socket_kernel);
     liberar_paquete(paquete);
 }
-void confirmar_des_suspension(int respuesta, int socket_kernel) {
+void confirmar_des_suspension(int respuesta, int pid, int socket_kernel) {
     t_buffer* buffer = crear_buffer();
     agregar_int_a_buffer(buffer, respuesta);
+    agregar_int_a_buffer(buffer, pid);
     t_paquete* paquete = crear_paquete_con_codigo_de_operacion(CONFIRMAR_DES_SUSPENCION, buffer);
     enviar_paquete(paquete, socket_kernel);
     liberar_paquete(paquete);
