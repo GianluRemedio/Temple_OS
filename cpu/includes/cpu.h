@@ -15,6 +15,10 @@ char* PUERTO_ESCUCHA_DISPATCH;
 char* PUERTO_ESCUCHA_INTERRUPT;
 char* LOG_LEVEL;
 
+int CANTIDAD_NIVELES=-1;
+int ENTRADAS_POR_TABLA=-1;
+int TAM_PAGINA=-1;
+
 t_log* cpu_logger;
 t_log* cpu_debug_logger;
 t_config* cpu_config;

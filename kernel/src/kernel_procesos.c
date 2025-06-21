@@ -141,12 +141,12 @@ void enviar_procesos_en_espera_a_io(int socket, int pid) {
 
 void terminar_proceso(t_pcb* pcb) {
 
-    pthread_mutex_lock(&hablar_con_memoria_mutex);
+   
     int memoria_fd = crear_conexion_cliente(IP_MEMORIA, PUERTO_MEMORIA);
 
     if (memoria_fd == -1) {
         log_error(kernel_logger, "No se pudo conectar a Memoria");
-        pthread_mutex_unlock(&hablar_con_memoria_mutex);
+      
         return;
     }
 
@@ -200,7 +200,7 @@ void terminar_proceso(t_pcb* pcb) {
     }
 
     close(memoria_fd);
-    pthread_mutex_unlock(&hablar_con_memoria_mutex);
+
 }
 
 
@@ -252,11 +252,11 @@ void pasar_de_blocked_a_suspended_blocked(t_pcb* pcb) {
     agregar_int_a_buffer(buffer, pcb->pid);
     t_paquete* paquete = crear_paquete_con_codigo_de_operacion(SUSPENDER_PROCESO, buffer);
 
-    pthread_mutex_lock(&hablar_con_memoria_mutex);
+   
     int memoria_fd = crear_conexion_cliente(IP_MEMORIA, PUERTO_MEMORIA);
     if (memoria_fd == -1) {
         log_error(kernel_logger, "No se pudo conectar a Memoria para suspender el proceso");
-        pthread_mutex_unlock(&hablar_con_memoria_mutex);
+      
         return;
     }
 
@@ -285,7 +285,7 @@ void pasar_de_blocked_a_suspended_blocked(t_pcb* pcb) {
     }
 
     close(memoria_fd);
-    pthread_mutex_unlock(&hablar_con_memoria_mutex);
+   
 }
 
 

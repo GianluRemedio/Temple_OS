@@ -145,12 +145,11 @@ void* planificador_corto_plazo(void* _) {
 
 bool solicitar_inicio_proceso(t_pcb* pcb) {
 
-    pthread_mutex_lock(&hablar_con_memoria_mutex);
 
     int memoria_fd = crear_conexion_cliente(IP_MEMORIA, PUERTO_MEMORIA);
     if (memoria_fd == -1) {
         log_error(kernel_logger, "No se pudo conectar a Memoria");
-        pthread_mutex_unlock(&hablar_con_memoria_mutex);
+       
         return false;
     }
 
@@ -161,25 +160,25 @@ bool solicitar_inicio_proceso(t_pcb* pcb) {
     if (cod_op == CONFIRMAR_INICIALIZACION) {
         recibir_confirmacion_inicializacion(memoria_fd, pcb);
         close(memoria_fd);
-        pthread_mutex_unlock(&hablar_con_memoria_mutex);
+        
         return pcb->inicializado_en_memoria;
     }
 
     log_error(kernel_logger, "Memoria rechazó el proceso PID %d", pcb->pid);
     close(memoria_fd);
-    pthread_mutex_unlock(&hablar_con_memoria_mutex);
+  
 
     return false;
 }
 
 bool solicitar_swap_in(t_pcb* pcb) {
 
-    pthread_mutex_lock(&hablar_con_memoria_mutex);
+  
 
     int memoria_fd = crear_conexion_cliente(IP_MEMORIA, PUERTO_MEMORIA);
     if (memoria_fd == -1) {
         log_error(kernel_logger, "No se pudo conectar a Memoria");
-        pthread_mutex_unlock(&hablar_con_memoria_mutex);
+        
         return false;
     }
     log_debug(kernel_log_debug, "voy a solicitar swap in");
@@ -190,13 +189,13 @@ bool solicitar_swap_in(t_pcb* pcb) {
     if (cod_op == CONFIRMAR_DES_SUSPENCION) {
         recibir_confirmacion_inicializacion(memoria_fd, pcb);
         close(memoria_fd);
-        pthread_mutex_unlock(&hablar_con_memoria_mutex);
+       
         return pcb->inicializado_en_memoria;
     }
 
     log_error(kernel_logger, "Memoria rechazó el proceso PID %d", pcb->pid);
     close(memoria_fd);
-    pthread_mutex_unlock(&hablar_con_memoria_mutex);
+   
 
     return false;
 }

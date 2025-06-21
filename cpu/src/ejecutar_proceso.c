@@ -49,14 +49,81 @@ void* ejecutar_proceso() {
             checkear_interrupcion();
             continue;
 
-        } else if (strcmp(operacion, "READ") == 0) {
-            // Por implementar
+        } 
+        else if (strcmp(operacion, "READ") == 0) {
+            char* direccion_str = leer_palabra(instruccion, 1);
+            char* tamanio_str = leer_palabra(instruccion, 2);
 
-        } else if (strcmp(operacion, "WRITE") == 0) {
-            // Por implementar
+            if (direccion_str && tamanio_str) {
+                int direccion_logica = atoi(direccion_str);
+                int tamanio = atoi(tamanio_str);
+                int direccion_fisica = traducir_direccion_logica(direccion_logica, pid_ejecutando);
+
+                if (direccion_fisica != -1) {
+                    t_buffer* buffer = crear_buffer();
+                    agregar_int_a_buffer(buffer, pid_ejecutando);
+                    agregar_int_a_buffer(buffer, direccion_fisica);
+                    agregar_int_a_buffer(buffer, tamanio);
+
+                    t_paquete* paquete = crear_paquete_con_codigo_de_operacion(LEER_MEMORIA, buffer);
+                    enviar_paquete(paquete, socket_memoria_fd);
+                    liberar_paquete(paquete);
+
+                    log_info(cpu_logger, "PID: %d - READ - Dir. Lógica: %d - Dir. Física: %d - Tamaño: %d",
+                            pid_ejecutando, direccion_logica, direccion_fisica, tamanio);
+
+                    int cod_op = recibir_operacion(socket_memoria_fd);
+                    if (cod_op == RESPUESTA_LECTURA) {
+                        t_buffer* respuesta = recibir_buffer(socket_memoria_fd);
+                        char* valor_leido = extraer_string(respuesta);
+                        log_info(cpu_logger, "PID: %d - Valor leído: %s", pid_ejecutando, valor_leido);
+                        liberar_buffer(respuesta);
+                        free(valor_leido);
+                    } else {
+                        log_error(cpu_logger, "Error al recibir respuesta de lectura.");
+                    }
+
+                } else {
+                    log_error(cpu_logger, "No se pudo traducir la dirección lógica %d", direccion_logica);
+                }
+            } else {
+                log_error(cpu_logger, "Error al leer parámetros de READ.");
+            }
+
+            free(direccion_str);
+            free(tamanio_str);
+        }
+        else if (strcmp(operacion, "WRITE") == 0) {
+            char* direccion_str = leer_palabra(instruccion, 1);
+            char* valor = leer_palabra(instruccion, 2);
+
+            if (direccion_str && valor) {
+                int direccion_logica = atoi(direccion_str);
+                int direccion_fisica = traducir_direccion_logica(direccion_logica, pid_ejecutando);
+
+                if (direccion_fisica != -1) {
+                    t_buffer* buffer = crear_buffer();
+                    agregar_int_a_buffer(buffer, pid_ejecutando);
+                    agregar_int_a_buffer(buffer, direccion_fisica);
+                    agregar_string_a_buffer(buffer, valor);
+                    t_paquete* paquete = crear_paquete_con_codigo_de_operacion(ESCRIBIR_MEMORIA, buffer);
+                    enviar_paquete(paquete, socket_memoria_fd);
+                    liberar_paquete(paquete);
+
+                    log_info(cpu_logger, "PID: %d - WRITE - Dir. Lógica: %d - Dir. Física: %d - Valor: %s",
+                            pid_ejecutando, direccion_logica, direccion_fisica, valor);
+                } else {
+                    log_error(cpu_logger, "No se pudo traducir la dirección lógica %d", direccion_logica);
+                }
+            } else {
+                log_error(cpu_logger, "Error al leer parámetros de WRITE.");
+            }
+
+            free(direccion_str);
+            free(valor);
 
         } else if (strcmp(operacion, "DUMP") == 0) {
-            // Por implementar
+           // enviar_syscall_dump_kernel();
 
         } else if (strcmp(operacion, "INIT_PROC") == 0) {
             char* nombre_archivo = leer_palabra(instruccion, 1);

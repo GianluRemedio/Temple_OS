@@ -141,6 +141,7 @@ void sumar_acceso_tablas(t_proceso_memoria* proceso) {
     proceso->accesos_tablas++;
     usleep(RETARDO_MEMORIA * 1000);
 }
+
 int swap_out(int pid) {
     log_info(memoria_logger, "PID: %d - Iniciando Swap OUT", pid);
     FILE* swapfile = fopen(PATH_SWAPFILE, "ab+");
@@ -230,4 +231,85 @@ t_swap_index* buscar_index_swap(int pid) {
         return ((t_swap_index*)ptr)->pid == pid;
     }
     return list_find(lista_indices_swap, coincide);
+}
+
+void realizar_memory_dump(int socket){
+    t_buffer* buffer = recibir_buffer(socket);
+    if (!buffer) {
+        log_error(memoria_logger, "Error al recibir buffer.");
+        enviar_respuesta_memory_dump(0, socket);
+        return;
+    }
+
+    int pid = extraer_int(buffer);
+    liberar_buffer(buffer);
+
+    //  Armamos el nombre del archivo con timestamp
+    time_t ahora = time(NULL);
+    struct tm* tiempo = localtime(&ahora);
+    char timestamp[32];
+    strftime(timestamp, sizeof(timestamp), "%Y%m%d_%H%M%S", tiempo);
+    char path_archivo[256];
+    sprintf(path_archivo, "%s/%d-%s.dmp", DUMP_PATH, pid, timestamp);
+
+    FILE* archivo = fopen(path_archivo,"wb");
+    if (!archivo) {
+        log_error(memoria_logger, "No se pudo crear el dump.");
+        enviar_respuesta_memory_dump(0, socket);
+        return;
+    }
+
+    t_proceso_memoria* proceso = buscar_proceso_por_pid(pid);
+    if (proceso) {
+        for (int i = 0; i < list_size(proceso->tabla_paginas); i++) {
+            t_pagina* pagina = list_get(proceso->tabla_paginas, i);
+            if (!pagina->libre) {
+                //void* contenido = obtener_contenido_pagina(pagina); // Esta función debería darte el puntero a ese marco
+                //fwrite(contenido, TAM_PAGINA, 1, archivo);
+            }
+        }
+    } else {
+        //  Buscar en SWAP si no está en memoria
+        t_swap_index* index = buscar_index_swap(pid);
+        if (!index) {
+            fclose(archivo);
+            log_warning(memoria_logger, "PID %d no está en RAM ni en SWAP.", pid);
+            enviar_respuesta_memory_dump(0, socket);
+            return;
+        }
+
+        FILE* swapfile = fopen(PATH_SWAPFILE, "rb");
+        if (!swapfile) {
+            fclose(archivo);
+            log_error(memoria_logger, "No se pudo abrir el archivo SWAP.");
+            enviar_respuesta_memory_dump(0, socket);
+            return;
+        }
+
+        fseek(swapfile, index->offset, SEEK_SET);
+        char buffer_pagina[TAM_PAGINA];
+
+        for (int i = 0; i < index->cantidad_paginas; i++) {
+            fread(buffer_pagina, TAM_PAGINA, 1, swapfile);
+            fwrite(buffer_pagina, TAM_PAGINA, 1, archivo);
+        }
+
+        fclose(swapfile);
+    }
+
+    fclose(archivo);
+    log_info(memoria_logger, "Dump de memoria generado: %s", path_archivo);
+    enviar_respuesta_memory_dump(1, socket);
+}
+
+
+
+void enviar_respuesta_memory_dump(int resultado, int socket) {
+    t_buffer* buffer = crear_buffer();
+
+    agregar_int_a_buffer(buffer, respuesta);
+
+    t_paquete* paquete = crear_paquete_con_codigo_de_operacion(RESPUESTA_MEMORY_DUMP, buffer);
+    enviar_paquete(paquete, socket);
+    liberar_paquete(paquete);
 }

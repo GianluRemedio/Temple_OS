@@ -36,11 +36,17 @@ void* atender_memoria_kernel(void* arg){
             des_suspender_proceso(socker_kernel_fd);
             desactivar_arg=true;
             break;
+        case MEMORY_DUMP:
+            log_info(memoria_logger, "Solicita realizar un Memory dump.");
+            realizar_memory_dump(socker_kernel_fd);
+            desactivar_arg=true;
+            break;
 		case DESCONEXION:
 			log_error(memoria_logger, "DESCONEXION DE KERNEL.");
 			salida = 0;
 		//  exit(EXIT_FAILURE);
 			break;
+        
 		default:
 			log_warning(memoria_logger,"Operacion desconocida. No quieras meter la pata");
 			break;

@@ -19,9 +19,13 @@ int main(int argc, char* argv[]) {
     cl_interrupt_fd = crear_conexion_cliente(IP_KERNEL, PUERTO_ESCUCHA_INTERRUPT);
     log_info(cpu_debug_logger, "CPU iniciada");
     enviar_nombre_a_memoria();
+    recibir_variables_para_traduccion_de_direcciones();
+    if(ENTRADAS_POR_TABLA==-1 || TAM_PAGINA==-1|| CANTIDAD_NIVELES==-1){
+        log_error(cpu_debug_logger, "Error, no se completaron las variables para la traduccion de direcciones");
+        return -1;
+    }
     enviar_nombre_a_kernel_dispatch();
     enviar_nombre_a_kernel_interrupt();
-
     //Atender los mensajes de kernel - DISPATCH
     pthread_t hilo_kernel_dispatch;
     pthread_create(&hilo_kernel_dispatch,NULL,(void*)atender_cpu_kernel_dispatch,NULL);
@@ -56,3 +60,4 @@ void liberar_recursos(){
     log_destroy(cpu_logger);
     log_destroy(cpu_debug_logger);
 }
+

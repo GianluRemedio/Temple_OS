@@ -26,6 +26,7 @@ typedef struct {
 
 
 typedef struct {
+    
     int numero_pagina;
     bool libre;  // Indica si la página está disponible
 } t_pagina;
@@ -86,5 +87,4 @@ extern char* DUMP_PATH;
 extern char* PATH_INSTRUCCIONES;
 extern int puerto_escucha_fd;
 extern int cl_cpu_fd;
-
 #endif

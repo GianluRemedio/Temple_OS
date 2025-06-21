@@ -52,6 +52,23 @@ void enviar_nombre_a_memoria() {
     t_paquete* paquete = crear_paquete_con_codigo_de_operacion(HANDSHAKE_C_M, buffer);
     enviar_paquete(paquete, socket_memoria_fd);
     liberar_paquete(paquete);
-
     log_info(cpu_debug_logger, "Nombre del CPU enviado a memoria: %s", nombre_cpu);
+}
+
+void recibir_variables_para_traduccion_de_direcciones(){
+    int cod_op = recibir_operacion(socket_memoria_fd);
+    if (cod_op != VARIABLES_PARA_CALCULO_DIRECCIONES) {
+            log_error(cpu_logger, "Error al recibir la instrucción de Memoria. Código de operación: %d", cod_op);
+            return;
+        }
+    t_buffer* buffer = recibir_buffer(socket_memoria_fd);
+    if (!buffer) {
+        log_error(cpu_logger, "Error al recibir instrucción de Memoria.");
+        return;
+    }
+    CANTIDAD_NIVELES= extraer_int(buffer);
+    ENTRADAS_POR_TABLA= extraer_int(buffer);
+    TAM_PAGINA= extraer_int(buffer);
+    log_debug(cpu_logger,"Recibi variables para traduccion de direcciones, niveles=%d, entradas=%d,tam_pagina=%d",CANTIDAD_NIVELES,ENTRADAS_POR_TABLA,TAM_PAGINA);
+    liberar_buffer(buffer);
 }

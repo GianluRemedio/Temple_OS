@@ -17,4 +17,6 @@ void liberar_recursos();
 int swap_out(int pid);
 int swap_in(int pid);
 t_swap_index* buscar_index_swap(int pid);
+void realizar_memory_dump(int socket);
+void enviar_respuesta_memory_dump(int respuesta, int socket);
 #endif

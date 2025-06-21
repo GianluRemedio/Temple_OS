@@ -23,7 +23,7 @@ void inicializar_cpu(){
     PUERTO_ESCUCHA_DISPATCH = config_get_string_value(cpu_config, "PUERTO_ESCUCHA_DISPATCH");
     PUERTO_ESCUCHA_INTERRUPT = config_get_string_value(cpu_config, "PUERTO_ESCUCHA_INTERRUPT");
     LOG_LEVEL = config_get_string_value(cpu_config, "LOG_LEVEL");
-
+    
     if(IP_MEMORIA == NULL || PUERTO_MEMORIA == NULL || IP_KERNEL == NULL || PUERTO_ESCUCHA_DISPATCH == NULL || PUERTO_ESCUCHA_INTERRUPT == NULL){
     printf("Error al intentar cargar el config.");
     exit(EXIT_FAILURE);}
