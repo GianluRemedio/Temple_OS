@@ -37,6 +37,13 @@ typedef struct {
 typedef struct {
     t_entrada_tabla* entradas;
 } t_tabla_paginas;
+
+typedef struct {
+    int pid;
+    int offset;             // Byte donde empieza en el archivo
+    int cantidad_paginas;
+} t_swap_index;
+
 typedef struct {
     int pid;                  // Identificador del proceso
     t_list* instrucciones;    // Lista con todas las instrucciones del proceso
@@ -61,6 +68,9 @@ extern t_list* lista_procesos_memoria;
 extern t_list* lista_cpus;
 extern t_pagina* tabla_paginas;
 extern t_list* lista_tablas_paginas;
+extern t_list* lista_indices_swap;
+
+
 extern int respuesta;
 extern int paginas_libres;
 extern char* PUERTO_ESCUCHA;

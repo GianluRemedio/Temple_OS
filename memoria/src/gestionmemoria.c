@@ -143,8 +143,7 @@ void sumar_acceso_tablas(t_proceso_memoria* proceso) {
 }
 int swap_out(int pid) {
     log_info(memoria_logger, "PID: %d - Iniciando Swap OUT", pid);
-    log_info(memoria_logger, "EL PATH ES %s ", PATH_SWAPFILE);
-    FILE* swapfile = fopen(PATH_SWAPFILE, "ab"); 
+    FILE* swapfile = fopen(PATH_SWAPFILE, "ab+");
     if (!swapfile) {
         log_error(memoria_logger, "Error al abrir swapfile.bin");
         return 0;
@@ -157,54 +156,78 @@ int swap_out(int pid) {
         return 0;
     }
 
-    for (int i = 0; i < list_size(proceso->tabla_paginas); i++) {
-        t_entrada_tabla * pagina = list_get(proceso->tabla_paginas, i);
-        
-        fwrite(pagina, sizeof(t_pagina), 1, swapfile);
-        pagina->presente = false; // Marcamos la página como ausente en Memoria
+    int offset = ftell(swapfile);
+    int cantidad_paginas = list_size(proceso->tabla_paginas);
+
+    for (int i = 0; i < cantidad_paginas; i++) {
+        t_entrada_tabla* entrada = list_get(proceso->tabla_paginas, i);
+        fwrite(entrada, sizeof(t_entrada_tabla), 1, swapfile);
+        entrada->presente = false;
     }
 
-    liberar_proceso_memoria(proceso, SUSPENDER_PROCESO); // Elimina el proceso de memoria activa
+    t_swap_index* index = malloc(sizeof(t_swap_index));
+    index->pid = pid;
+    index->offset = offset;
+    index->cantidad_paginas = cantidad_paginas;
+    list_add(lista_indices_swap, index);
+
+    liberar_proceso_memoria(proceso, SUSPENDER_PROCESO);
     fclose(swapfile);
     log_info(memoria_logger, "PID: %d - Swap OUT exitoso", pid);
     return 1;
 }
 int swap_in(int pid) {
     log_info(memoria_logger, "PID: %d - Iniciando Swap IN", pid);
-
-    FILE* swapfile = fopen(PATH_SWAPFILE, "ab"); 
+    FILE* swapfile = fopen(PATH_SWAPFILE, "rb");
     if (!swapfile) {
         log_error(memoria_logger, "Error al abrir swapfile.bin");
         return 0;
     }
 
-    // Recuperamos el proceso desde la lista de suspendidos
-    t_proceso_memoria* proceso = buscar_proceso_por_pid(pid);
-    if (!proceso) {
-        log_error(memoria_logger, "Proceso %d no está en Swap.", pid);
+    t_swap_index* index = buscar_index_swap(pid);
+    if (!index) {
+        log_error(memoria_logger, "No se encontró índice de SWAP para PID %d", pid);
         fclose(swapfile);
         return 0;
     }
 
-    // Restauramos las páginas desde SWAP
-    for (int i = 0; i < list_size(proceso->tabla_paginas); i++) {
+    t_proceso_memoria* proceso = buscar_proceso_por_pid(pid);
+    if (!proceso) {
+        log_error(memoria_logger, "Proceso %d no está en memoria", pid);
+        fclose(swapfile);
+        return 0;
+    }
+
+    fseek(swapfile, index->offset, SEEK_SET);
+
+    for (int i = 0; i < index->cantidad_paginas; i++) {
         t_entrada_tabla* entrada = list_get(proceso->tabla_paginas, i);
         fread(entrada, sizeof(t_entrada_tabla), 1, swapfile);
-        entrada->presente = true; // Marcamos la página como activa en memoria
+        entrada->presente = true;
     }
-    fclose(swapfile);
 
     list_add(lista_procesos_memoria, proceso);
-
-    log_info(memoria_logger, "PID: %d - Swap IN exitoso, proceso restaurado.", pid);
+    fclose(swapfile);
+    log_info(memoria_logger, "PID: %d - Swap IN exitoso", pid);
     return 1;
 }
+
 void liberar_recursos(){
     list_destroy_and_destroy_elements(lista_procesos_memoria, free);
     list_destroy_and_destroy_elements(lista_cpus, free);
+    list_destroy_and_destroy_elements(lista_indices_swap, free);
+
     list_destroy(lista_tablas_paginas);
     config_destroy(memoria_config);
     log_destroy(memoria_logger);
     log_destroy(memoria_log_debug);
     free(tabla_paginas);
+}
+
+
+t_swap_index* buscar_index_swap(int pid) {
+    bool coincide(void* ptr) {
+        return ((t_swap_index*)ptr)->pid == pid;
+    }
+    return list_find(lista_indices_swap, coincide);
 }

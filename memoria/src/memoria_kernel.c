@@ -59,13 +59,13 @@ void recibir_creacion_proceso(int socket_kernel) {
 
     if (hay_espacio_suficiente(tamanio)) {
         crear_proceso_memoria(pid, tamanio, nombre_archivo_pseudocodigo);  // Reservar espacio si hay suficiente
-        free(nombre_archivo_pseudocodigo);
         respuesta = 1;
     } else {
         respuesta = 0;
         log_error(memoria_logger, "No hay suficiente espacio para el proceso %d.", pid);
     }
     enviarRespuestaInicializacionProceso(respuesta, pid, nombre_archivo_pseudocodigo, socket_kernel); //FALTA MANADAR EL NOMBRE DEL ARCHIVO
+    free(nombre_archivo_pseudocodigo);
 }
 
 t_proceso_memoria* crear_proceso_memoria(int pid, int tamanio, char* nombre_archivo_pseudocodigo) {

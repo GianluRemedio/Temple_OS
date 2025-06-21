@@ -4,6 +4,8 @@ void iniciar_memoria() {
     lista_procesos_memoria = list_create();
     lista_cpus = list_create();
     lista_tablas_paginas=list_create();
+    lista_indices_swap = list_create();
+
     iniciar_config();
     iniciar_loggers();
     iniciar_paginas();

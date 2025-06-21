@@ -16,4 +16,5 @@ void sumar_acceso_tablas(t_proceso_memoria* proceso);
 void liberar_recursos();
 int swap_out(int pid);
 int swap_in(int pid);
+t_swap_index* buscar_index_swap(int pid);
 #endif
