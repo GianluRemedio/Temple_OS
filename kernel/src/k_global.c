@@ -47,7 +47,7 @@ pthread_mutex_t mutex_exec = PTHREAD_MUTEX_INITIALIZER;
 pthread_mutex_t mutex_blocked = PTHREAD_MUTEX_INITIALIZER;
 pthread_mutex_t mutex_suspended_blocked = PTHREAD_MUTEX_INITIALIZER;
 
-pthread_mutex_t hablar_con_memoria_mutex = PTHREAD_MUTEX_INITIALIZER;
+
 
 sem_t sem_procesos_en_ready;
 sem_t sem_procesos_en_new_o_suspended;

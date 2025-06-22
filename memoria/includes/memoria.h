@@ -11,9 +11,11 @@ t_log* memoria_logger;
 t_log* memoria_log_debug;
 t_config* memoria_config;
 t_list* lista_procesos_memoria;
+t_list* lista_procesos_memoria_suspendidos;
 t_list* lista_cpus;
 t_pagina* tabla_paginas;
 t_list* lista_tablas_paginas;
+t_list* lista_indices_swap;
 
 int paginas_libres;
 char* PUERTO_ESCUCHA;
@@ -31,6 +33,7 @@ int puerto_escucha_fd;
 int cl_cpu_fd;
 int cl_kernel_fd;
 int respuesta;
+void* memoria_usuario;
 void* gestionar_conexiones(void* _);
 
 #endif

@@ -141,12 +141,12 @@ void enviar_procesos_en_espera_a_io(int socket, int pid) {
 
 void terminar_proceso(t_pcb* pcb) {
 
-    pthread_mutex_lock(&hablar_con_memoria_mutex);
+   
     int memoria_fd = crear_conexion_cliente(IP_MEMORIA, PUERTO_MEMORIA);
 
     if (memoria_fd == -1) {
         log_error(kernel_logger, "No se pudo conectar a Memoria");
-        pthread_mutex_unlock(&hablar_con_memoria_mutex);
+      
         return;
     }
 
@@ -190,7 +190,8 @@ void terminar_proceso(t_pcb* pcb) {
 
 
             destruir_pcb(pcb);
-            plp_frenado_por_falta_memoria = false;
+
+            plp_frenado_por_falta_memoria = false;//abilito el que no este frenado por falta de memoria
         } else {
             log_error(kernel_logger, "## PID: %d - Error al finalizar el proceso", pcb->pid);
         }
@@ -199,7 +200,7 @@ void terminar_proceso(t_pcb* pcb) {
     }
 
     close(memoria_fd);
-    pthread_mutex_unlock(&hablar_con_memoria_mutex);
+
 }
 
 
@@ -226,15 +227,7 @@ void bloquear_proceso(int pid, Motivo_bloqueo motivo) {
     if (motivo == IO) {
         //no hace falta hacer nada especial, solo se bloquea el proceso
     }
-    else if (motivo == DESALOJO) {
-        // Si el proceso estaba en ejecución, enviar una señal de interrupción a la CPU
-        if (cpu != NULL && cpu->socket_interrupt != -1) {
-            enviar_interrupcion_a_cpu(cpu->socket_interrupt, pid);
-            log_info(kernel_logger, "## PID: %d - Proceso bloqueado por desalojo", pid);
-        } else {
-            log_error(kernel_logger, "## PID: %d - No se pudo enviar interrupción a la CPU", pid);
-        }
-    }
+    
     pthread_t pasar_de_bloked_a_suspended_blocked;
     pthread_create(&pasar_de_bloked_a_suspended_blocked, NULL, (void*)pasar_de_blocked_a_suspended_blocked, (void*)pcb);
     pthread_detach(pasar_de_bloked_a_suspended_blocked);
@@ -259,11 +252,11 @@ void pasar_de_blocked_a_suspended_blocked(t_pcb* pcb) {
     agregar_int_a_buffer(buffer, pcb->pid);
     t_paquete* paquete = crear_paquete_con_codigo_de_operacion(SUSPENDER_PROCESO, buffer);
 
-    pthread_mutex_lock(&hablar_con_memoria_mutex);
+   
     int memoria_fd = crear_conexion_cliente(IP_MEMORIA, PUERTO_MEMORIA);
     if (memoria_fd == -1) {
         log_error(kernel_logger, "No se pudo conectar a Memoria para suspender el proceso");
-        pthread_mutex_unlock(&hablar_con_memoria_mutex);
+      
         return;
     }
 
@@ -283,6 +276,7 @@ void pasar_de_blocked_a_suspended_blocked(t_pcb* pcb) {
             cambiar_estado(pcb, SUSPENDED_BLOCKED);
             pthread_mutex_unlock(&mutex_suspended_blocked);
             pthread_mutex_unlock(&mutex_blocked);
+            plp_frenado_por_falta_memoria=false;
         } else {
             log_error(kernel_logger, "## PID: %d - Error al suspender el proceso", pcb->pid);
         }
@@ -291,7 +285,7 @@ void pasar_de_blocked_a_suspended_blocked(t_pcb* pcb) {
     }
 
     close(memoria_fd);
-    pthread_mutex_unlock(&hablar_con_memoria_mutex);
+   
 }
 
 

@@ -16,6 +16,18 @@ void* atender_memoria_cpu(void* arg){
             obtener_instruccion(fd_cpu);
             break;
 		break;
+        case LEER_MEMORIA:
+        log_info(memoria_logger, "Solicitud de lectura recibida.");
+        leer_memoria(fd_cpu);
+        break;
+        case ESCRIBIR_MEMORIA:
+            log_info(memoria_logger, "Solicitud de escritura recibida.");
+            escribir_memoria(fd_cpu);
+        break;
+        case SOLICITAR_MARCO:
+            log_info(memoria_logger, "Solicitud de marco recibida desde CPU.");
+            manejar_solicitud_marco(fd_cpu);
+        break;
 		case -1:
 			log_error(memoria_logger, "DESCONEXION DE CPU.");
 			salida = 0;
@@ -65,6 +77,19 @@ void recibir_nombre(int socket) {
     free(nombre_cpu);  //  Liberar el string después de copiarlo
     liberar_buffer(buffer);
     mostrar_cpus_conectadas();
+    enviar_variables_para_traduccion_de_direcciones(socket);
+}
+
+void enviar_variables_para_traduccion_de_direcciones(int socket){
+    t_buffer* buffer=crear_buffer();
+    agregar_int_a_buffer(buffer, CANTIDAD_NIVELES);
+    agregar_int_a_buffer(buffer, ENTRADAS_POR_TABLA);
+    agregar_int_a_buffer(buffer, TAM_PAGINA);
+    t_paquete* paquete=crear_paquete_con_codigo_de_operacion(VARIABLES_PARA_CALCULO_DIRECCIONES, buffer);
+    enviar_paquete(paquete, socket);
+    log_debug(memoria_log_debug,"envie variables para traduccion de direcciones, niveles=%d, entradas=%d,tam_pagina=%d",CANTIDAD_NIVELES,ENTRADAS_POR_TABLA,TAM_PAGINA);
+    liberar_paquete(paquete);
+    return;
 }
 
 void obtener_instruccion(int socket_cpu){
@@ -96,20 +121,18 @@ void obtener_instruccion(int socket_cpu){
 
 char* obtener_instruccion_memoria(int pid, int program_counter) {
     // Busca el proceso por PID
-    for (int i = 0; i < list_size(lista_procesos_memoria); i++) {
-        t_proceso_memoria* proceso = list_get(lista_procesos_memoria, i);
-        if (proceso->pid == pid) {
-            // Verifica que el program_counter sea válido
-            if (program_counter >= 0 && program_counter < list_size(proceso->instrucciones)) {
-                char* instruccion = list_get(proceso->instrucciones, program_counter);
-                return strdup(instruccion); // Devuelve una copia para que el llamador la libere
-            } else {
-                log_error(memoria_logger, "Program Counter fuera de rango para PID %d, pc %d", pid, program_counter);
-                return strdup(""); // Devuelve string vacío si no hay instrucción
-            }
-        }
+    t_proceso_memoria* proceso = buscar_proceso_por_pid(pid);
+    // Verifica que el program_counter sea válido
+    if(proceso==NULL){
+        return strdup(""); // Devuelve string vacío si no hay proceso con ese pid
     }
-    log_error(memoria_logger, "No se encontró el proceso con PID %d", pid);
+    if (program_counter >= 0 && program_counter < list_size(proceso->instrucciones)) {
+        char* instruccion = list_get(proceso->instrucciones, program_counter);
+        return strdup(instruccion); // Devuelve una copia para que el llamador la libere
+    } else {
+        log_error(memoria_logger, "Program Counter fuera de rango para PID %d, pc %d", pid, program_counter);
+        return strdup(""); // Devuelve string vacío si no hay instrucción
+    }
     return strdup(""); // Devuelve string vacío si no se encuentra el proceso
 }
 void log_instrucciones(t_list* instrucciones) {
@@ -117,4 +140,180 @@ void log_instrucciones(t_list* instrucciones) {
         char* instruccion = list_get(instrucciones, i);
         log_info(memoria_logger, "Instrucción %d: %s", i, instruccion);
     }
+}
+
+void leer_memoria(int socket) {
+    t_buffer* buffer = recibir_buffer(socket);
+    if (buffer == NULL) {
+        log_error(memoria_logger, "Error al recibir el buffer de solicitud.");
+        return;
+    }
+
+    int pid = extraer_int(buffer);
+    int direccion_fisica = extraer_int(buffer);
+    int tamanio = extraer_int(buffer);
+    liberar_buffer(buffer);
+
+    t_proceso_memoria* proceso = buscar_proceso_por_pid(pid);
+    if (!proceso) {
+        log_error(memoria_logger, "PID %d no encontrado", pid);
+        enviar_error_lectura(socket);
+        return;
+    }
+
+    if (direccion_fisica < 0 || direccion_fisica + tamanio > TAM_MEMORIA) {
+        log_error(memoria_logger, "Acceso fuera de rango en lectura. PID %d", pid);
+        enviar_error_lectura(socket);
+        return;
+    }
+
+    char* contenido = malloc(tamanio + 1);
+    memcpy(contenido, memoria_usuario + direccion_fisica, tamanio);
+    contenido[tamanio] = '\0';
+
+    log_info(memoria_logger, "PID: %d - Lectura - Dirección Física: %d - Valor: %s", pid, direccion_fisica, contenido);
+
+    // Enviar respuesta
+    t_buffer* respuesta = crear_buffer();
+    agregar_string_a_buffer(respuesta, contenido);
+    t_paquete* paquete = crear_paquete_con_codigo_de_operacion(RESPUESTA_LECTURA, respuesta);
+    enviar_paquete(paquete, socket);
+    liberar_paquete(paquete);
+    free(contenido);
+}
+
+void enviar_error_lectura(int socket) {
+    t_buffer* buffer = crear_buffer();
+    agregar_string_a_buffer(buffer, "ERROR AL LEER LA MEMORIA");
+    t_paquete* paquete = crear_paquete_con_codigo_de_operacion(RESPUESTA_LECTURA, buffer);
+    enviar_paquete(paquete, socket);
+    liberar_paquete(paquete);
+}
+
+
+
+int escribir_memoria(int socket) {    
+    t_buffer* buffer = recibir_buffer(socket);
+    if (buffer == NULL) {
+        log_error(memoria_logger, "Error al recibir el buffer de solicitud.");
+        return 0;
+    }
+    int pid = extraer_int(buffer);
+    int direccion_fisica = extraer_int(buffer);
+    char* datos = extraer_string(buffer);
+
+    t_proceso_memoria* proceso = buscar_proceso_por_pid(pid);
+    if (!proceso) {
+        log_error(memoria_logger, "PID %d no encontrado", pid);
+        return 0;
+    }
+
+    int tamanio = strlen(datos) + 1;  // incluye '\0'
+    if (direccion_fisica < 0 || direccion_fisica + tamanio > TAM_MEMORIA) {
+        log_error(memoria_logger, "Acceso fuera de rango en escritura. PID %d", pid);
+        return 0;
+    }
+
+    memcpy(memoria_usuario + direccion_fisica, datos, tamanio);
+    log_info(memoria_logger, "PID: %d - Escritura - Dirección Física: %d - Valor: %s", pid, direccion_fisica, datos);
+    return 1;
+}
+
+void manejar_solicitud_marco(int socket) {
+    t_buffer* buffer = recibir_buffer(socket);
+    if (!buffer) {
+        log_error(memoria_logger, "Error al recibir buffer de solicitud de marco.");
+        return;
+    }
+
+    int pid = extraer_int(buffer);
+    int niveles = extraer_int(buffer);
+
+    int* entradas = malloc(sizeof(int) * niveles);
+    if (!entradas) {
+        log_error(memoria_logger, "Error al reservar memoria para entradas.");
+        liberar_buffer(buffer);
+        return;
+    }
+
+    for (int i = 0; i < niveles; i++) {
+        entradas[i] = extraer_int(buffer);
+    }
+    liberar_buffer(buffer);
+
+    t_proceso_memoria* proceso = buscar_proceso_por_pid(pid);
+    if (!proceso) {
+        log_error(memoria_logger, "No se encontró el proceso con PID %d", pid);
+        enviar_marco(-1, socket);
+        free(entradas);
+        return;
+    }
+
+    int nivel_actual = 0;
+    int referencia = -1;
+
+    for (; nivel_actual < niveles - 1; nivel_actual++) {
+        t_tabla_paginas* tabla = list_get(proceso->niveles_tablas, nivel_actual);
+        if (!tabla) {
+            log_error(memoria_logger, "No se encontró la tabla de nivel %d para PID %d", nivel_actual, pid);
+            enviar_marco(-1, socket);
+            free(entradas);
+            return;
+        }
+
+        if (entradas[nivel_actual] >= ENTRADAS_POR_TABLA) {
+            log_error(memoria_logger, "Entrada fuera de rango en nivel %d para PID %d", nivel_actual, pid);
+            enviar_marco(-1, socket);
+            free(entradas);
+            return;
+        }
+
+        t_entrada_tabla entrada = tabla->entradas[entradas[nivel_actual]];
+        if (!entrada.presente) {
+            log_error(memoria_logger, "Entrada no presente en nivel %d para PID %d", nivel_actual, pid);
+            enviar_marco(-1, socket);
+            free(entradas);
+            return;
+        }
+
+        referencia = entrada.referencia;
+        sumar_acceso_tablas(proceso);
+    }
+
+    t_tabla_paginas* tabla_final = list_get(proceso->niveles_tablas, niveles - 1);
+    if (!tabla_final) {
+        log_error(memoria_logger, "No se encontró la tabla final para PID %d", pid);
+        enviar_marco(-1, socket);
+        free(entradas);
+        return;
+    }
+
+    if (entradas[niveles - 1] >= ENTRADAS_POR_TABLA) {
+        log_error(memoria_logger, "Entrada fuera de rango en nivel final para PID %d", pid);
+        enviar_marco(-1, socket);
+        free(entradas);
+        return;
+    }
+
+    t_entrada_tabla entrada_final = tabla_final->entradas[entradas[niveles - 1]];
+    if (!entrada_final.presente) {
+        log_error(memoria_logger, "Entrada no presente en nivel final para PID %d", pid);
+        enviar_marco(-1, socket);
+        free(entradas);
+        return;
+    }
+
+    int marco = entrada_final.referencia;
+    log_info(memoria_logger, "PID: %d - Marco físico encontrado: %d", pid, marco);
+
+    enviar_marco(marco, socket);
+    free(entradas);
+}
+
+void enviar_marco(int marco, int socket) {
+    t_buffer* buffer = crear_buffer();
+    agregar_int_a_buffer(buffer, marco);
+    t_paquete* paquete = crear_paquete_con_codigo_de_operacion(RESPUESTA_MARCO, buffer);
+    enviar_paquete(paquete, socket);
+    liberar_paquete(paquete);
 }

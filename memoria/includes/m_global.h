@@ -1,6 +1,13 @@
 #ifndef M_GLOBAL_H_
 #define M_GLOBAL_H_
 #include <../../utils/includes/utils.h>
+#include <commons/log.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <commons/config.h>
+#include <pthread.h>
+#include <unistd.h>
+#include <string.h>
 //Variables globales
 typedef struct {
     int pid;                  // Identificador del proceso
@@ -17,19 +24,9 @@ typedef struct {
     t_list* instrucciones;    // Lista con todas las instrucciones del proceso
 } t_proceso_memoria;
 
-#include <commons/log.h>
-#include <stdio.h>
-#include <stdlib.h>
-#include <commons/config.h>
-#include "iniciar_m.h"
-#include "memoria_cpu.h"
-#include "memoria_kernel.h"
-#include "gestionmemoria.h"
-#include <pthread.h>
-#include <unistd.h>
-#include <string.h>
 
 typedef struct {
+    
     int numero_pagina;
     bool libre;  // Indica si la página está disponible
 } t_pagina;
@@ -41,6 +38,13 @@ typedef struct {
 typedef struct {
     t_entrada_tabla* entradas;
 } t_tabla_paginas;
+
+typedef struct {
+    int pid;
+    int offset;             // Byte donde empieza en el archivo
+    int cantidad_paginas;
+} t_swap_index;
+
 typedef struct {
     int pid;                  // Identificador del proceso
     t_list* instrucciones;    // Lista con todas las instrucciones del proceso
@@ -65,6 +69,9 @@ extern t_list* lista_procesos_memoria;
 extern t_list* lista_cpus;
 extern t_pagina* tabla_paginas;
 extern t_list* lista_tablas_paginas;
+extern t_list* lista_indices_swap;
+
+
 extern int respuesta;
 extern int paginas_libres;
 extern char* PUERTO_ESCUCHA;
@@ -80,6 +87,5 @@ extern char* DUMP_PATH;
 extern char* PATH_INSTRUCCIONES;
 extern int puerto_escucha_fd;
 extern int cl_cpu_fd;
-
-
+extern void* memoria_usuario;
 #endif

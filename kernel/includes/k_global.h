@@ -83,7 +83,7 @@ extern pthread_mutex_t mutex_exec;
 extern pthread_mutex_t mutex_blocked;
 extern pthread_mutex_t mutex_suspended_blocked;
 
-extern pthread_mutex_t hablar_con_memoria_mutex;
+
 
 // semaforo para esperar respuesta de interrupcion de cpu
 extern sem_t sem_desalojo_completado;

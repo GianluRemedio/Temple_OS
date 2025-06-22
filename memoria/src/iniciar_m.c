@@ -4,6 +4,8 @@ void iniciar_memoria() {
     lista_procesos_memoria = list_create();
     lista_cpus = list_create();
     lista_tablas_paginas=list_create();
+    lista_indices_swap = list_create();
+
     iniciar_config();
     iniciar_loggers();
     iniciar_paginas();
@@ -62,7 +64,14 @@ void iniciar_paginas() {
         tabla_paginas[i].numero_pagina = i;
         tabla_paginas[i].libre = true;
     }
-
+    memoria_usuario = malloc(TAM_MEMORIA);
+    if (memoria_usuario == NULL) {
+        log_error(memoria_logger, "No se pudo reservar memoria de usuario.");
+        exit(EXIT_FAILURE);
+    }
+    memset(memoria_usuario, 0, TAM_MEMORIA); // inicializa en cero
+    
+    log_info(memoria_logger, "Memoria inicializada con %d páginas. Libres: %d", total_paginas, paginas_libres);
     log_info(memoria_logger, "Memoria inicializada con %d páginas. Libres: %d", total_paginas, paginas_libres);
 }
 void inicializar_tablas_paginacion(t_proceso_memoria* proceso) {
@@ -70,7 +79,7 @@ void inicializar_tablas_paginacion(t_proceso_memoria* proceso) {
 
     for (int i = 0; i < CANTIDAD_NIVELES; i++) {
         t_tabla_paginas* nueva_tabla = malloc(sizeof(t_tabla_paginas));
-        nueva_tabla->entradas = malloc(sizeof(t_entrada_tabla) * ENTRADAS_POR_TABLA);  // ✅ Asignamos memoria dinámica
+        nueva_tabla->entradas = malloc(sizeof(t_entrada_tabla) * ENTRADAS_POR_TABLA);  //  Asignamos memoria dinámica
 
         for (int j = 0; j < ENTRADAS_POR_TABLA; j++) {
             nueva_tabla->entradas[j].numero_entrada = j;

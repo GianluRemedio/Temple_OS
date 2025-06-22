@@ -19,15 +19,20 @@ typedef enum
     SUSPENDER_PROCESO,
     CONFIRMAR_SUSPENSION, //[int confirmacion] memoria avisa a kernel si pudo o no suspender el proceso, 1=ok, 0=error
     DES_SUSPENDER_PROCESO,
+    CONFIRMAR_DES_SUSPENCION,//[int confirmacion] memoria avisa a kernel si pudo o no suspender el proceso, 1=ok, 0=error
     MEMORY_DUMP,
+    RESPUESTA_MEMORY_DUMP,
     // CPU a Memoria
     LEER_MEMORIA,
+    RESPUESTA_LECTURA,
     ESCRIBIR_MEMORIA,
     FETCH_INSTRUCCION,
     FETCH_INSTRUCCION_RESPUESTA,
     OBTENER_MARCO_PAGINA,
     HANDSHAKE_C_M,
-
+    VARIABLES_PARA_CALCULO_DIRECCIONES,//[int cantidad_niveles,int entradas_por_tabla, int tam_pagina]
+    SOLICITAR_MARCO,
+    RESPUESTA_MARCO,
     // Kernel y CPU
     EJECUTAR_PROCESO,
     DESALOJAR_PROCESO,

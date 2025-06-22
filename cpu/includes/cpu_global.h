@@ -27,6 +27,11 @@ extern char* PUERTO_ESCUCHA_DISPATCH;
 extern char* PUERTO_ESCUCHA_INTERRUPT;
 extern char* LOG_LEVEL;
 
+
+extern int CANTIDAD_NIVELES;
+extern int ENTRADAS_POR_TABLA;
+extern int TAM_PAGINA;
+
 extern t_log* cpu_logger;
 extern t_log* cpu_debug_logger;
 extern t_config* cpu_config;
