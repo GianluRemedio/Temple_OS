@@ -64,7 +64,14 @@ void iniciar_paginas() {
         tabla_paginas[i].numero_pagina = i;
         tabla_paginas[i].libre = true;
     }
-
+    memoria_usuario = malloc(TAM_MEMORIA);
+    if (memoria_usuario == NULL) {
+        log_error(memoria_logger, "No se pudo reservar memoria de usuario.");
+        exit(EXIT_FAILURE);
+    }
+    memset(memoria_usuario, 0, TAM_MEMORIA); // inicializa en cero
+    
+    log_info(memoria_logger, "Memoria inicializada con %d páginas. Libres: %d", total_paginas, paginas_libres);
     log_info(memoria_logger, "Memoria inicializada con %d páginas. Libres: %d", total_paginas, paginas_libres);
 }
 void inicializar_tablas_paginacion(t_proceso_memoria* proceso) {

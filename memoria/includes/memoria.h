@@ -33,6 +33,7 @@ int puerto_escucha_fd;
 int cl_cpu_fd;
 int cl_kernel_fd;
 int respuesta;
+void* memoria_usuario;
 void* gestionar_conexiones(void* _);
 
 #endif

@@ -87,4 +87,5 @@ extern char* DUMP_PATH;
 extern char* PATH_INSTRUCCIONES;
 extern int puerto_escucha_fd;
 extern int cl_cpu_fd;
+extern void* memoria_usuario;
 #endif
