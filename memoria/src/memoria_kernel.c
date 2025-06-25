@@ -46,7 +46,7 @@ void* atender_memoria_kernel(void* arg){
 			salida = 0;
 		//  exit(EXIT_FAILURE);
 			break;
-        
+
 		default:
 			log_warning(memoria_logger,"Operacion desconocida. No quieras meter la pata");
 			break;
@@ -66,6 +66,7 @@ void recibir_creacion_proceso(int socket_kernel) {
     if (hay_espacio_suficiente(tamanio)) {
         crear_proceso_memoria(pid, tamanio, nombre_archivo_pseudocodigo);  // Reservar espacio si hay suficiente
         respuesta = 1;
+
     } else {
         respuesta = 0;
         log_error(memoria_logger, "No hay suficiente espacio para el proceso %d.", pid);
@@ -76,35 +77,42 @@ void recibir_creacion_proceso(int socket_kernel) {
 
 t_proceso_memoria* crear_proceso_memoria(int pid, int tamanio, char* nombre_archivo_pseudocodigo) {
     t_proceso_memoria* nuevo_proceso = malloc(sizeof(t_proceso_memoria));
+    if (!nuevo_proceso) {
+        log_error(memoria_logger, "No se pudo reservar memoria para el proceso %d", pid);
+        return NULL;
+    }
+
     nuevo_proceso->pid = pid;
     nuevo_proceso->tamanio = tamanio;
     nuevo_proceso->paginas = calcular_paginas_necesarias(tamanio);
-    nuevo_proceso->tabla_paginas = list_create();
-    nuevo_proceso->niveles_tablas = list_create();  //  Inicializa lista de páginas asignadas
     nuevo_proceso->nombre_archivo_pseudocodigo = strdup(nombre_archivo_pseudocodigo);
     nuevo_proceso->instrucciones = obtener_instrucciones_proceso(nombre_archivo_pseudocodigo);
+
     inicializar_tablas_paginacion(nuevo_proceso);
-    // Buscar páginas libres y asignarlas
+
     int paginas_asignadas = 0;
-    for (int i = 0; i < TAM_MEMORIA / TAM_PAGINA && paginas_asignadas < nuevo_proceso->paginas; i++) {
-        if (tabla_paginas[i].libre) {
-            tabla_paginas[i].libre = false;
-            list_add(nuevo_proceso->tabla_paginas, &tabla_paginas[i]);
-            asignar_pagina_a_tabla(nuevo_proceso, i, paginas_asignadas);
-            paginas_asignadas++;
-        }
+
+    pthread_mutex_lock(&mutex_tabla_paginas);
+    asignar_marcos_a_proceso(nuevo_proceso->tabla_raiz, &paginas_asignadas, nuevo_proceso->paginas);
+    bool exito = (paginas_asignadas >= nuevo_proceso->paginas);
+    pthread_mutex_unlock(&mutex_tabla_paginas);
+
+    if (!exito) {
+        log_error(memoria_logger,"no se pudo asignar todos los marcos al proceso");
+        liberar_proceso_memoria(nuevo_proceso,FINALIZAR_PROCESO);
+        return NULL;
     }
 
-    //  Si no se asignaron todas las páginas, cancelamos la creación
-    if (list_size(nuevo_proceso->tabla_paginas) < nuevo_proceso->paginas) {
+    if (paginas_asignadas < nuevo_proceso->paginas) {
         log_error(memoria_logger, "Error: No se pudo asignar todas las páginas al proceso %d.", pid);
         liberar_proceso_memoria(nuevo_proceso, FINALIZAR_PROCESO);
         return NULL;
     }
-    log_info(memoria_logger, "Proceso %d creado con %d páginas. Ocupa %d bytes en memoria.",
-        pid, nuevo_proceso->paginas, obtener_tamanio_proceso(nuevo_proceso));
 
-    list_add(lista_procesos_memoria, nuevo_proceso);  // Agregar a lista de procesos
+    log_info(memoria_logger, "Proceso %d creado con %d páginas. Ocupa %d bytes en memoria.",
+             pid, nuevo_proceso->paginas, obtener_tamanio_proceso(nuevo_proceso));
+
+    list_add(lista_procesos_memoria, nuevo_proceso);
     mostrar_barra_memoria();
     return nuevo_proceso;
 }

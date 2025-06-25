@@ -168,7 +168,9 @@ void leer_memoria(int socket) {
     }
 
     char* contenido = malloc(tamanio + 1);
+    pthread_mutex_lock(&mutex_memoria_usuario);
     memcpy(contenido, memoria_usuario + direccion_fisica, tamanio);
+    pthread_mutex_unlock(&mutex_memoria_usuario);
     contenido[tamanio] = '\0';
 
     log_info(memoria_logger, "PID: %d - Lectura - Dirección Física: %d - Valor: %s", pid, direccion_fisica, contenido);
@@ -192,7 +194,7 @@ void enviar_error_lectura(int socket) {
 
 
 
-int escribir_memoria(int socket) {    
+int escribir_memoria(int socket) {
     t_buffer* buffer = recibir_buffer(socket);
     if (buffer == NULL) {
         log_error(memoria_logger, "Error al recibir el buffer de solicitud.");
@@ -214,7 +216,10 @@ int escribir_memoria(int socket) {
         return 0;
     }
 
+    pthread_mutex_lock(&mutex_memoria_usuario);
     memcpy(memoria_usuario + direccion_fisica, datos, tamanio);
+    pthread_mutex_unlock(&mutex_memoria_usuario);
+
     log_info(memoria_logger, "PID: %d - Escritura - Dirección Física: %d - Valor: %s", pid, direccion_fisica, datos);
     return 1;
 }
@@ -249,66 +254,103 @@ void manejar_solicitud_marco(int socket) {
         return;
     }
 
-    int nivel_actual = 0;
-    int referencia = -1;
+    log_debug(memoria_log_debug, "PID %d - Tabla raíz: %s", pid, proceso->tabla_raiz ? "OK" : "NULL");
 
-    for (; nivel_actual < niveles - 1; nivel_actual++) {
-        t_tabla_paginas* tabla = list_get(proceso->niveles_tablas, nivel_actual);
-        if (!tabla) {
-            log_error(memoria_logger, "No se encontró la tabla de nivel %d para PID %d", nivel_actual, pid);
+    t_tabla_paginas* tabla_actual = proceso->tabla_raiz;
+
+    for (int nivel = 0; nivel < niveles - 1; nivel++) {
+        int idx = entradas[nivel];
+
+        if (!tabla_actual) {
+            log_error(memoria_logger, "tabla_actual es NULL en nivel %d para PID %d", nivel, pid);
             enviar_marco(-1, socket);
             free(entradas);
             return;
         }
 
-        if (entradas[nivel_actual] >= ENTRADAS_POR_TABLA) {
-            log_error(memoria_logger, "Entrada fuera de rango en nivel %d para PID %d", nivel_actual, pid);
+        if (!tabla_actual->entradas) {
+            log_error(memoria_logger, "tabla_actual->entradas es NULL en nivel %d para PID %d", nivel, pid);
             enviar_marco(-1, socket);
             free(entradas);
             return;
         }
 
-        t_entrada_tabla entrada = tabla->entradas[entradas[nivel_actual]];
-        if (!entrada.presente) {
-            log_error(memoria_logger, "Entrada no presente en nivel %d para PID %d", nivel_actual, pid);
+        int size = list_size(tabla_actual->entradas);
+        log_debug(memoria_log_debug, "Nivel %d - idx: %d, size: %d", nivel, idx, size);
+
+        if (idx < 0 || idx >= size) {
+            log_error(memoria_logger, "Índice fuera de rango en nivel %d para PID %d", nivel, pid);
             enviar_marco(-1, socket);
             free(entradas);
             return;
         }
 
-        referencia = entrada.referencia;
+        t_entrada_tabla* entrada = list_get(tabla_actual->entradas, idx);
+        if (!entrada) {
+            log_error(memoria_logger, "Entrada NULL en nivel %d para PID %d", nivel, pid);
+            enviar_marco(-1, socket);
+            free(entradas);
+            return;
+        }
+
+        if (!entrada->presente) {
+            log_error(memoria_logger, "Entrada no presente en nivel %d para PID %d", nivel, pid);
+            enviar_marco(-1, socket);
+            free(entradas);
+            return;
+        }
+
+        if (!entrada->referencia.siguiente_tabla) {
+            log_error(memoria_logger, "Tabla siguiente NULL en nivel %d para PID %d", nivel, pid);
+            enviar_marco(-1, socket);
+            free(entradas);
+            return;
+        }
+
+        tabla_actual = entrada->referencia.siguiente_tabla;
         sumar_acceso_tablas(proceso);
     }
 
-    t_tabla_paginas* tabla_final = list_get(proceso->niveles_tablas, niveles - 1);
-    if (!tabla_final) {
-        log_error(memoria_logger, "No se encontró la tabla final para PID %d", pid);
+    int idx_final = entradas[niveles - 1];
+
+    if (!tabla_actual) {
+        log_error(memoria_logger, "tabla_actual es NULL en nivel final para PID %d", pid);
         enviar_marco(-1, socket);
         free(entradas);
         return;
     }
 
-    if (entradas[niveles - 1] >= ENTRADAS_POR_TABLA) {
-        log_error(memoria_logger, "Entrada fuera de rango en nivel final para PID %d", pid);
+    if (!tabla_actual->entradas) {
+        log_error(memoria_logger, "tabla_actual->entradas es NULL en nivel final para PID %d", pid);
         enviar_marco(-1, socket);
         free(entradas);
         return;
     }
 
-    t_entrada_tabla entrada_final = tabla_final->entradas[entradas[niveles - 1]];
-    if (!entrada_final.presente) {
-        log_error(memoria_logger, "Entrada no presente en nivel final para PID %d", pid);
+    int size_final = list_size(tabla_actual->entradas);
+    log_debug(memoria_log_debug, "Nivel final - idx: %d, size: %d", idx_final, size_final);
+
+    if (idx_final < 0 || idx_final >= size_final) {
+        log_error(memoria_logger, "Índice fuera de rango en nivel final para PID %d", pid);
         enviar_marco(-1, socket);
         free(entradas);
         return;
     }
 
-    int marco = entrada_final.referencia;
-    log_info(memoria_logger, "PID: %d - Marco físico encontrado: %d", pid, marco);
+    t_entrada_tabla* entrada_final = list_get(tabla_actual->entradas, idx_final);
+    if (!entrada_final || !entrada_final->presente || !entrada_final->es_ultimo_nivel) {
+        log_error(memoria_logger, "Entrada final inválida o no presente para PID %d", pid);
+        enviar_marco(-1, socket);
+        free(entradas);
+        return;
+    }
 
+    int marco = entrada_final->referencia.marco;
+    log_info(memoria_logger, "## PID: %d - OBTENER MARCO - Página: %d - Marco: %d", pid, idx_final, marco);
     enviar_marco(marco, socket);
     free(entradas);
 }
+
 
 void enviar_marco(int marco, int socket) {
     t_buffer* buffer = crear_buffer();

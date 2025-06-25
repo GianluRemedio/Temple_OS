@@ -19,6 +19,14 @@ int CANTIDAD_NIVELES=-1;
 int ENTRADAS_POR_TABLA=-1;
 int TAM_PAGINA=-1;
 
+int ENTRADAS_TLB=-1;
+int ENTRADAS_CACHE=-1;
+int RETARDO_CACHE=-1;
+char* REEMPLAZO_CACHE;
+char* REEMPLAZO_TLB;
+
+t_list* tlb;
+t_list* cache;
 t_log* cpu_logger;
 t_log* cpu_debug_logger;
 t_config* cpu_config;

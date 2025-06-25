@@ -85,3 +85,14 @@ void enviar_syscall_iniciar_proceso_a_kernel(int pid, char* nombre_archivo, int 
 
     log_info(cpu_debug_logger, "Syscall de inicio de proceso enviada al Kernel: PID=%d, Archivo=%s, Tamaño=%d", pid, nombre_archivo, tamanio);
 }
+
+void enviar_syscall_dump_kernel(int pid_ejecutando, int program_counter){
+    t_buffer* buffer = crear_buffer();
+    agregar_int_a_buffer(buffer, pid_ejecutando);
+    agregar_int_a_buffer(buffer, program_counter);
+    t_paquete* paquete = crear_paquete_con_codigo_de_operacion(SYSCALL_DUMP_MEMORY, buffer);
+    enviar_paquete(paquete, cl_dispatch_fd);
+    liberar_paquete(paquete);
+
+    log_info(cpu_debug_logger, "Syscall de memory DUMP enviada al Kernel: PID=%d, PC=%d", pid_ejecutando, program_counter);
+}

@@ -3,7 +3,7 @@
 
 #include "cpu_global.h"
 #include "iniciar_cpu.h"
-
+#include "mmu.h"
 
 void inicializar_cpu();
 void iniciar_loggers();

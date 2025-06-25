@@ -47,6 +47,7 @@ t_pcb* crear_pcb(int tamanio, char* nombre_archivo) {
 
 // Cambiar el estado de un PCB
 bool cambiar_estado(t_pcb* pcb, EstadoProceso nuevo_estado) {
+    log_info(kernel_logger,"## (%d) Pasa del estado %s al estado %s", pcb->pid, estado_a_string(pcb->estado_actual),estado_a_string(nuevo_estado));
 
     uint64_t tiempo_en_estado = temporal_gettime(pcb->temporizador_estado);
 

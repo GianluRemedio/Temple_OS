@@ -5,7 +5,8 @@ void inicializar_cpu(){
     iniciar_config();
     iniciar_loggers();
     ejecutando_proceso = false;
-
+    tlb=list_create();
+    cache=list_create();
 }
 
     void iniciar_config(){
@@ -23,8 +24,15 @@ void inicializar_cpu(){
     PUERTO_ESCUCHA_DISPATCH = config_get_string_value(cpu_config, "PUERTO_ESCUCHA_DISPATCH");
     PUERTO_ESCUCHA_INTERRUPT = config_get_string_value(cpu_config, "PUERTO_ESCUCHA_INTERRUPT");
     LOG_LEVEL = config_get_string_value(cpu_config, "LOG_LEVEL");
-    
-    if(IP_MEMORIA == NULL || PUERTO_MEMORIA == NULL || IP_KERNEL == NULL || PUERTO_ESCUCHA_DISPATCH == NULL || PUERTO_ESCUCHA_INTERRUPT == NULL){
+
+    ENTRADAS_TLB = config_get_int_value(cpu_config, "ENTRADAS_TLB");
+    ENTRADAS_CACHE = config_get_int_value(cpu_config, "ENTRADAS_CACHE");
+    RETARDO_CACHE = config_get_int_value(cpu_config, "RETARDO_CACHE");
+    REEMPLAZO_CACHE = config_get_string_value(cpu_config, "REEMPLAZO_CACHE");
+    REEMPLAZO_TLB = config_get_string_value(cpu_config, "REEMPLAZO_TLB");
+
+    if(IP_MEMORIA == NULL || PUERTO_MEMORIA == NULL || IP_KERNEL == NULL || PUERTO_ESCUCHA_DISPATCH == NULL || PUERTO_ESCUCHA_INTERRUPT == NULL  || LOG_LEVEL == NULL ||
+       ENTRADAS_TLB < 0 || ENTRADAS_CACHE < 0 || RETARDO_CACHE < 0 || REEMPLAZO_CACHE == NULL || REEMPLAZO_TLB == NULL){
     printf("Error al intentar cargar el config.");
     exit(EXIT_FAILURE);}
 

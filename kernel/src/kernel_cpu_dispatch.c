@@ -20,6 +20,9 @@ void* atender_kernel_cpu_dispatch(void* arg){
         case SYSCALL_INIT_PROC:
             recibir_syscall_init_proc(fd_dispatch);
             break;
+        case SYSCALL_DUMP_MEMORY:
+            recibir_syscall_memory_dump(fd_dispatch);
+            break;
 		case -1:
 			log_error(kernel_logger, "DESCONEXION CPU - DISPATCH");
 			salida = 0;
@@ -116,4 +119,25 @@ void recibir_syscall_init_proc(int socket) {
     liberar_buffer(buffer);
     log_info(kernel_logger, "## %d - Solicito syscall - INIT_PROC ", pid);
     crear_pcb(tamanio, nombre_archivo);
+}
+
+void recibir_syscall_memory_dump(int socket){
+     t_buffer* buffer = recibir_buffer(socket);
+    if (buffer == NULL) {
+        log_error(kernel_logger, "Error al recibir buffer con syscall de inicialización de proceso.");
+        return;
+    }
+
+    int pid = extraer_int(buffer);
+    int pc= extraer_int(buffer);
+    liberar_buffer(buffer);
+    t_pcb* pcb= buscar_pcb_en_todas_las_colas(pid);
+    if(pcb==NULL){
+        log_error(kernel_logger,"Error al buscar pcb para memory dump");
+        return;
+    }
+    pcb->pc=pc+1;
+    log_info(kernel_logger, "## %d - Solicito syscall - MEMORY DUMP ", pid);
+    bloquear_proceso(pid, DUMP);
+    solicitar_dump_a_memoria(pcb);
 }
