@@ -4,6 +4,8 @@
 static int puntero_clock = 0;
 
 int contador_accesos = 0;
+pthread_mutex_t mutex_tlb = PTHREAD_MUTEX_INITIALIZER;
+pthread_mutex_t mutex_cache = PTHREAD_MUTEX_INITIALIZER;
 
 
 bool es_entrada_tlb_del_pid(void* elemento) {
@@ -27,6 +29,7 @@ void limpiar_tlb() {
 int buscar_en_tlb(int pid, int pagina) {
     if (ENTRADAS_TLB == 0 || tlb == NULL) return -1;
 
+    pthread_mutex_lock(&mutex_tlb);
     log_info(cpu_logger, "Contenido actual de la TLB:");
     for (int i = 0; i < list_size(tlb); i++) {
         entrada_tlb* e = list_get(tlb, i);
@@ -40,16 +43,21 @@ int buscar_en_tlb(int pid, int pagina) {
                 free(entrada->timestamp);
                 entrada->timestamp = string_itoa(++contador_accesos);
             }
+            pthread_mutex_unlock(&mutex_tlb);
             return entrada->marco;
         }
     }
+    pthread_mutex_unlock(&mutex_tlb);
     return -1;
 }
 
 
 
+
 void agregar_a_tlb(int pid, int pagina, int marco) {
     if (ENTRADAS_TLB == 0 || tlb == NULL) return;
+
+    pthread_mutex_lock(&mutex_tlb);
 
     entrada_tlb* nueva = malloc(sizeof(entrada_tlb));
     nueva->pid = pid;
@@ -62,7 +70,6 @@ void agregar_a_tlb(int pid, int pagina, int marco) {
         log_info(cpu_logger, "TLB - Agregada entrada: PID=%d, Pagina=%d, Marco=%d", pid, pagina, marco);
     } else {
         int index_victima = 0;
-
         if (string_equals_ignore_case(REEMPLAZO_TLB, "LRU")) {
             int min_time = atoi(((entrada_tlb*)list_get(tlb, 0))->timestamp);
             for (int i = 1; i < list_size(tlb); i++) {
@@ -81,11 +88,13 @@ void agregar_a_tlb(int pid, int pagina, int marco) {
         log_info(cpu_logger, "TLB - Reemplazo: PID=%d, Pagina=%d, Marco=%d", victima->pid, victima->pagina, victima->marco);
         free(victima->timestamp);
         free(victima);
-
         list_add(tlb, nueva);
         log_info(cpu_logger, "TLB - Agregada entrada: PID=%d, Pagina=%d, Marco=%d", pid, pagina, marco);
     }
+
+    pthread_mutex_unlock(&mutex_tlb);
 }
+
 
 
 
@@ -94,6 +103,8 @@ void agregar_a_tlb(int pid, int pagina, int marco) {
 
 char* buscar_en_cache(int pid, int pagina) {
     if (ENTRADAS_CACHE == 0 || cache == NULL) return NULL;
+
+    pthread_mutex_lock(&mutex_cache);
 
     log_info(cpu_logger, "Contenido actual de la Cache:");
     for (int i = 0; i < list_size(cache); i++) {
@@ -105,16 +116,22 @@ char* buscar_en_cache(int pid, int pagina) {
         entrada_cache* entrada = list_get(cache, i);
         if (entrada->pid == pid && entrada->pagina == pagina) {
             entrada->bit_uso = true;
+            pthread_mutex_unlock(&mutex_cache);
             return entrada->contenido;
         }
     }
+
+    pthread_mutex_unlock(&mutex_cache);
     return NULL;
 }
 
 
 
+
 void agregar_a_cache(int pid, int pagina, char* contenido, bool modificado) {
     if (ENTRADAS_CACHE == 0 || cache == NULL) return;
+
+    pthread_mutex_lock(&mutex_cache);
 
     entrada_cache* nueva = malloc(sizeof(entrada_cache));
     nueva->pid = pid;
@@ -129,10 +146,8 @@ void agregar_a_cache(int pid, int pagina, char* contenido, bool modificado) {
     } else {
         int reemplazo = -1;
         int vueltas = 0;
-
         while (vueltas < 2 * list_size(cache)) {
             entrada_cache* actual = list_get(cache, puntero_clock);
-
             if (string_equals_ignore_case(REEMPLAZO_CACHE, "CLOCK")) {
                 if (!actual->bit_uso) {
                     reemplazo = puntero_clock;
@@ -148,7 +163,6 @@ void agregar_a_cache(int pid, int pagina, char* contenido, bool modificado) {
                     actual->bit_uso = false;
                 }
             }
-
             puntero_clock = (puntero_clock + 1) % ENTRADAS_CACHE;
             vueltas++;
         }
@@ -157,7 +171,6 @@ void agregar_a_cache(int pid, int pagina, char* contenido, bool modificado) {
 
         entrada_cache* victima = list_get(cache, reemplazo);
         log_info(cpu_logger, "Cache - Reemplazo: PID=%d, Pagina=%d", victima->pid, victima->pagina);
-
         if (victima->bit_modificado) {
             log_info(cpu_logger, "Cache - Página modificada, actualizando memoria: PID=%d, Pagina=%d", victima->pid, victima->pagina);
             actualizar_memoria_con_pagina_modificada(victima->pid, victima->pagina, victima->contenido);
@@ -165,13 +178,14 @@ void agregar_a_cache(int pid, int pagina, char* contenido, bool modificado) {
 
         free(victima->contenido);
         free(victima);
-
         list_replace(cache, reemplazo, nueva);
         log_info(cpu_logger, "Cache - Agregada entrada: PID=%d, Pagina=%d", pid, pagina);
-
         puntero_clock = (reemplazo + 1) % ENTRADAS_CACHE;
     }
+
+    pthread_mutex_unlock(&mutex_cache);
 }
+
 
 
 
@@ -187,24 +201,27 @@ void actualizar_cache_si_modificada(int pid) {
 
 void limpiar_tlb_de_pid(int pid) {
     if (tlb == NULL) return;
-
+    pthread_mutex_lock(&mutex_tlb);
     list_remove_and_destroy_by_condition(tlb, es_entrada_tlb_del_pid, free);
+    pthread_mutex_unlock(&mutex_tlb);
     log_info(cpu_logger, "PID: %d - TLB limpiada", pid);
 }
 
+
 void limpiar_cache_de_pid(int pid) {
     if (cache == NULL) return;
-
+    pthread_mutex_lock(&mutex_cache);
     for (int i = 0; i < list_size(cache); i++) {
         entrada_cache* entrada = list_get(cache, i);
         if (entrada->pid == pid && entrada->bit_modificado) {
             actualizar_memoria_con_pagina_modificada(entrada->pid, entrada->pagina, entrada->contenido);
         }
     }
-
     list_remove_and_destroy_by_condition(cache, es_entrada_cache_del_pid, free);
+    pthread_mutex_unlock(&mutex_cache);
     log_info(cpu_logger, "PID: %d - Caché limpiada", pid);
 }
+
 
 
 // Función auxiliar para calcular potencias enteras
@@ -250,7 +267,12 @@ int solicitar_marco_a_memoria(int pid, int* entradas, int niveles) {
     if (cod_op != RESPUESTA_MARCO) return -1;
 
     t_buffer* respuesta = recibir_buffer(socket_memoria_fd);
+    if (!respuesta) {
+        log_error(cpu_logger, "Error: buffer nulo al recibir marco de memoria");
+        return -1;
+    }
     int marco = extraer_int(respuesta);
+
     liberar_buffer(respuesta);
     log_debug(cpu_logger, "numero de marco = %d", marco);
     return marco;

@@ -101,6 +101,9 @@ t_cpu* crear_cpu(int socket_dispatch, int socket_interrupt) {
     cpu->socket_dispatch = socket_dispatch;
     cpu->socket_interrupt = socket_interrupt;
     cpu->nombre_cpu = NULL;
+    cpu->pid_en_ejecucion = -1;
+    cpu->ocupada = false;
+
     return cpu;
 }
 // Hilo para aceptar múltiples conexiones IO

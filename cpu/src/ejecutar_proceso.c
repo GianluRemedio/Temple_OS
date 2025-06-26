@@ -183,8 +183,12 @@ void* ejecutar_proceso() {
         if (!ejecutando_proceso) break;
 
     }
-
+    if (pid_ejecutando != -1) {
+        limpiar_tlb_de_pid(pid_ejecutando);
+        limpiar_cache_de_pid(pid_ejecutando);
+    }
     return NULL;
+
 }
 
 
@@ -209,12 +213,9 @@ void checkear_interrupcion() {
         enviar_respuesta_interrupcion(interrupcion_actual.socket);
         interrupcion_actual.hay_interrupcion = false;
         ejecutando_proceso = false;
-
-        limpiar_tlb_de_pid(pid_ejecutando);
-        limpiar_cache_de_pid(pid_ejecutando);
-
         program_counter = 0;
         pid_ejecutando = -1;
     }
     pthread_mutex_unlock(&mutex_interrupcion);
 }
+
