@@ -9,15 +9,34 @@ void inicializar_cpu(){
     cache=list_create();
 }
 
-    void iniciar_config(){
-    cpu_config = config_create("../cpu.config");
-    if(cpu_config == NULL){
-        cpu_config = config_create("./cpu.config");
-        if(cpu_config == NULL){
-            perror("No se pudo cargar el archivo de configuracion");
-            exit(EXIT_FAILURE);
-        }
+void iniciar_config(){
+    char exe_path[PATH_MAX];
+    ssize_t len = readlink("/proc/self/exe", exe_path, sizeof(exe_path) - 1);
+    if (len == -1) {
+        perror("No se pudo obtener la ruta del ejecutable");
+        exit(EXIT_FAILURE);
     }
+    exe_path[len] = '\0';
+
+    // Obtener el directorio del ejecutable
+    char* dir = dirname(exe_path);
+
+    // Intentar con ./cpu.config
+    char config_path[PATH_MAX];
+    snprintf(config_path, sizeof(config_path), "%s/cpu.config", dir);
+    cpu_config = config_create(config_path);
+
+    // Si no está, intentar con ../cpu.config
+    if (cpu_config == NULL) {
+        snprintf(config_path, sizeof(config_path), "%s/../cpu.config", dir);
+        cpu_config = config_create(config_path);
+    }
+
+    if (cpu_config == NULL) {
+        perror("No se pudo cargar el archivo de configuración");
+        exit(EXIT_FAILURE);
+    }
+
     IP_MEMORIA = config_get_string_value(cpu_config, "IP_MEMORIA");
     PUERTO_MEMORIA = config_get_string_value(cpu_config, "PUERTO_MEMORIA");
     IP_KERNEL = config_get_string_value(cpu_config, "IP_KERNEL");

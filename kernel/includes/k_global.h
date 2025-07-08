@@ -1,8 +1,6 @@
 #ifndef K_GLOBAL_H_
 #define K_GLOBAL_H_
-// Variables globales.
-// -Para evitar errores de variables declaradas doble.
-// -Para modularizar el trabajo. Evitar dependencias circulares.
+
 #include <commons/collections/list.h>
 #include <../../utils/includes/utils.h>
 #include <commons/log.h>

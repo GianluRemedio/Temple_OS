@@ -38,6 +38,7 @@ void mostrar_cpus_registradas() {
 
     log_info(kernel_logger, "------------------------------");
 }
+
 void recibir_nombre_interrupt(int socket) {
     t_buffer* buffer = recibir_buffer(socket);
     if (buffer == NULL) {
@@ -46,8 +47,8 @@ void recibir_nombre_interrupt(int socket) {
     }
 
     char* nombre_interrupt = extraer_string(buffer);
+    char* copia_nombre = strdup(nombre_interrupt);
 
-    // Buscar la CPU correspondiente por socket
     bool fd_correspondiente(void* ptr) {
         t_cpu* cpu = (t_cpu*) ptr;
         return cpu->socket_interrupt == socket;
@@ -56,17 +57,20 @@ void recibir_nombre_interrupt(int socket) {
     t_cpu* cpu_encontrado = list_find(lista_cpu, fd_correspondiente);
     if (cpu_encontrado != NULL) {
         if (cpu_encontrado->nombre_cpu) {
-            free(cpu_encontrado->nombre_cpu); // Evitar memory leak
+        free(cpu_encontrado->nombre_cpu);
         }
-        cpu_encontrado->nombre_cpu = strdup(nombre_interrupt);
-    } else {
+        cpu_encontrado->nombre_cpu = copia_nombre;
+    }
+    else {
         log_warning(kernel_logger, "No se encontró una CPU con socket %d", socket);
+        free(copia_nombre);
     }
 
     free(nombre_interrupt);
     liberar_buffer(buffer);
     mostrar_cpus_registradas();
 }
+
 
 void enviar_interrupcion_a_cpu(int socket, int pid) {
     t_buffer* buffer = crear_buffer();

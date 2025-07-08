@@ -29,14 +29,32 @@ void iniciar_memoria() {
 
 
 void iniciar_config() {
-    memoria_config = config_create("../memoria.config");
-    if(memoria_config == NULL){
-        memoria_config = config_create("./memoria.config");
-        if(memoria_config == NULL){
-            perror("No se pudo cargar el archivo de configuracion");
-            exit(EXIT_FAILURE);
-        }
-}
+    char exe_path[PATH_MAX];
+    ssize_t len = readlink("/proc/self/exe", exe_path, sizeof(exe_path) - 1);
+    if (len == -1) {
+        perror("No se pudo obtener la ruta del ejecutable");
+        exit(EXIT_FAILURE);
+    }
+    exe_path[len] = '\0';
+
+    // Obtener el directorio del ejecutable
+    char* dir = dirname(exe_path);
+
+    // Intentar con ./memoria.config
+    char config_path[PATH_MAX];
+    snprintf(config_path, sizeof(config_path), "%s/memoria.config", dir);
+    memoria_config = config_create(config_path);
+
+    // Si no está, intentar con ../memoria.config
+    if (memoria_config == NULL) {
+        snprintf(config_path, sizeof(config_path), "%s/../memoria.config", dir);
+        memoria_config = config_create(config_path);
+    }
+
+    if (memoria_config == NULL) {
+        perror("No se pudo cargar el archivo de configuración");
+        exit(EXIT_FAILURE);
+    }
 
 PUERTO_ESCUCHA = config_get_string_value(memoria_config, "PUERTO_ESCUCHA");
 TAM_MEMORIA = config_get_int_value(memoria_config, "TAM_MEMORIA");

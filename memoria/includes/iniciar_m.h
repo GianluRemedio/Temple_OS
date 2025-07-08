@@ -3,6 +3,9 @@
 
 #include "m_global.h"
 #include <math.h>
+#include <unistd.h>
+#include <limits.h>
+#include <libgen.h>
 
 void iniciar_memoria();
 void iniciar_loggers();

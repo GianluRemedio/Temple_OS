@@ -331,4 +331,9 @@ void actualizar_memoria_con_pagina_modificada(int pid, int pagina, char* conteni
         log_error(cpu_logger, "No se pudo traducir dirección lógica para actualizar memoria (PID: %d, Página: %d)",
                   pid, pagina);
     }
+int cod_op = recibir_operacion(socket_memoria_fd);
+if (cod_op != RESPUESTA_ESCRITURA_OK) {
+    log_error(cpu_logger, "Error al confirmar escritura de página modificada (PID: %d, Página: %d)", pid, pagina);
 }
+}
+

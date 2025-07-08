@@ -35,6 +35,7 @@ void* atender_kernel_cpu_dispatch(void* arg){
 	}
     return NULL;
 }
+
 void recibir_nombre_dispatch(int socket) {
     t_buffer* buffer = recibir_buffer(socket);
     if (buffer == NULL) {
@@ -43,8 +44,8 @@ void recibir_nombre_dispatch(int socket) {
     }
 
     char* nombre_dispatch = extraer_string(buffer);
+    char* copia_nombre = strdup(nombre_dispatch);
 
-    // Buscar el IO correspondiente por socket
     bool fd_correspondiente(void* ptr) {
         t_cpu* cpu = (t_cpu*) ptr;
         return cpu->socket_dispatch == socket;
@@ -52,16 +53,19 @@ void recibir_nombre_dispatch(int socket) {
 
     t_cpu* cpu_encontrado = list_find(lista_cpu, fd_correspondiente);
     if (cpu_encontrado != NULL) {
-        char* ruta_log = string_from_format("./%s.log", cpu_encontrado->nombre_cpu);
+        char* ruta_log = string_from_format("./%s.log", copia_nombre);
 
-        cpu_encontrado->nombre_cpu = strdup(nombre_dispatch);
-        cpu_encontrado->logger_cpu = log_create(ruta_log, cpu_encontrado->nombre_cpu, 1, LOG_LEVEL_INFO);
+        cpu_encontrado->nombre_cpu = copia_nombre;
+        cpu_encontrado->logger_cpu = log_create(ruta_log, copia_nombre, 1, LOG_LEVEL_INFO);
         free(ruta_log);
     }
+
     log_info(cpu_encontrado->logger_cpu, "Nombre recibido y registrado: %s", cpu_encontrado->nombre_cpu);
+
     free(nombre_dispatch);
     liberar_buffer(buffer);
 }
+
 
 void enviar_proceso_a_cpu(t_cpu* cpu, t_pcb* pcb) {
     t_buffer* buffer = crear_buffer();

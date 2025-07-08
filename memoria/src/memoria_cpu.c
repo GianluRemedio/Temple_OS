@@ -22,7 +22,21 @@ void* atender_memoria_cpu(void* arg){
         break;
         case ESCRIBIR_MEMORIA:
             log_info(memoria_logger, "Solicitud de escritura recibida.");
-            escribir_memoria(fd_cpu);
+            int resultado=escribir_memoria(fd_cpu);
+            if(resultado==1){
+                t_buffer* buffer=crear_buffer();
+                t_paquete* paquete=crear_paquete_con_codigo_de_operacion(RESPUESTA_ESCRITURA_OK, buffer);
+                enviar_paquete(paquete, fd_cpu);
+                log_debug(memoria_log_debug,"Confirmacion de escritura enviada");
+                liberar_paquete(paquete);
+            }
+            else{
+                t_buffer* buffer=crear_buffer();
+                t_paquete* paquete=crear_paquete_con_codigo_de_operacion(RESPUESTA_ESCRITURA_ERROR, buffer);
+                enviar_paquete(paquete, fd_cpu);
+                log_debug(memoria_log_debug,"Mensaje de fallo al escribir enviado");
+                liberar_paquete(paquete);
+            }
         break;
         case SOLICITAR_MARCO:
             log_info(memoria_logger, "Solicitud de marco recibida desde CPU.");
@@ -219,7 +233,6 @@ int escribir_memoria(int socket) {
     pthread_mutex_lock(&mutex_memoria_usuario);
     memcpy(memoria_usuario + direccion_fisica, datos, tamanio);
     pthread_mutex_unlock(&mutex_memoria_usuario);
-
     log_info(memoria_logger, "PID: %d - Escritura - Dirección Física: %d - Valor: %s", pid, direccion_fisica, datos);
     return 1;
 }

@@ -123,11 +123,16 @@ void* ejecutar_proceso() {
                         liberar_paquete(paquete);
                         agregar_a_cache(pid_ejecutando, nro_pagina, valor, true);
                         log_info(cpu_logger, "PID: %d - Cache Add - Pagina: %d", pid_ejecutando, nro_pagina);
+                        int cod_op = recibir_operacion(socket_memoria_fd);
+                        if (cod_op != RESPUESTA_ESCRITURA_OK) {
+                            log_error(cpu_logger, "Error al confirmar escritura de página modificada (PID: %d, Página: %d)", pid_ejecutando, nro_pagina);
+                        }
                     } else {
                         log_error(cpu_logger, "No se pudo traducir la dirección lógica %d", direccion_logica);
                     }
                 }
                 log_info(cpu_logger, "PID: %d - WRITE - Dir. Lógica: %d - Valor: %s", pid_ejecutando, direccion_logica, valor);
+
             } else {
                 log_error(cpu_logger, "Error al leer parámetros de WRITE.");
             }
@@ -136,6 +141,7 @@ void* ejecutar_proceso() {
         }
          else if (strcmp(operacion, "DUMP_MEMORY") == 0) {
             enviar_syscall_dump_kernel(pid_ejecutando,program_counter);
+            limpiar_cache_de_pid(pid_ejecutando);
             ejecutando_proceso = false;
         } else if (strcmp(operacion, "INIT_PROC") == 0) {
             char* nombre_archivo = leer_palabra(instruccion, 1);
@@ -156,6 +162,7 @@ void* ejecutar_proceso() {
                 int tiempo = atoi(tiempo_str);
                 log_info(cpu_logger, "Esperando I/O en dispositivo %s durante %d ms", dispositivo, tiempo);
                 enviar_syscall_de_io_a_kernel(pid_ejecutando, program_counter, dispositivo, tiempo);
+                limpiar_cache_de_pid(pid_ejecutando);
                 ejecutando_proceso = false;
             } else {
                 log_error(cpu_logger, "Error al leer parámetros de IO.");
