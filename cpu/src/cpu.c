@@ -1,5 +1,6 @@
 #include "../includes/cpu.h"
 pthread_mutex_t mutex_interrupcion = PTHREAD_MUTEX_INITIALIZER;
+pthread_mutex_t mutex_hablar_con_memoria = PTHREAD_MUTEX_INITIALIZER;
 t_interrupcion interrupcion_actual = { .hay_interrupcion = false, .socket = -1, .pid = -1 };
 
 int main(int argc, char* argv[]) {

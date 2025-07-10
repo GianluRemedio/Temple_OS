@@ -102,7 +102,9 @@ void agregar_a_tlb(int pid, int pagina, int marco) {
 
 
 char* buscar_en_cache(int pid, int pagina) {
-    if (ENTRADAS_CACHE == 0 || cache == NULL) return NULL;
+    if (ENTRADAS_CACHE == 0 || cache == NULL) {
+        log_debug(cpu_debug_logger,"no existe cache");
+        return NULL;}
 
     pthread_mutex_lock(&mutex_cache);
 
@@ -129,7 +131,9 @@ char* buscar_en_cache(int pid, int pagina) {
 
 
 void agregar_a_cache(int pid, int pagina, char* contenido, bool modificado) {
-    if (ENTRADAS_CACHE == 0 || cache == NULL) return;
+    if (ENTRADAS_CACHE == 0 || cache == NULL) {
+        log_debug(cpu_debug_logger, "no hay para agregar a la cache");
+        return;}
 
     pthread_mutex_lock(&mutex_cache);
 
@@ -256,6 +260,8 @@ int solicitar_marco_a_memoria(int pid, int* entradas, int niveles) {
     agregar_int_a_buffer(buffer, pid);
     agregar_int_a_buffer(buffer, niveles);
     for (int i = 0; i < niveles; i++) {
+        log_info(cpu_logger, "Entrada: %d", entradas[i]);
+
         agregar_int_a_buffer(buffer, entradas[i]);
     }
 
@@ -331,9 +337,17 @@ void actualizar_memoria_con_pagina_modificada(int pid, int pagina, char* conteni
         log_error(cpu_logger, "No se pudo traducir dirección lógica para actualizar memoria (PID: %d, Página: %d)",
                   pid, pagina);
     }
-int cod_op = recibir_operacion(socket_memoria_fd);
-if (cod_op != RESPUESTA_ESCRITURA_OK) {
-    log_error(cpu_logger, "Error al confirmar escritura de página modificada (PID: %d, Página: %d)", pid, pagina);
-}
+    int cod_operacion = recibir_operacion(socket_memoria_fd);
+    if (cod_operacion != RESPUESTA_ESCRITURA) {
+        log_error(cpu_logger, "Error al confirmar escritura de página modificada (PID: %d, Página: %d)", pid, pagina);
+    }
+    t_buffer* buffer_respuesta_escritura_de_cache_memoria=recibir_buffer(socket_memoria_fd);
+    int respuesta_escritura_cache_a_memoria = extraer_int(buffer_respuesta_escritura_de_cache_memoria);
+    if(respuesta_escritura_cache_a_memoria!=1){
+        log_info(cpu_logger,"No se pudo escribir el contenido de cache en memoria");
+    }
+    else{
+        log_info(cpu_logger,"Escritura de cache a memoria exitosa");
+    }
 }
 

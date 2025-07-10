@@ -35,11 +35,14 @@ typedef struct {
     t_tabla_paginas* tabla_raiz; // Tabla de páginas raíz
     int accesos_tablas;
     int instrucciones_solicitadas;
-    int swaps_realizados;
+    int cant_swap_out;
+    int cant_swap_in;
     int lecturas_memoria;
     int escrituras_memoria;
     char* nombre_archivo_pseudocodigo;
     t_list* instrucciones;
+
+
 } t_proceso_memoria;
 
 typedef struct {

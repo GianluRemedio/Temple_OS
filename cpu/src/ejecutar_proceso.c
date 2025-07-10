@@ -5,16 +5,19 @@ void* ejecutar_proceso() {
 
     while (ejecutando_proceso) {
         log_info(cpu_logger, "## PID: %d - FETCH - Program Counter: %d", pid_ejecutando, program_counter);
+        pthread_mutex_lock(&mutex_hablar_con_memoria);
         fetch_instruccion();
         int cod_op = recibir_operacion(socket_memoria_fd);
 
         if (cod_op != FETCH_INSTRUCCION_RESPUESTA) {
+            pthread_mutex_unlock(&mutex_hablar_con_memoria);
             log_error(cpu_logger, "Error al recibir la instrucción de Memoria. Código de operación: %d", cod_op);
             ejecutando_proceso = false;
             break;
         }
 
         char* instruccion = recibir_instruccion();
+        pthread_mutex_unlock(&mutex_hablar_con_memoria);
         if (!instruccion) {
             log_error(cpu_logger, "No se pudo recibir la instrucción.");
             ejecutando_proceso = false;
@@ -67,26 +70,27 @@ void* ejecutar_proceso() {
                     log_info(cpu_logger, "PID: %d - Cache Miss - Pagina: %d", pid_ejecutando, nro_pagina);
                     int direccion_fisica = traducir_direccion_logica(direccion_logica, pid_ejecutando);
                     if (direccion_fisica != -1) {
-                        t_buffer* buffer = crear_buffer();
-                        agregar_int_a_buffer(buffer, pid_ejecutando);
-                        agregar_int_a_buffer(buffer, direccion_fisica);
-                        agregar_int_a_buffer(buffer, tamanio);
-                        t_paquete* paquete = crear_paquete_con_codigo_de_operacion(LEER_MEMORIA, buffer);
-                        enviar_paquete(paquete, socket_memoria_fd);
-                        liberar_paquete(paquete);
+                        leer_memoria(direccion_fisica,tamanio,nro_pagina);
+                        // t_buffer* buffer = crear_buffer();
+                        // agregar_int_a_buffer(buffer, pid_ejecutando);
+                        // agregar_int_a_buffer(buffer, direccion_fisica);
+                        // agregar_int_a_buffer(buffer, tamanio);
+                        // t_paquete* paquete = crear_paquete_con_codigo_de_operacion(LEER_MEMORIA, buffer);
+                        // enviar_paquete(paquete, socket_memoria_fd);
+                        // liberar_paquete(paquete);
 
-                        int cod_op = recibir_operacion(socket_memoria_fd);
-                        if (cod_op == RESPUESTA_LECTURA) {
-                            t_buffer* respuesta = recibir_buffer(socket_memoria_fd);
-                            char* valor_leido = extraer_string(respuesta);
-                            agregar_a_cache(pid_ejecutando, nro_pagina, valor_leido, false);
-                            log_info(cpu_logger, "PID: %d - Cache Add - Pagina: %d", pid_ejecutando, nro_pagina);
-                            log_info(cpu_logger, "PID: %d - Valor leído: %s", pid_ejecutando, valor_leido);
-                            liberar_buffer(respuesta);
-                            free(valor_leido);
-                        } else {
-                            log_error(cpu_logger, "Error al recibir respuesta de lectura.");
-                        }
+                        // int cod_op = recibir_operacion(socket_memoria_fd);
+                        // if (cod_op == RESPUESTA_LECTURA) {
+                        //     t_buffer* respuesta = recibir_buffer(socket_memoria_fd);
+                        //     char* valor_leido = extraer_string(respuesta);
+                        //     agregar_a_cache(pid_ejecutando, nro_pagina, valor_leido, false);
+                        //     log_info(cpu_logger, "PID: %d - Cache Add - Pagina: %d", pid_ejecutando, nro_pagina);
+                        //     log_info(cpu_logger, "PID: %d - Valor leído: %s", pid_ejecutando, valor_leido);
+                        //     liberar_buffer(respuesta);
+                        //     free(valor_leido);
+                        // } else {
+                        //     log_error(cpu_logger, "Error al recibir respuesta de lectura.");
+                        // }
                     } else {
                         log_error(cpu_logger, "No se pudo traducir la dirección lógica %d", direccion_logica);
                     }
@@ -104,7 +108,6 @@ void* ejecutar_proceso() {
             if (direccion_str && valor) {
                 int direccion_logica = atoi(direccion_str);
                 int nro_pagina = direccion_logica / TAM_PAGINA;
-
                 char* contenido = buscar_en_cache(pid_ejecutando, nro_pagina);
                 if (contenido) {
                     log_info(cpu_logger, "PID: %d - Cache Hit - Pagina: %d", pid_ejecutando, nro_pagina);
@@ -114,19 +117,8 @@ void* ejecutar_proceso() {
                     log_info(cpu_logger, "PID: %d - Cache Miss - Pagina: %d", pid_ejecutando, nro_pagina);
                     int direccion_fisica = traducir_direccion_logica(direccion_logica, pid_ejecutando);
                     if (direccion_fisica != -1) {
-                        t_buffer* buffer = crear_buffer();
-                        agregar_int_a_buffer(buffer, pid_ejecutando);
-                        agregar_int_a_buffer(buffer, direccion_fisica);
-                        agregar_string_a_buffer(buffer, valor);
-                        t_paquete* paquete = crear_paquete_con_codigo_de_operacion(ESCRIBIR_MEMORIA, buffer);
-                        enviar_paquete(paquete, socket_memoria_fd);
-                        liberar_paquete(paquete);
+                        leer_memoria(direccion_fisica,TAM_PAGINA,nro_pagina);
                         agregar_a_cache(pid_ejecutando, nro_pagina, valor, true);
-                        log_info(cpu_logger, "PID: %d - Cache Add - Pagina: %d", pid_ejecutando, nro_pagina);
-                        int cod_op = recibir_operacion(socket_memoria_fd);
-                        if (cod_op != RESPUESTA_ESCRITURA_OK) {
-                            log_error(cpu_logger, "Error al confirmar escritura de página modificada (PID: %d, Página: %d)", pid_ejecutando, nro_pagina);
-                        }
                     } else {
                         log_error(cpu_logger, "No se pudo traducir la dirección lógica %d", direccion_logica);
                     }
@@ -140,7 +132,8 @@ void* ejecutar_proceso() {
             free(valor);
         }
          else if (strcmp(operacion, "DUMP_MEMORY") == 0) {
-            enviar_syscall_dump_kernel(pid_ejecutando,program_counter);
+            enviar_syscall_dump_kernel(pid_ejecutando,program_counter+1);
+            limpiar_tlb_de_pid(pid_ejecutando);
             limpiar_cache_de_pid(pid_ejecutando);
             ejecutando_proceso = false;
         } else if (strcmp(operacion, "INIT_PROC") == 0) {
@@ -161,7 +154,8 @@ void* ejecutar_proceso() {
             if (dispositivo && tiempo_str) {
                 int tiempo = atoi(tiempo_str);
                 log_info(cpu_logger, "Esperando I/O en dispositivo %s durante %d ms", dispositivo, tiempo);
-                enviar_syscall_de_io_a_kernel(pid_ejecutando, program_counter, dispositivo, tiempo);
+                enviar_syscall_de_io_a_kernel(pid_ejecutando, program_counter+1, dispositivo, tiempo);
+                limpiar_tlb_de_pid(pid_ejecutando);
                 limpiar_cache_de_pid(pid_ejecutando);
                 ejecutando_proceso = false;
             } else {
@@ -184,16 +178,17 @@ void* ejecutar_proceso() {
 
         free(operacion);
         free(instruccion);
-
+        log_debug(cpu_logger,"aumento pc y checkeo interrupciones");
         program_counter++;
         checkear_interrupcion();
         if (!ejecutando_proceso) break;
 
     }
-    if (pid_ejecutando != -1) {
-        limpiar_tlb_de_pid(pid_ejecutando);
-        limpiar_cache_de_pid(pid_ejecutando);
-    }
+    log_debug(cpu_logger,"pid actual:%d", pid_ejecutando);
+    // if (pid_ejecutando != -1) {
+    //     limpiar_tlb_de_pid(pid_ejecutando);
+    //     limpiar_cache_de_pid(pid_ejecutando);
+    // }
     return NULL;
 
 }
@@ -220,9 +215,33 @@ void checkear_interrupcion() {
         enviar_respuesta_interrupcion(interrupcion_actual.socket);
         interrupcion_actual.hay_interrupcion = false;
         ejecutando_proceso = false;
+        limpiar_tlb_de_pid(pid_ejecutando);
+        limpiar_cache_de_pid(pid_ejecutando);
         program_counter = 0;
         pid_ejecutando = -1;
     }
     pthread_mutex_unlock(&mutex_interrupcion);
 }
 
+void leer_memoria(int direccion_fisica, int tamanio, int nro_pagina){
+    t_buffer* buffer = crear_buffer();
+    agregar_int_a_buffer(buffer, pid_ejecutando);
+    agregar_int_a_buffer(buffer, direccion_fisica);
+    agregar_int_a_buffer(buffer, tamanio);
+    t_paquete* paquete = crear_paquete_con_codigo_de_operacion(LEER_MEMORIA, buffer);
+    enviar_paquete(paquete, socket_memoria_fd);
+    liberar_paquete(paquete);
+
+    int cod_op = recibir_operacion(socket_memoria_fd);
+    if (cod_op == RESPUESTA_LECTURA) {
+        t_buffer* respuesta = recibir_buffer(socket_memoria_fd);
+        char* valor_leido = extraer_string(respuesta);
+        agregar_a_cache(pid_ejecutando, nro_pagina, valor_leido, false);
+        log_info(cpu_logger, "PID: %d - Cache Add - Pagina: %d", pid_ejecutando, nro_pagina);
+        log_info(cpu_logger, "PID: %d - Valor leído: %s", pid_ejecutando, valor_leido);
+        liberar_buffer(respuesta);
+        free(valor_leido);
+    }else {
+        log_error(cpu_logger, "Error al recibir respuesta de lectura.");
+    }
+}

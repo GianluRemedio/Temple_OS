@@ -53,6 +53,7 @@ extern int pid_ejecutando;
 
 extern bool ejecutando_proceso;
 extern pthread_mutex_t mutex_interrupcion;
+extern pthread_mutex_t mutex_hablar_con_memoria;
 extern t_list* tlb;
 extern t_list* cache;
 #endif

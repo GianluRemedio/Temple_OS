@@ -140,7 +140,7 @@ void recibir_syscall_memory_dump(int socket){
         log_error(kernel_logger,"Error al buscar pcb para memory dump");
         return;
     }
-    pcb->pc=pc+1;
+    pcb->pc=pc;
     log_info(kernel_logger, "## %d - Solicito syscall - MEMORY DUMP ", pid);
     bloquear_proceso(pid, DUMP);
     solicitar_dump_a_memoria(pcb);

@@ -4,12 +4,12 @@ int main(int argc, char* argv[]) {
 
 
 if (argc != 3) {
-    fprintf(stderr, "Uso: %s [tamanio] [nombre_archivo]\n", argv[0]);
+    fprintf(stderr, "Uso: %s [nombre_archivo] [tamanio]\n", argv[0]);
     return 1;
         }
 
-    int tamanio_proceso = atoi(argv[1]); // Convierte el primer argumento a entero
-    char *nombre_archivo = argv[2]; // El segundo argumento es el nombre del archivo
+    int tamanio_proceso = atoi(argv[2]); // Convierte el primer argumento a entero
+    char *nombre_archivo = argv[1]; // El segundo argumento es el nombre del archivo
 
 
     iniciar_kernel();

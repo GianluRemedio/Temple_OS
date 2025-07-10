@@ -22,21 +22,7 @@ void* atender_memoria_cpu(void* arg){
         break;
         case ESCRIBIR_MEMORIA:
             log_info(memoria_logger, "Solicitud de escritura recibida.");
-            int resultado=escribir_memoria(fd_cpu);
-            if(resultado==1){
-                t_buffer* buffer=crear_buffer();
-                t_paquete* paquete=crear_paquete_con_codigo_de_operacion(RESPUESTA_ESCRITURA_OK, buffer);
-                enviar_paquete(paquete, fd_cpu);
-                log_debug(memoria_log_debug,"Confirmacion de escritura enviada");
-                liberar_paquete(paquete);
-            }
-            else{
-                t_buffer* buffer=crear_buffer();
-                t_paquete* paquete=crear_paquete_con_codigo_de_operacion(RESPUESTA_ESCRITURA_ERROR, buffer);
-                enviar_paquete(paquete, fd_cpu);
-                log_debug(memoria_log_debug,"Mensaje de fallo al escribir enviado");
-                liberar_paquete(paquete);
-            }
+            escribir_memoria(fd_cpu);
         break;
         case SOLICITAR_MARCO:
             log_info(memoria_logger, "Solicitud de marco recibida desde CPU.");
@@ -123,8 +109,10 @@ void obtener_instruccion(int socket_cpu){
     agregar_string_a_buffer(buffer_respuesta, instruccion);
 
     t_paquete* paquete = crear_paquete_con_codigo_de_operacion(FETCH_INSTRUCCION_RESPUESTA, buffer_respuesta);
+
     enviar_paquete(paquete, socket_cpu);
     log_info(memoria_logger, "Instrucción enviada a la CPU FD=%d: %s", socket_cpu, instruccion);
+    log_info(memoria_logger,"codigo operacion de que envie instruccion:%d", FETCH_INSTRUCCION_RESPUESTA);
     liberar_paquete(paquete);
 
     liberar_buffer(buffer);
@@ -140,6 +128,7 @@ char* obtener_instruccion_memoria(int pid, int program_counter) {
     if(proceso==NULL){
         return strdup(""); // Devuelve string vacío si no hay proceso con ese pid
     }
+    proceso->instrucciones_solicitadas++;
     if (program_counter >= 0 && program_counter < list_size(proceso->instrucciones)) {
         char* instruccion = list_get(proceso->instrucciones, program_counter);
         return strdup(instruccion); // Devuelve una copia para que el llamador la libere
@@ -174,7 +163,8 @@ void leer_memoria(int socket) {
         enviar_error_lectura(socket);
         return;
     }
-
+    proceso->lecturas_memoria++;
+     log_warning(memoria_log_debug,"aumento lectura");
     if (direccion_fisica < 0 || direccion_fisica + tamanio > TAM_MEMORIA) {
         log_error(memoria_logger, "Acceso fuera de rango en lectura. PID %d", pid);
         enviar_error_lectura(socket);
@@ -209,6 +199,7 @@ void enviar_error_lectura(int socket) {
 
 
 int escribir_memoria(int socket) {
+    int resultado=0;
     t_buffer* buffer = recibir_buffer(socket);
     if (buffer == NULL) {
         log_error(memoria_logger, "Error al recibir el buffer de solicitud.");
@@ -223,7 +214,8 @@ int escribir_memoria(int socket) {
         log_error(memoria_logger, "PID %d no encontrado", pid);
         return 0;
     }
-
+    proceso->escrituras_memoria++;
+    log_warning(memoria_log_debug,"aumento escritura");
     int tamanio = strlen(datos) + 1;  // incluye '\0'
     if (direccion_fisica < 0 || direccion_fisica + tamanio > TAM_MEMORIA) {
         log_error(memoria_logger, "Acceso fuera de rango en escritura. PID %d", pid);
@@ -233,7 +225,15 @@ int escribir_memoria(int socket) {
     pthread_mutex_lock(&mutex_memoria_usuario);
     memcpy(memoria_usuario + direccion_fisica, datos, tamanio);
     pthread_mutex_unlock(&mutex_memoria_usuario);
+
+    resultado=1;
     log_info(memoria_logger, "PID: %d - Escritura - Dirección Física: %d - Valor: %s", pid, direccion_fisica, datos);
+    t_buffer* buffer_respuesta=crear_buffer();
+    agregar_int_a_buffer(buffer_respuesta,resultado);
+    t_paquete* paquete_respuesta=crear_paquete_con_codigo_de_operacion(RESPUESTA_ESCRITURA, buffer_respuesta);
+    enviar_paquete(paquete_respuesta, socket);
+    log_debug(memoria_log_debug,"Confirmacion de escritura enviada");
+    liberar_paquete(paquete_respuesta);
     return 1;
 }
 

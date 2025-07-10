@@ -10,5 +10,6 @@
 void* ejecutar_proceso();
 char* leer_palabra(char* instruccion, int palabra_numero);
 void checkear_interrupcion();
+void leer_memoria(int direccion_fisica, int tamanio, int nro_pagina);
 
 #endif

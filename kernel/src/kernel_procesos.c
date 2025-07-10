@@ -58,11 +58,18 @@ void manejar_syscall_io(int pid, int program_counter,char* nombre_io, int tiempo
     t_io* io = buscar_io_por_nombre(nombre_io);
     if (io == NULL) {
         cambiar_estado(pcb, EXIT);
+        t_cpu* cpu = buscar_cpu_por_pid(pid);
+        if (cpu != NULL) {
+            cpu->ocupada = false; // Marcar la CPU como libre
+            cpu->pid_en_ejecucion = -1; // Resetear el PID en ejecución
+        } else {
+            log_error(kernel_logger, "## PID: %d - No se encontró la CPU que estaba ejecutando el proceso", pid);
+        }
         pthread_mutex_unlock(&mutex_exec);
         log_info(kernel_logger, "## PID: %d - IO %s no encontrado, proceso pasa a EXIT", pcb->pid, nombre_io);
 
     } else {
-        pcb->pc = program_counter+1; // Actualizar el PC del PCB para que continúe después de la syscall
+        pcb->pc = program_counter; // Actualizar el PC del PCB para que continúe después de la syscall
         bloquear_proceso(pcb->pid, IO);
         pthread_mutex_unlock(&mutex_exec);
         if (pcb->nombre_io_en_bloqueo != NULL) {

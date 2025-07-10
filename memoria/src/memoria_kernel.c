@@ -87,7 +87,12 @@ t_proceso_memoria* crear_proceso_memoria(int pid, int tamanio, char* nombre_arch
     nuevo_proceso->paginas = calcular_paginas_necesarias(tamanio);
     nuevo_proceso->nombre_archivo_pseudocodigo = strdup(nombre_archivo_pseudocodigo);
     nuevo_proceso->instrucciones = obtener_instrucciones_proceso(nombre_archivo_pseudocodigo);
-
+    nuevo_proceso->accesos_tablas=0;
+    nuevo_proceso->cant_swap_out=0;
+    nuevo_proceso->cant_swap_in=0;
+    nuevo_proceso->escrituras_memoria=0;
+    nuevo_proceso->instrucciones_solicitadas=0;
+    nuevo_proceso->lecturas_memoria=0;
     inicializar_tablas_paginacion(nuevo_proceso);
 
     int paginas_asignadas = 0;
@@ -136,7 +141,7 @@ void enviarRespuestaFinalizacionProceso(int respuesta, int socket_kernel) {
 
 t_list* obtener_instrucciones_proceso(char* nombre_archivo_pseudocodigo) {
     t_list* instrucciones = list_create();
-    nombre_archivo_pseudocodigo = string_from_format("%s.txt", nombre_archivo_pseudocodigo);
+    //nombre_archivo_pseudocodigo = string_from_format("%s.txt", nombre_archivo_pseudocodigo);
     //esto es para pruebas, en realidad hay que usar para la ruta la variable
     // char* ruta_completa = string_from_format("../utils/scripts/%s", nombre_archivo_pseudocodigo);
     // printf("Ruta construida: %s\n", ruta_completa);

@@ -169,6 +169,8 @@ void recibir_finalizacion_proceso(int socket_kernel) {
         enviarRespuestaFinalizacionProceso(respuesta, socket_kernel);
         return;
     }
+    log_info(memoria_logger,"## PID: %d - Proceso Destruido - Métricas - Acc.T.Pag: %d; Inst.Sol.: %d; SWAP: %d; Mem.Prin.: %d; Lec.Mem.: %d; Esc.Mem.: %d",proceso->pid,proceso->accesos_tablas,proceso->instrucciones_solicitadas,proceso->cant_swap_out, proceso->cant_swap_in,proceso->lecturas_memoria ,proceso->escrituras_memoria);
+
 
     liberar_proceso_memoria(proceso, FINALIZAR_PROCESO);
 
@@ -253,9 +255,9 @@ int swap_out(int pid) {
     list_add(lista_indices_swap, index);
     pthread_mutex_unlock(&mutex_lista_indices_swap);
 
+    proceso->cant_swap_out++;
     liberar_proceso_memoria(proceso, SUSPENDER_PROCESO);
     fclose(swapfile);
-
     log_info(memoria_logger, "PID: %d - Swap OUT exitoso. Páginas guardadas: %d", pid, paginas_escritas);
     return 1;
 }
@@ -347,7 +349,7 @@ int swap_in(int pid) {
     }
 
     eliminar_index_swap(pid);
-
+    proceso->cant_swap_in++;
     log_info(memoria_logger, "PID: %d - Swap IN exitoso. Páginas restauradas: %d", pid, paginas_restauradas);
     return 1;
 }
