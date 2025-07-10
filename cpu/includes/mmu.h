@@ -35,7 +35,7 @@ void limpiar_tlb_de_pid(int pid);
 void inicializar_cache(int entradas, char* algoritmo);
 void limpiar_cache();
 char* buscar_en_cache(int pid, int pagina);
-void agregar_a_cache(int pid, int pagina, char* contenido, bool modificado);
+void agregar_a_cache(int pid, int pagina, char* nuevo_contenido, int offset, int longitud, bool modificado);
 void actualizar_cache_si_modificada(int pid);
 void limpiar_cache_de_pid(int pid);
 void actualizar_memoria_con_pagina_modificada(int pid, int pagina, char* contenido);
@@ -44,5 +44,6 @@ int* obtener_entradas_niveles(int direccion_logica, int cantidad_niveles, int en
 int traducir_direccion_logica(int direccion_logica, int pid);
 int solicitar_marco_a_memoria(int pid, int* entradas, int niveles);
 int potencia_entera(int base, int exponente);
-
+void destruir_entrada_tlb(void* e);
+void destruir_entrada_cache(void* e);
 #endif // MMU_H

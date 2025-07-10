@@ -15,6 +15,7 @@ bool es_entrada_tlb_del_pid(void* elemento) {
 
 bool es_entrada_cache_del_pid(void* elemento) {
     entrada_cache* e = (entrada_cache*) elemento;
+    if(e->pid == pid_ejecutando) log_debug(cpu_logger,"elimine una entrada");
     return e->pid == pid_ejecutando;
 }
 // -------------------- TLB --------------------
@@ -129,25 +130,41 @@ char* buscar_en_cache(int pid, int pagina) {
 
 
 
-
-void agregar_a_cache(int pid, int pagina, char* contenido, bool modificado) {
+void agregar_a_cache(int pid, int pagina, char* nuevo_contenido, int offset, int longitud, bool modificado) {
     if (ENTRADAS_CACHE == 0 || cache == NULL) {
         log_debug(cpu_debug_logger, "no hay para agregar a la cache");
-        return;}
+        return;
+    }
 
     pthread_mutex_lock(&mutex_cache);
 
+    // Buscar si ya existe la entrada
+    for (int i = 0; i < list_size(cache); i++) {
+        entrada_cache* entrada = list_get(cache, i);
+        if (entrada->pid == pid && entrada->pagina == pagina) {
+            log_info(cpu_logger, "Cache - Página ya presente, actualizando contenido en offset %d", offset);
+            memcpy(entrada->contenido + offset, nuevo_contenido, longitud);
+            entrada->bit_uso = true;
+            entrada->bit_modificado = modificado || entrada->bit_modificado;
+            pthread_mutex_unlock(&mutex_cache);
+            return;
+        }
+    }
+
+    // Si no existe, crear nueva entrada
     entrada_cache* nueva = malloc(sizeof(entrada_cache));
     nueva->pid = pid;
     nueva->pagina = pagina;
-    nueva->contenido = strdup(contenido);
+    nueva->contenido = calloc(1, TAM_PAGINA); // Asegurate de tener TAM_PAGINA definido
+    memcpy(nueva->contenido + offset, nuevo_contenido, longitud);
     nueva->bit_uso = true;
     nueva->bit_modificado = modificado;
 
     if (list_size(cache) < ENTRADAS_CACHE) {
         list_add(cache, nueva);
-        log_info(cpu_logger, "Cache - Agregada entrada: PID=%d, Pagina=%d", pid, pagina);
+        log_info(cpu_logger, "Cache - Agregada nueva entrada: PID=%d, Pagina=%d", pid, pagina);
     } else {
+        // Reemplazo con CLOCK o CLOCK-M
         int reemplazo = -1;
         int vueltas = 0;
         while (vueltas < 2 * list_size(cache)) {
@@ -174,16 +191,14 @@ void agregar_a_cache(int pid, int pagina, char* contenido, bool modificado) {
         if (reemplazo == -1) reemplazo = puntero_clock;
 
         entrada_cache* victima = list_get(cache, reemplazo);
-        log_info(cpu_logger, "Cache - Reemplazo: PID=%d, Pagina=%d", victima->pid, victima->pagina);
         if (victima->bit_modificado) {
-            log_info(cpu_logger, "Cache - Página modificada, actualizando memoria: PID=%d, Pagina=%d", victima->pid, victima->pagina);
             actualizar_memoria_con_pagina_modificada(victima->pid, victima->pagina, victima->contenido);
         }
 
         free(victima->contenido);
         free(victima);
         list_replace(cache, reemplazo, nueva);
-        log_info(cpu_logger, "Cache - Agregada entrada: PID=%d, Pagina=%d", pid, pagina);
+        log_info(cpu_logger, "Cache - Reemplazada entrada en posición %d con PID=%d, Pagina=%d", reemplazo, pid, pagina);
         puntero_clock = (reemplazo + 1) % ENTRADAS_CACHE;
     }
 
@@ -203,29 +218,62 @@ void actualizar_cache_si_modificada(int pid) {
     }
 }
 
+void destruir_entrada_tlb(void* e) {
+    entrada_tlb* entrada = (entrada_tlb*) e;
+    free(entrada->timestamp);
+    free(entrada);
+}
+void destruir_entrada_cache(void* e) {
+    entrada_cache* entrada = (entrada_cache*) e;
+    log_debug(cpu_logger, "Liberando entrada de cache: PID=%d, Pagina=%d", entrada->pid, entrada->pagina);
+    free(entrada->contenido);
+    free(entrada);
+}
+
 void limpiar_tlb_de_pid(int pid) {
     if (tlb == NULL) return;
     pthread_mutex_lock(&mutex_tlb);
-    list_remove_and_destroy_by_condition(tlb, es_entrada_tlb_del_pid, free);
+    list_remove_and_destroy_by_condition(tlb, es_entrada_tlb_del_pid, destruir_entrada_tlb);
     pthread_mutex_unlock(&mutex_tlb);
     log_info(cpu_logger, "PID: %d - TLB limpiada", pid);
 }
 
+// void limpiar_cache_de_pid(int pid) {
+//     if (cache == NULL) return;
+//     pthread_mutex_lock(&mutex_cache);
+//     for (int i = 0; i < list_size(cache); i++) {
+//         entrada_cache* entrada = list_get(cache, i);
+//         if (entrada->pid == pid && entrada->bit_modificado) {
+//             actualizar_memoria_con_pagina_modificada(entrada->pid, entrada->pagina, entrada->contenido);
+//         }
+//     }
+//     list_remove_and_destroy_by_condition(cache, es_entrada_cache_del_pid, destruir_entrada_cache);
+//     pthread_mutex_unlock(&mutex_cache);
+//     log_info(cpu_logger, "PID: %d - Caché limpiada", pid);
+// }
 
 void limpiar_cache_de_pid(int pid) {
     if (cache == NULL) return;
     pthread_mutex_lock(&mutex_cache);
-    for (int i = 0; i < list_size(cache); i++) {
+
+    for (int i = 0; i < list_size(cache); ) {
         entrada_cache* entrada = list_get(cache, i);
-        if (entrada->pid == pid && entrada->bit_modificado) {
-            actualizar_memoria_con_pagina_modificada(entrada->pid, entrada->pagina, entrada->contenido);
+        if (entrada->pid == pid) {
+            if (entrada->bit_modificado) {
+                actualizar_memoria_con_pagina_modificada(entrada->pid, entrada->pagina, entrada->contenido);
+            }
+            log_debug(cpu_logger, "Liberando entrada de cache: PID=%d, Pagina=%d", entrada->pid, entrada->pagina);
+            free(entrada->contenido);
+            free(entrada);
+            list_remove(cache, i); // no incrementás i
+        } else {
+            i++; // solo si no eliminaste
         }
     }
-    list_remove_and_destroy_by_condition(cache, es_entrada_cache_del_pid, free);
+
     pthread_mutex_unlock(&mutex_cache);
     log_info(cpu_logger, "PID: %d - Caché limpiada", pid);
 }
-
 
 
 // Función auxiliar para calcular potencias enteras
