@@ -1,10 +1,18 @@
 #include "../includes/ejecutar_proceso.h"
 
 void* ejecutar_proceso() {
-    log_info(cpu_logger, "Ejecutando proceso con PID: %d y PC inicial: %d", pid_ejecutando, program_counter);
+    int pid_local, pc_local;
+    pthread_mutex_lock(&mutex_contexto_proceso);
+    pid_local = pid_ejecutando;
+    pc_local = program_counter;
+    pthread_mutex_unlock(&mutex_contexto_proceso);
+    log_info(cpu_logger, "Ejecutando proceso con PID: %d y PC inicial: %d", pid_local, pc_local);
 
     while (ejecutando_proceso) {
-        log_info(cpu_logger, "## PID: %d - FETCH - Program Counter: %d", pid_ejecutando, program_counter);
+        pthread_mutex_lock(&mutex_contexto_proceso);
+        int pc_actual = program_counter;
+        pthread_mutex_unlock(&mutex_contexto_proceso);
+        log_info(cpu_logger, "## PID: %d - FETCH - Program Counter: %d", pid_local, pc_actual);
         pthread_mutex_lock(&mutex_hablar_con_memoria);
         fetch_instruccion();
         int cod_op = recibir_operacion(socket_memoria_fd);
@@ -216,6 +224,8 @@ char* leer_palabra(char* instruccion, int palabra_numero) {
 }
 void checkear_interrupcion() {
     pthread_mutex_lock(&mutex_interrupcion);
+    pthread_mutex_lock(&mutex_contexto_proceso);
+
     if (interrupcion_actual.hay_interrupcion && interrupcion_actual.pid == pid_ejecutando) {
         log_info(cpu_logger, "## (%d) - Desalojado por interrupción", pid_ejecutando);
         enviar_respuesta_interrupcion(interrupcion_actual.socket);
@@ -226,8 +236,11 @@ void checkear_interrupcion() {
         program_counter = 0;
         pid_ejecutando = -1;
     }
+
+    pthread_mutex_unlock(&mutex_contexto_proceso);
     pthread_mutex_unlock(&mutex_interrupcion);
 }
+
 
 void leer_memoria(int direccion_fisica, int tamanio, int nro_pagina) {
     t_buffer* buffer = crear_buffer();

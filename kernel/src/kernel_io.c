@@ -1,67 +1,183 @@
 #include "../includes/kernel_io.h"
 
+
+
 void liberar_io(t_io* io) {
     if (io != NULL) {
-        free(io->nombre_io);
-        list_destroy(io->lista_procesos_esperando_io);
+        if (io->nombre_io) free(io->nombre_io);
+        if (io->lista_procesos_esperando_io) list_destroy(io->lista_procesos_esperando_io);
+        if (io->lista_instancias_io) list_destroy(io->lista_instancias_io);
+
+        // Asegurarse de que el mutex esté desbloqueado antes de destruirlo
+        pthread_mutex_destroy(&io->mutex_io);
+
         free(io);
     }
 }
 
+
+
+
+t_io* crear_io(char* nombre) {
+    t_io* io = malloc(sizeof(t_io));
+    if (!io) return NULL;
+
+    io->nombre_io = strdup(nombre);
+    io->lista_procesos_esperando_io = list_create();
+    io->lista_instancias_io = list_create();
+
+    if (!io->nombre_io || !io->lista_procesos_esperando_io || !io->lista_instancias_io) {
+        if (io->nombre_io) free(io->nombre_io);
+        if (io->lista_procesos_esperando_io) list_destroy(io->lista_procesos_esperando_io);
+        if (io->lista_instancias_io) list_destroy(io->lista_instancias_io);
+        free(io);
+        return NULL;
+    }
+
+    pthread_mutex_init(&io->mutex_io, NULL);
+    return io;
+}
+
+
+t_instancia_io* crear_instancia_io(int socket) {
+    t_instancia_io* instancia = malloc(sizeof(t_instancia_io));
+    if (!instancia) return NULL;
+
+    instancia->bloqueado = false;
+    instancia->socket = socket;
+    instancia->proceso_bloqueado = NULL;
+    return instancia;
+}
+
+
+void anadir_io(t_io* io) {
+    pthread_mutex_lock(&mutex_lista_io);
+    list_add(lista_io, io);
+    pthread_mutex_unlock(&mutex_lista_io);
+}
+
+
+
+void liberar_lista_io() {
+    pthread_mutex_lock(&mutex_lista_io);
+    for (int i = 0; i < list_size(lista_io); i++) {
+        t_io* io = list_get(lista_io, i);
+        liberar_io(io);
+    }
+    list_destroy(lista_io);
+    pthread_mutex_unlock(&mutex_lista_io);
+
+}
+
+t_instancia_io* buscar_instancia_desocupada(t_list* instancias){
+    bool esta_desocupada(void* ptr) {
+        t_instancia_io* instancia = (t_instancia_io*) ptr;
+        return !instancia->bloqueado;
+    }
+    return list_find(instancias, esta_desocupada);
+}
+t_instancia_io* buscar_instancia_por_pid_bloqueado(t_list* instancias, int pid) {
+    bool esta_bloqueando_a_pid(void* ptr) {
+        t_instancia_io* instancia = (t_instancia_io*) ptr;
+        return instancia->proceso_bloqueado != NULL && instancia->proceso_bloqueado->pid == pid;
+    }
+    return list_find(instancias, esta_bloqueando_a_pid);
+}
+
 void* atender_kernel_io(void* arg) {
-    int fd_io = *(int*)arg;
+    int fd_io = *((int*)arg);
+    log_debug(kernel_log_debug, "Hilo IO creado para socket %d", fd_io);
     free(arg);
 
-    int salida = 1;
+    char* nombre_io_correspondiente = NULL;
+    bool salida = true;
+
     while (salida) {
         int cod_op = recibir_operacion(fd_io);
+        log_debug(kernel_log_debug, "Recibiendo operacion socket:%d", fd_io);
 
         switch (cod_op) {
-        case ENVIAR_NOMBRE_DE_IO_A_KERNEL:
-            recibir_nombre_io(fd_io);
-            break;
-        case FIN_IO:
-            recibir_fin_io(fd_io);
-            break;
-        case DESCONEXION:
-            manejar_desconexion_io(fd_io);
-            salida = 0;
-            break;
-        default:
-            log_warning(kernel_logger, "Operación desconocida recibida. %d", cod_op);
-            break;
+            case ENVIAR_NOMBRE_DE_IO_A_KERNEL:
+                log_debug(kernel_log_debug, "Recibiendo nombre de IO desde socket %d", fd_io);
+                recibir_nombre_io(fd_io, &nombre_io_correspondiente);
+                break;
+
+            case FIN_IO:
+                if (nombre_io_correspondiente != NULL) {
+                    recibir_fin_io(fd_io, nombre_io_correspondiente);
+                } else {
+                    log_error(kernel_logger, "Nombre de IO no definido al recibir FIN_IO");
+                }
+                break;
+
+            case DESCONEXION:
+                manejar_desconexion_io(fd_io, nombre_io_correspondiente);
+                salida = false;
+                break;
+
+            default:
+                log_warning(kernel_logger, "Operación desconocida recibida. %d", cod_op);
+                break;
         }
+    }
+
+    if (nombre_io_correspondiente != NULL) {
+        free(nombre_io_correspondiente);
     }
 
     return NULL;
 }
 
-void recibir_nombre_io(int socket) {
-    t_buffer* buffer = recibir_buffer(socket);
+void recibir_nombre_io(int fd, char** nombre_io_atender) {
+    t_buffer* buffer = recibir_buffer(fd);
     if (buffer == NULL) {
         log_error(kernel_logger, "Error al recibir buffer con nombre de IO.");
         return;
     }
 
     char* nombre_io = extraer_string(buffer);
-    log_info(kernel_log_debug, "El nombre del IO es: %s", nombre_io);
+    log_debug(kernel_log_debug, "Nombre recibido: %s", nombre_io);
 
-    // Buscar el IO correspondiente por socket
-    bool fd_correspondiente(void* ptr) {
-        t_io* io = (t_io*) ptr;
-        return io->socket == socket;
+    pthread_mutex_lock(&mutex_lista_io);
+    t_io* io = buscar_io_por_nombre(nombre_io);
+
+    if (io == NULL) {
+        log_debug(kernel_log_debug, "IO %s no encontrado, se creará uno nuevo", nombre_io);
+        io = crear_io(nombre_io);
+        if (io == NULL) {
+            log_error(kernel_logger, "No se pudo crear IO");
+            free(nombre_io);
+            liberar_buffer(buffer);
+            pthread_mutex_unlock(&mutex_lista_io);
+            return;
+        }
+        list_add(lista_io, io);
     }
 
-    t_io* io_encontrado = list_find(lista_io, fd_correspondiente);
-    if (io_encontrado != NULL) {
-        io_encontrado->nombre_io = strdup(nombre_io);
+    log_debug(kernel_log_debug, "IO %s ya registrado, se añadirá nueva instancia", nombre_io);
+
+    t_instancia_io* instancia = crear_instancia_io(fd);
+    if (instancia == NULL) {
+        log_error(kernel_logger, "No se pudo crear instancia de IO");
+        liberar_buffer(buffer);
+        pthread_mutex_unlock(&mutex_lista_io);
+        return;
     }
 
+    pthread_mutex_lock(&io->mutex_io);
+    list_add(io->lista_instancias_io, instancia);
+    pthread_mutex_unlock(&io->mutex_io);
+    pthread_mutex_unlock(&mutex_lista_io);
+    //TODO: QUE SI HAY PROCESOS ESPERANDO PARA USAR LA IO, QUE RECIBA ALGUNO
+    log_debug(kernel_log_debug, "Instancia IO añadida a lista de instancias del IO %s", nombre_io);
+
+    *nombre_io_atender = strdup(nombre_io);
     free(nombre_io);
     liberar_buffer(buffer);
 }
 
-void recibir_fin_io(int socket) {
+
+void recibir_fin_io(int socket, char* nombre_io) {
     t_buffer* buffer = recibir_buffer(socket);
     if (buffer == NULL) {
         log_error(kernel_logger, "Error al recibir buffer de fin de IO.");
@@ -69,10 +185,16 @@ void recibir_fin_io(int socket) {
     }
 
     int pid = extraer_int(buffer);
-
-    enviar_procesos_en_espera_a_io(socket, pid);
     liberar_buffer(buffer);
+
+    if (nombre_io == NULL) {
+        log_error(kernel_logger, "Nombre de IO nulo al recibir fin de IO.");
+        return;
+    }
+
+    enviar_procesos_en_espera_a_io(socket, pid, nombre_io);
 }
+
 
 // Enviar un mensaje de bloqueo de kernel a IO
 // Envia el PID y el tiempo de bloqueo al IO correspondiente
@@ -93,49 +215,79 @@ t_io* buscar_io_por_nombre(char* nombre_io) {
     return list_find(lista_io, es_el_io);
 }
 
-t_io* buscar_io_por_socket(int socket) {
-    bool es_el_io(void* ptr) {
-        t_io* io = (t_io*) ptr;
-        return io->socket == socket;
+t_instancia_io* buscar_instancia_io_por_socket(int socket, t_list* lista_de_instancias) {
+    bool es_la_instancia(void* ptr) {
+        t_instancia_io* instancia = (t_instancia_io*) ptr;
+        return instancia->socket == socket;
     }
-    return list_find(lista_io, es_el_io);
+    return list_find(lista_de_instancias, es_la_instancia);
 }
 
 
-void manejar_desconexion_io(int socket) {
+void manejar_desconexion_io(int socket, char* nombre_io_corresp) {
     log_error(kernel_logger, "IO desconectado.");
 
-    t_io* io = buscar_io_por_socket(socket);
-    if (io == NULL) {
-        log_error(kernel_logger, "No se pudo encontrar el IO para el socket %d", socket);
+    if (nombre_io_corresp == NULL) {
+        log_error(kernel_logger, "Fallo al tratar de utilizar nombre del io");
         return;
     }
 
-    // Finalizar el proceso que estaba ejecutando la IO (si hay uno)
-    if (io->bloqueado) {
-        t_pcb* pcb_en_ejecucion = NULL;
-        for (int i = 0; i < list_size(cola_blocked); i++) {
-            t_pcb* pcb = list_get(cola_blocked, i);
-            if (pcb->nombre_io_en_bloqueo && strcmp(pcb->nombre_io_en_bloqueo, io->nombre_io) == 0) {
-                pcb_en_ejecucion = pcb;
-                break;
-            }
-        }
-
-        if (pcb_en_ejecucion != NULL) {
-            terminar_proceso(pcb_en_ejecucion);
-            log_info(kernel_logger, "## (%d) - Finaliza el proceso por desconexión de IO (en ejecución)", pcb_en_ejecucion->pid);
-        }
+    pthread_mutex_lock(&mutex_lista_io);
+    t_io* io = buscar_io_por_nombre(nombre_io_corresp);
+    if (io == NULL) {
+        log_error(kernel_logger, "No se pudo encontrar el IO para el nombre %s", nombre_io_corresp);
+        pthread_mutex_unlock(&mutex_lista_io);
+        return;
     }
 
-    // Finalizar todos los procesos en espera de esta IO
-    while (!list_is_empty(io->lista_procesos_esperando_io)) {
-        t_pcb* pcb_esperando = list_remove(io->lista_procesos_esperando_io, 0);
-        terminar_proceso(pcb_esperando);
-        log_info(kernel_logger, "## (%d) - Finaliza el proceso por desconexión de IO (esperando)", pcb_esperando->pid);
+    pthread_mutex_lock(&io->mutex_io);
+    t_instancia_io* instancia = buscar_instancia_io_por_socket(socket, io->lista_instancias_io);
+    if (instancia == NULL) {
+        log_error(kernel_logger, "No se pudo encontrar instancia de io para socket:%d", socket);
+        pthread_mutex_unlock(&io->mutex_io);
+        pthread_mutex_unlock(&mutex_lista_io);
+        return;
     }
 
-    // Limpiar IO
-    list_remove_element(lista_io, io);
-    liberar_io(io);
+    // Finalizar el proceso que estaba ejecutando la instancia (si hay uno)
+    if (instancia->proceso_bloqueado != NULL) {
+        t_pcb* pcb = instancia->proceso_bloqueado;
+        instancia->proceso_bloqueado = NULL;
+        pthread_mutex_unlock(&io->mutex_io);
+        pthread_mutex_unlock(&mutex_lista_io);
+        terminar_proceso(pcb);
+        log_info(kernel_logger, "## (%d) - Finaliza el proceso por desconexión de IO (en ejecución)", pcb->pid);
+        return;
+    }
+
+    // Eliminar la instancia
+    list_remove_element(io->lista_instancias_io, instancia);
+    free(instancia);
+
+    // Si no quedan más instancias, finalizar todos los procesos en espera
+    if (list_is_empty(io->lista_instancias_io)) {
+        while (!list_is_empty(io->lista_procesos_esperando_io)) {
+            t_pcb* pcb_esperando = list_remove(io->lista_procesos_esperando_io, 0);
+            pthread_mutex_unlock(&io->mutex_io);
+            pthread_mutex_unlock(&mutex_lista_io);
+            log_info(kernel_logger, "## (%d) - Finaliza el proceso por desconexión de IO (esperando)", pcb_esperando->pid);
+            terminar_proceso(pcb_esperando);
+            pthread_mutex_lock(&mutex_lista_io);
+            io = buscar_io_por_nombre(nombre_io_corresp);
+            if (io == NULL) break;
+            pthread_mutex_lock(&io->mutex_io);
+        }
+
+        // Limpiar IO
+        pthread_mutex_unlock(&io->mutex_io);  // 🔒 Desbloquear antes de destruir
+        list_remove_element(lista_io, io);
+        liberar_io(io);
+        pthread_mutex_unlock(&mutex_lista_io);
+    } else {
+        pthread_mutex_unlock(&io->mutex_io);
+        pthread_mutex_unlock(&mutex_lista_io);
+    }
 }
+
+
+

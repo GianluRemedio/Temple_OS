@@ -12,6 +12,8 @@ void iniciar_kernel(){
     cola_exec = list_create();
     cola_suspended_ready = list_create();
     cola_suspended_blocked = list_create();
+    cola_exit = list_create();
+    lista_cpu_pendientes = list_create();
 
     //iniciar semaforos
     sem_init(&sem_procesos_en_ready, 0, 0);

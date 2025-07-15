@@ -18,6 +18,11 @@ int main(int argc, char* argv[]) {
     cl_dispatch_fd = crear_conexion_cliente(IP_KERNEL, PUERTO_ESCUCHA_DISPATCH);
     // UNIRSE A KERNEL INTERRUPT
     cl_interrupt_fd = crear_conexion_cliente(IP_KERNEL, PUERTO_ESCUCHA_INTERRUPT);
+    if (cl_dispatch_fd == -1 || cl_interrupt_fd == -1) {
+    log_error(cpu_debug_logger, "Error al conectar con el kernel.");
+    return EXIT_FAILURE;
+    }
+
     log_info(cpu_debug_logger, "CPU iniciada");
     enviar_nombre_a_memoria();
     recibir_variables_para_traduccion_de_direcciones();

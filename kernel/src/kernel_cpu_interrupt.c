@@ -41,35 +41,16 @@ void mostrar_cpus_registradas() {
 
 void recibir_nombre_interrupt(int socket) {
     t_buffer* buffer = recibir_buffer(socket);
-    if (buffer == NULL) {
-        log_error(kernel_logger, "Error al recibir buffer con nombre de CPU.");
-        return;
-    }
-
-    char* nombre_interrupt = extraer_string(buffer);
-    char* copia_nombre = strdup(nombre_interrupt);
-
-    bool fd_correspondiente(void* ptr) {
-        t_cpu* cpu = (t_cpu*) ptr;
-        return cpu->socket_interrupt == socket;
-    }
-
-    t_cpu* cpu_encontrado = list_find(lista_cpu, fd_correspondiente);
-    if (cpu_encontrado != NULL) {
-        if (cpu_encontrado->nombre_cpu) {
-        free(cpu_encontrado->nombre_cpu);
-        }
-        cpu_encontrado->nombre_cpu = copia_nombre;
-    }
-    else {
-        log_warning(kernel_logger, "No se encontró una CPU con socket %d", socket);
-        free(copia_nombre);
-    }
-
-    free(nombre_interrupt);
-    liberar_buffer(buffer);
+    if (!buffer) return;
     mostrar_cpus_registradas();
+    char* nombre = extraer_string(buffer);
+    log_debug(kernel_log_debug,"recibi nombre de un interrupt");
+    emparejar_cpu_por_nombre(nombre, socket, false);
+
+    free(nombre);
+    liberar_buffer(buffer);
 }
+
 
 
 void enviar_interrupcion_a_cpu(int socket, int pid) {
@@ -86,34 +67,36 @@ void recibir_respuesta_de_interrupcion(int socket) {
     int pc = extraer_int(buffer);
 
     pthread_mutex_lock(&mutex_exec);
+    pthread_mutex_lock(&mutex_ready);
+
     t_pcb* pcb = buscar_pcb_en_cola(cola_exec, pid);
     if (pcb == NULL) {
-        log_error(kernel_logger, "PCB no encontrado en EXEC para actualizar PC por desalojo");
+        pthread_mutex_unlock(&mutex_ready);
         pthread_mutex_unlock(&mutex_exec);
+        log_error(kernel_logger, "PCB no encontrado en EXEC para actualizar PC por desalojo");
         liberar_buffer(buffer);
         return;
     }
 
     pcb->pc = pc;
+    mover_pcb_seguro(pcb, pcb->estado_actual, READY);
 
-    // Cambiar estado de EXEC a READY (requiere ambos mutexes)
-    pthread_mutex_lock(&mutex_ready);
-    cambiar_estado(pcb, READY);
     pthread_mutex_unlock(&mutex_ready);
     pthread_mutex_unlock(&mutex_exec);
 
-    sem_post(&sem_procesos_en_ready);
-
-    // Liberar CPU
+    pthread_mutex_lock(&mutex_lista_cpu);
     t_cpu* cpu = buscar_cpu_por_pid(pid);
-    if (cpu == NULL) {
-        log_error(kernel_logger, "CPU no encontrada para liberar por desalojo");
-    } else {
+    if (cpu) {
         cpu->ocupada = false;
         cpu->pid_en_ejecucion = -1;
+    } else {
+        log_error(kernel_logger, "CPU no encontrada para liberar por desalojo");
     }
+    pthread_mutex_unlock(&mutex_lista_cpu);
 
     sem_post(&sem_desalojo_completado);
     liberar_buffer(buffer);
 }
+
+
 

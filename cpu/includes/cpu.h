@@ -39,6 +39,7 @@ char* nombre_cpu;
 int program_counter;
 int pid_ejecutando;
 pthread_mutex_t mutex_hablar_con_memoria;
+pthread_mutex_t mutex_contexto_proceso;
 t_interrupcion interrupcion_actual;
 void liberar_recursos();
 

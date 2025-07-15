@@ -2,11 +2,14 @@
 bool ejecutando_proceso;
 
 void inicializar_cpu(){
+
     iniciar_config();
     iniciar_loggers();
     ejecutando_proceso = false;
     tlb=list_create();
     cache=list_create();
+    pthread_mutex_init(&mutex_contexto_proceso, NULL);
+
 }
 
 void iniciar_config(){
@@ -23,12 +26,14 @@ void iniciar_config(){
 
     // Intentar con ./cpu.config
     char config_path[PATH_MAX];
-    snprintf(config_path, sizeof(config_path), "%s/cpu.config", dir);
+    snprintf(config_path, sizeof(config_path), "%s/%s.config", dir, nombre_cpu);
+
     cpu_config = config_create(config_path);
 
     // Si no está, intentar con ../cpu.config
     if (cpu_config == NULL) {
-        snprintf(config_path, sizeof(config_path), "%s/../cpu.config", dir);
+        snprintf(config_path, sizeof(config_path), "%s/../%s.config", dir, nombre_cpu);
+
         cpu_config = config_create(config_path);
     }
 

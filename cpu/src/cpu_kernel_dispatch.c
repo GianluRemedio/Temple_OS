@@ -36,20 +36,25 @@ void recibir_proceso_de_kernel(int socket) {
         log_error(cpu_logger, "Error al recibir el proceso.");
         return;
     }
-    //no se como lo llames al pid que te manda kernel, pero el tp dice que te mando pid y pc del proceso :D
+
     int pid_recibido = extraer_int(buffer);
     int pc_inicial = extraer_int(buffer);
+
+    pthread_mutex_lock(&mutex_contexto_proceso);
     program_counter = pc_inicial;
     pid_ejecutando = pid_recibido;
-    log_info(cpu_logger, "Proceso recibido con PC inicial = %d", program_counter);
-    //creo hilo para ejecutar el proceso
-    pthread_t hilo_ejecucion_proceso;
-    pthread_create(&hilo_ejecucion_proceso,NULL,(void*)ejecutar_proceso,NULL);
-    pthread_detach(hilo_ejecucion_proceso);
-    ejecutando_proceso = true;
+    pthread_mutex_unlock(&mutex_contexto_proceso);
 
+    log_info(cpu_logger, "Proceso recibido con PC inicial = %d", pc_inicial);
+
+    pthread_t hilo_ejecucion_proceso;
+    pthread_create(&hilo_ejecucion_proceso, NULL, (void*)ejecutar_proceso, NULL);
+    pthread_detach(hilo_ejecucion_proceso);
+
+    ejecutando_proceso = true;
     liberar_buffer(buffer);
 }
+
 
 void enviar_syscall_de_finalizacion_proceso_a_kernel(int pid) {
     t_buffer* buffer = crear_buffer();
