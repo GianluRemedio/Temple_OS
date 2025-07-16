@@ -1,26 +1,34 @@
 #include "../includes/ejecutar_proceso.h"
 
-void* ejecutar_proceso() {
-    int pid_local, pc_local;
+void* ejecutar_proceso(void* argumentos){
+    int* args = (int*) argumentos;
+    int pid = args[0];
+    int pc = args[1];
+    free(args);
+    log_info(cpu_logger, "Ejecutando proceso con PID: %d y PC inicial: %d", pid, pc);
     pthread_mutex_lock(&mutex_contexto_proceso);
-    pid_local = pid_ejecutando;
-    pc_local = program_counter;
+    log_debug(cpu_logger,"pase mutex para actualizar pid_ejecutando en ejecutar proceso");
+    pid_ejecutando=pid;
     pthread_mutex_unlock(&mutex_contexto_proceso);
-    log_info(cpu_logger, "Ejecutando proceso con PID: %d y PC inicial: %d", pid_local, pc_local);
-
-    while (ejecutando_proceso) {
+    while (true) {
         pthread_mutex_lock(&mutex_contexto_proceso);
-        int pc_actual = program_counter;
+        bool seguir = ejecutando_proceso;
+        log_debug(cpu_logger,"seguir:%s", seguir ? "VERDADERO":"FALSO");
         pthread_mutex_unlock(&mutex_contexto_proceso);
-        log_info(cpu_logger, "## PID: %d - FETCH - Program Counter: %d", pid_local, pc_actual);
+        if (!seguir) break;
+
+        log_info(cpu_logger, "## PID: %d - FETCH - Program Counter: %d", pid, pc);
+
         pthread_mutex_lock(&mutex_hablar_con_memoria);
-        fetch_instruccion();
+        fetch_instruccion(pid, pc);
         int cod_op = recibir_operacion(socket_memoria_fd);
 
         if (cod_op != FETCH_INSTRUCCION_RESPUESTA) {
             pthread_mutex_unlock(&mutex_hablar_con_memoria);
             log_error(cpu_logger, "Error al recibir la instrucción de Memoria. Código de operación: %d", cod_op);
+            pthread_mutex_lock(&mutex_contexto_proceso);
             ejecutando_proceso = false;
+            pthread_mutex_unlock(&mutex_contexto_proceso);
             break;
         }
 
@@ -28,7 +36,9 @@ void* ejecutar_proceso() {
         pthread_mutex_unlock(&mutex_hablar_con_memoria);
         if (!instruccion) {
             log_error(cpu_logger, "No se pudo recibir la instrucción.");
+            pthread_mutex_lock(&mutex_contexto_proceso);
             ejecutando_proceso = false;
+            pthread_mutex_unlock(&mutex_contexto_proceso);
             break;
         }
 
@@ -36,11 +46,13 @@ void* ejecutar_proceso() {
         if (!operacion) {
             log_error(cpu_logger, "No se pudo leer la operación.");
             free(instruccion);
+            pthread_mutex_lock(&mutex_contexto_proceso);
             ejecutando_proceso = false;
+            pthread_mutex_unlock(&mutex_contexto_proceso);
             break;
         }
 
-        log_info(cpu_logger, "## PID: %d - Ejecutando: %s", pid_ejecutando, operacion);
+        log_info(cpu_logger, "## PID: %d - Ejecutando: %s", pid, operacion);
 
         if (strcmp(operacion, "NOOP") == 0) {
             // No hacer nada
@@ -49,8 +61,8 @@ void* ejecutar_proceso() {
             char* nuevo_pc_str = leer_palabra(instruccion, 1);
             if (nuevo_pc_str) {
                 int nuevo_pc = atoi(nuevo_pc_str);
-                program_counter = nuevo_pc;
-                log_info(cpu_logger, "Cambiando PC a %d", program_counter);
+                pc = nuevo_pc;
+                log_info(cpu_logger, "Cambiando PC a %d", pc);
                 free(nuevo_pc_str);
             } else {
                 log_error(cpu_logger, "No se pudo leer el nuevo PC.");
@@ -58,7 +70,7 @@ void* ejecutar_proceso() {
 
             free(operacion);
             free(instruccion);
-            checkear_interrupcion();
+            checkear_interrupcion(pid, pc);
             continue;
 
         }
@@ -71,37 +83,18 @@ void* ejecutar_proceso() {
                 int nro_pagina = direccion_logica / TAM_PAGINA;
                 int offset = direccion_logica % TAM_PAGINA;
 
-                char* contenido = buscar_en_cache(pid_ejecutando, nro_pagina);
+                char* contenido = buscar_en_cache(pid, nro_pagina);
                 if (contenido) {
-                    log_info(cpu_logger, "PID: %d - Cache Hit - Pagina: %d", pid_ejecutando, nro_pagina);
+                    log_info(cpu_logger, "PID: %d - Cache Hit - Pagina: %d", pid, nro_pagina);
                     char* valor_leido = strndup(contenido + offset, tamanio);
-                    log_info(cpu_logger, "PID: %d - Valor leído: %s", pid_ejecutando, valor_leido);
+                    log_info(cpu_logger, "PID: %d - Valor leído: %s", pid, valor_leido);
                     free(valor_leido);
                 } else {
-                    log_info(cpu_logger, "PID: %d - Cache Miss - Pagina: %d", pid_ejecutando, nro_pagina);
-                    int direccion_fisica = traducir_direccion_logica(direccion_logica, pid_ejecutando);
+                    log_info(cpu_logger, "PID: %d - Cache Miss - Pagina: %d", pid, nro_pagina);
+                    int direccion_fisica = traducir_direccion_logica(direccion_logica, pid);
                     if (direccion_fisica != -1) {
-                        leer_memoria(direccion_fisica,tamanio,nro_pagina);
-                        // t_buffer* buffer = crear_buffer();
-                        // agregar_int_a_buffer(buffer, pid_ejecutando);
-                        // agregar_int_a_buffer(buffer, direccion_fisica);
-                        // agregar_int_a_buffer(buffer, tamanio);
-                        // t_paquete* paquete = crear_paquete_con_codigo_de_operacion(LEER_MEMORIA, buffer);
-                        // enviar_paquete(paquete, socket_memoria_fd);
-                        // liberar_paquete(paquete);
+                        leer_memoria(direccion_fisica,tamanio,nro_pagina,pid);
 
-                        // int cod_op = recibir_operacion(socket_memoria_fd);
-                        // if (cod_op == RESPUESTA_LECTURA) {
-                        //     t_buffer* respuesta = recibir_buffer(socket_memoria_fd);
-                        //     char* valor_leido = extraer_string(respuesta);
-                        //     agregar_a_cache(pid_ejecutando, nro_pagina, valor_leido, false);
-                        //     log_info(cpu_logger, "PID: %d - Cache Add - Pagina: %d", pid_ejecutando, nro_pagina);
-                        //     log_info(cpu_logger, "PID: %d - Valor leído: %s", pid_ejecutando, valor_leido);
-                        //     liberar_buffer(respuesta);
-                        //     free(valor_leido);
-                        // } else {
-                        //     log_error(cpu_logger, "Error al recibir respuesta de lectura.");
-                        // }
                     } else {
                         log_error(cpu_logger, "No se pudo traducir la dirección lógica %d", direccion_logica);
                     }
@@ -122,22 +115,22 @@ void* ejecutar_proceso() {
                 int offset = direccion_logica % TAM_PAGINA;
                 int longitud = strlen(valor); // asumimos que querés escribir todo el string
 
-                char* contenido = buscar_en_cache(pid_ejecutando, nro_pagina);
+                char* contenido = buscar_en_cache(pid, nro_pagina);
                 if (contenido) {
-                    log_info(cpu_logger, "PID: %d - Cache Hit - Pagina: %d", pid_ejecutando, nro_pagina);
-                    agregar_a_cache(pid_ejecutando, nro_pagina, valor, offset, longitud, true);
+                    log_info(cpu_logger, "PID: %d - Cache Hit - Pagina: %d", pid, nro_pagina);
+                    agregar_a_cache(pid, nro_pagina, valor, offset, longitud, true);
                 } else {
-                    log_info(cpu_logger, "PID: %d - Cache Miss - Pagina: %d", pid_ejecutando, nro_pagina);
-                    int direccion_fisica = traducir_direccion_logica(direccion_logica, pid_ejecutando);
+                    log_info(cpu_logger, "PID: %d - Cache Miss - Pagina: %d", pid, nro_pagina);
+                    int direccion_fisica = traducir_direccion_logica(direccion_logica, pid);
                     if (direccion_fisica != -1) {
-                        leer_memoria(direccion_fisica - offset, TAM_PAGINA, nro_pagina); // leer página completa
-                        agregar_a_cache(pid_ejecutando, nro_pagina, valor, offset, longitud, true);
+                        leer_memoria(direccion_fisica - offset, TAM_PAGINA, nro_pagina, pid); // leer página completa
+                        agregar_a_cache(pid, nro_pagina, valor, offset, longitud, true);
                     } else {
                         log_error(cpu_logger, "No se pudo traducir la dirección lógica %d", direccion_logica);
                     }
                 }
 
-                log_info(cpu_logger, "PID: %d - WRITE - Dir. Lógica: %d - Valor: %s", pid_ejecutando, direccion_logica, valor);
+                log_info(cpu_logger, "PID: %d - WRITE - Dir. Lógica: %d - Valor: %s", pid, direccion_logica, valor);
             } else {
                 log_error(cpu_logger, "Error al leer parámetros de WRITE.");
             }
@@ -146,16 +139,19 @@ void* ejecutar_proceso() {
         }
 
          else if (strcmp(operacion, "DUMP_MEMORY") == 0) {
-            enviar_syscall_dump_kernel(pid_ejecutando,program_counter+1);
-            limpiar_cache_de_pid(pid_ejecutando);
-            limpiar_tlb_de_pid(pid_ejecutando);
+            enviar_syscall_dump_kernel(pid,pc+1);
+            limpiar_cache_de_pid(pid);
+            limpiar_tlb_de_pid(pid);
+            pthread_mutex_lock(&mutex_contexto_proceso);
+            pid_ejecutando=-1;
             ejecutando_proceso = false;
+            pthread_mutex_unlock(&mutex_contexto_proceso);
         } else if (strcmp(operacion, "INIT_PROC") == 0) {
             char* nombre_archivo = leer_palabra(instruccion, 1);
             char* tamanio_str = leer_palabra(instruccion, 2);
             if (nombre_archivo && tamanio_str) {
                 int tamanio = atoi(tamanio_str);
-                enviar_syscall_iniciar_proceso_a_kernel(pid_ejecutando, nombre_archivo, tamanio);
+                enviar_syscall_iniciar_proceso_a_kernel(pid, nombre_archivo, tamanio);
             } else {
                 log_error(cpu_logger, "Error al leer parámetros de INIT_PROC.");
             }
@@ -168,10 +164,13 @@ void* ejecutar_proceso() {
             if (dispositivo && tiempo_str) {
                 int tiempo = atoi(tiempo_str);
                 log_info(cpu_logger, "Esperando I/O en dispositivo %s durante %d ms", dispositivo, tiempo);
-                enviar_syscall_de_io_a_kernel(pid_ejecutando, program_counter+1, dispositivo, tiempo);
-                limpiar_cache_de_pid(pid_ejecutando);
-                limpiar_tlb_de_pid(pid_ejecutando);
+                enviar_syscall_de_io_a_kernel(pid, pc+1, dispositivo, tiempo);
+                limpiar_cache_de_pid(pid);
+                limpiar_tlb_de_pid(pid);
+                pthread_mutex_lock(&mutex_contexto_proceso);
+                pid_ejecutando=-1;
                 ejecutando_proceso = false;
+                pthread_mutex_unlock(&mutex_contexto_proceso);
             } else {
                 log_error(cpu_logger, "Error al leer parámetros de IO.");
             }
@@ -179,12 +178,14 @@ void* ejecutar_proceso() {
             free(tiempo_str);
 
         } else if (strcmp(operacion, "EXIT") == 0) {
-            log_info(cpu_logger, "Proceso %d finalizado.", pid_ejecutando);
-            limpiar_cache_de_pid(pid_ejecutando);
-            limpiar_tlb_de_pid(pid_ejecutando);
-
-            enviar_syscall_de_finalizacion_proceso_a_kernel(pid_ejecutando);
+            log_info(cpu_logger, "Proceso %d finalizado.", pid);
+            limpiar_cache_de_pid(pid);
+            limpiar_tlb_de_pid(pid);
+            enviar_syscall_de_finalizacion_proceso_a_kernel(pid);
+            pthread_mutex_lock(&mutex_contexto_proceso);
+            pid_ejecutando=-1;
             ejecutando_proceso = false;
+            pthread_mutex_unlock(&mutex_contexto_proceso);
 
         } else {
             log_error(cpu_logger, "Instrucción desconocida: %s", operacion);
@@ -193,16 +194,20 @@ void* ejecutar_proceso() {
         free(operacion);
         free(instruccion);
         log_debug(cpu_logger,"aumento pc y checkeo interrupciones");
-        program_counter++;
-        checkear_interrupcion();
-        if (!ejecutando_proceso) break;
+        pc++;
+        pthread_mutex_lock(&mutex_contexto_proceso);
+        seguir = ejecutando_proceso;
+        pthread_mutex_unlock(&mutex_contexto_proceso);
+        if (!seguir) break;
+
+        checkear_interrupcion(pid, pc);
 
     }
-    log_debug(cpu_logger,"pid actual:%d", pid_ejecutando);
-    // if (pid_ejecutando != -1) {
-    //     limpiar_tlb_de_pid(pid_ejecutando);
-    //     limpiar_cache_de_pid(pid_ejecutando);
-    // }
+
+    pthread_mutex_lock(&mutex_hilo_ejecutar);
+    hilo_ejecutar_activo = false;
+    pthread_mutex_unlock(&mutex_hilo_ejecutar);
+
     return NULL;
 
 }
@@ -222,19 +227,19 @@ char* leer_palabra(char* instruccion, int palabra_numero) {
     string_array_destroy(partes); // Liberamos el array de strings
     return palabra;
 }
-void checkear_interrupcion() {
+void checkear_interrupcion(int pid, int pc) {
     pthread_mutex_lock(&mutex_interrupcion);
     pthread_mutex_lock(&mutex_contexto_proceso);
 
-    if (interrupcion_actual.hay_interrupcion && interrupcion_actual.pid == pid_ejecutando) {
-        log_info(cpu_logger, "## (%d) - Desalojado por interrupción", pid_ejecutando);
-        enviar_respuesta_interrupcion(interrupcion_actual.socket);
+    if (interrupcion_actual.hay_interrupcion && interrupcion_actual.pid == pid) {
+        log_info(cpu_logger, "## (%d) - Desalojado por interrupción", pid);
+        enviar_respuesta_interrupcion(interrupcion_actual.socket, pid, pc);
         interrupcion_actual.hay_interrupcion = false;
         ejecutando_proceso = false;
-        limpiar_cache_de_pid(pid_ejecutando);
-        limpiar_tlb_de_pid(pid_ejecutando);
-        program_counter = 0;
-        pid_ejecutando = -1;
+        limpiar_cache_de_pid(pid);
+        limpiar_tlb_de_pid(pid);
+        // pc = 0;
+        // pid = -1;
     }
 
     pthread_mutex_unlock(&mutex_contexto_proceso);
@@ -242,9 +247,9 @@ void checkear_interrupcion() {
 }
 
 
-void leer_memoria(int direccion_fisica, int tamanio, int nro_pagina) {
+void leer_memoria(int direccion_fisica, int tamanio, int nro_pagina, int pid){
     t_buffer* buffer = crear_buffer();
-    agregar_int_a_buffer(buffer, pid_ejecutando);
+    agregar_int_a_buffer(buffer, pid);
     agregar_int_a_buffer(buffer, direccion_fisica);
     agregar_int_a_buffer(buffer, tamanio);
 
@@ -257,10 +262,10 @@ void leer_memoria(int direccion_fisica, int tamanio, int nro_pagina) {
         t_buffer* respuesta = recibir_buffer(socket_memoria_fd);
         char* valor_leido = extraer_string(respuesta); // debe ser de tamaño TAM_PAGINA
 
-        agregar_a_cache(pid_ejecutando, nro_pagina, valor_leido, 0, TAM_PAGINA, false);
+        agregar_a_cache(pid, nro_pagina, valor_leido, 0, TAM_PAGINA, false);
 
-        log_info(cpu_logger, "PID: %d - Cache Add - Pagina: %d", pid_ejecutando, nro_pagina);
-        log_info(cpu_logger, "PID: %d - Valor leído: %s", pid_ejecutando, valor_leido);
+        log_info(cpu_logger, "PID: %d - Cache Add - Pagina: %d", pid, nro_pagina);
+        log_info(cpu_logger, "PID: %d - Valor leído: %s", pid, valor_leido);
 
         liberar_buffer(respuesta);
         free(valor_leido);

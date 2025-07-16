@@ -76,23 +76,23 @@ bool mover_pcb_seguro(t_pcb* pcb, EstadoProceso origen, EstadoProceso destino) {
     if (destino == READY) sem_post(&sem_procesos_en_ready);
     if (destino == NEW || destino == SUSPENDED_READY)
         sem_post(&sem_procesos_en_new_o_suspended);
-    log_info(kernel_logger,"## (%d) Pasa del estado %s al estado %s", pcb->pid, estado_a_string(origen), estado_a_string(destino));
+    log_info_seguro(kernel_logger,"## (%d) Pasa del estado %s al estado %s", pcb->pid, estado_a_string(origen), estado_a_string(destino));
     return true;
 }
 
 t_pcb* crear_pcb(int tamanio, char* nombre_archivo) {
     if (tamanio < 0) {
-        log_error(kernel_logger, "Error: Tamaño del PCB debe ser mayor que 0");
+        log_error_seguro(kernel_logger, "Error: Tamaño del PCB debe ser mayor que 0");
         return NULL;
     }
     if (nombre_archivo == NULL) {
-        log_error(kernel_logger, "Error: Nombre de archivo no puede ser NULL");
+        log_error_seguro(kernel_logger, "Error: Nombre de archivo no puede ser NULL");
         return NULL;
     }
 
     t_pcb* pcb = malloc(sizeof(t_pcb));
     if (pcb == NULL) {
-        log_error(kernel_logger, "Error: No se pudo asignar memoria para el PCB");
+        log_error_seguro(kernel_logger, "Error: No se pudo asignar memoria para el PCB");
         return NULL;
     }
 
@@ -124,7 +124,7 @@ t_pcb* crear_pcb(int tamanio, char* nombre_archivo) {
     pthread_mutex_unlock(&mutex_new);
     sem_post(&sem_procesos_en_new_o_suspended);
 
-    log_info(kernel_logger, "(%d) Se crea el proceso - Estado: NEW", pcb->pid);
+    log_info_seguro(kernel_logger, "(%d) Se crea el proceso - Estado: NEW", pcb->pid);
     return pcb;
 }
 
@@ -145,7 +145,7 @@ const char* estado_a_string(EstadoProceso estado) {
 
 // Loggear el cambio de estado
 void loggear_cambio_estado(t_pcb* pcb, EstadoProceso estado_anterior, EstadoProceso estado_nuevo) {
-    log_info(kernel_logger, "## PID: %d - Pasa del estado %s al estado %s",
+    log_info_seguro(kernel_logger, "## PID: %d - Pasa del estado %s al estado %s",
              pcb->pid,
              estado_a_string(estado_anterior),
              estado_a_string(estado_nuevo));

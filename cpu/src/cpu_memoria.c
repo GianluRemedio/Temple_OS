@@ -19,12 +19,12 @@ void atender_cpu_memoria(){
 		}
 	}
 }
-void fetch_instruccion() {
-    log_info(cpu_logger, "Solicitando instrucción en PC=%d", program_counter);
+void fetch_instruccion(int pid, int pc) {
+    log_info(cpu_logger, "Solicitando instrucción en PC=%d", pc);
 
     t_buffer* buffer = crear_buffer();
-    agregar_int_a_buffer(buffer, pid_ejecutando);
-    agregar_int_a_buffer(buffer, program_counter);
+    agregar_int_a_buffer(buffer, pid);
+    agregar_int_a_buffer(buffer, pc);
 
     t_paquete* paquete = crear_paquete_con_codigo_de_operacion(FETCH_INSTRUCCION, buffer);
     enviar_paquete(paquete, socket_memoria_fd);

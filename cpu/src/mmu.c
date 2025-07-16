@@ -10,13 +10,18 @@ pthread_mutex_t mutex_cache = PTHREAD_MUTEX_INITIALIZER;
 
 bool es_entrada_tlb_del_pid(void* elemento) {
     entrada_tlb* e = (entrada_tlb*) elemento;
-    return e->pid == pid_ejecutando;
+    pthread_mutex_lock(&mutex_contexto_proceso);
+    bool respuesta= e->pid == pid_ejecutando;
+    pthread_mutex_unlock(&mutex_contexto_proceso);
+    return respuesta;
 }
 
 bool es_entrada_cache_del_pid(void* elemento) {
     entrada_cache* e = (entrada_cache*) elemento;
-    if(e->pid == pid_ejecutando) log_debug(cpu_logger,"elimine una entrada");
-    return e->pid == pid_ejecutando;
+    pthread_mutex_lock(&mutex_contexto_proceso);
+    bool respuesta= e->pid == pid_ejecutando;
+    pthread_mutex_unlock(&mutex_contexto_proceso);
+    return respuesta;
 }
 // -------------------- TLB --------------------
 

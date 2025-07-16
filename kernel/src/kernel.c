@@ -29,7 +29,7 @@ int main(int argc, char* argv[]) {
 
         //?me hace dudar esto
     if (escucha_io_fd == -1 || escucha_dispatch_fd == -1 || escucha_interrupt_fd == -1) {
-        log_error(kernel_logger, "Error al iniciar uno o más servidores");
+        log_error_seguro(kernel_logger, "Error al iniciar uno o más servidores");
         exit(EXIT_FAILURE);
     }
 
@@ -37,7 +37,7 @@ int main(int argc, char* argv[]) {
 
     // Hilo para aceptar múltiples IO
     pthread_t hilo_escucha_io;
-    log_debug(kernel_log_debug,"creando hilo para escuchar conexiones io");
+    log_debug_seguro(kernel_log_debug,"creando hilo para escuchar conexiones io");
     pthread_create(&hilo_escucha_io, NULL, escuchar_conexiones_io, NULL);
     pthread_detach(hilo_escucha_io);
 
@@ -74,7 +74,7 @@ void* escuchar_conexiones_io(void* _) {
     while (1) {
         int socket_io = esperar_cliente(escucha_io_fd, kernel_logger);
         if (socket_io != -1) {
-            log_info(kernel_logger, "Se conectó un nuevo módulo IO");
+            log_info_seguro(kernel_logger, "Se conectó un nuevo módulo IO");
 
             // t_io* nuevo_io = crear_io(socket_io);
             // anadir_io(nuevo_io);
@@ -84,14 +84,14 @@ void* escuchar_conexiones_io(void* _) {
             int* fd_io = malloc(sizeof(int));
 
             if (fd_io == NULL) {
-                log_error(kernel_logger, "Fallo al reservar memoria para socket IO");
+                log_error_seguro(kernel_logger, "Fallo al reservar memoria para socket IO");
                 close(socket_io);
                 continue;
             }
             *fd_io = socket_io;
 
             if (pthread_create(&hilo_io, NULL, atender_kernel_io, fd_io) != 0) {
-                log_error(kernel_logger, "Fallo al crear hilo para IO");
+                log_error_seguro(kernel_logger, "Fallo al crear hilo para IO");
                 free(fd_io);
                 close(socket_io);
                 continue;
@@ -107,7 +107,7 @@ void* escuchar_conexiones_dispatch(void* _) {
     while (1) {
         int socket_dispatch = esperar_cliente(escucha_dispatch_fd, kernel_logger);
         if (socket_dispatch != -1) {
-            log_info(kernel_logger, "Se conectó una nueva CPU - Dispatch");
+            log_info_seguro(kernel_logger, "Se conectó una nueva CPU - Dispatch");
 
             pthread_t hilo_dispatch;
             int* fd_dispatch = malloc(sizeof(int));
@@ -115,7 +115,7 @@ void* escuchar_conexiones_dispatch(void* _) {
             pthread_create(&hilo_dispatch, NULL, atender_kernel_cpu_dispatch, fd_dispatch);
             pthread_detach(hilo_dispatch);
         } else {
-            log_error(kernel_logger, "Error al recibir el nombre de la CPU.");
+            log_error_seguro(kernel_logger, "Error al recibir el nombre de la CPU.");
             close(socket_dispatch);
         }
     }
@@ -126,7 +126,7 @@ void* escuchar_conexiones_interrupt(void* _) {
     while (1) {
         int socket_interrupt = esperar_cliente(escucha_interrupt_fd, kernel_logger);
         if (socket_interrupt != -1) {
-            log_info(kernel_logger, "Se conectó una nueva CPU - Interrupt");
+            log_info_seguro(kernel_logger, "Se conectó una nueva CPU - Interrupt");
 
             pthread_t hilo_interrupt;
             int* fd_interrupt = malloc(sizeof(int));
@@ -149,7 +149,7 @@ void* esperar_enter_para_iniciar(void* _) {
 
         if (!continuar) break;
 
-        printf("\rPresione ENTER para empezar el planificador de largo plazo...\n");
+        log_info_seguro(kernel_logger,"\rPresione ENTER para empezar el planificador de largo plazo...\n");
         fflush(stdout);
 
         fd_set set;
@@ -161,7 +161,7 @@ void* esperar_enter_para_iniciar(void* _) {
 
         int rv = select(STDIN_FILENO + 1, &set, NULL, NULL, &timeout);
         if (rv == -1) {
-            perror("select");
+            log_error_seguro(kernel_logger,"select");
             break;
         } else if (rv == 0) {
             continue;
@@ -173,7 +173,7 @@ void* esperar_enter_para_iniciar(void* _) {
                     pthread_mutex_unlock(&mutex_estado_global);
                     break;
                 } else {
-                    printf("\nEntrada no válida. Presione solo ENTER para continuar.\n");
+                    log_info_seguro(kernel_logger,"\nEntrada no válida. Presione solo ENTER para continuar.\n");
                 }
             }
         }

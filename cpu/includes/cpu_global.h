@@ -48,13 +48,19 @@ extern int cl_dispatch_fd;
 extern int cl_interrupt_fd;
 
 extern char* nombre_cpu;
-extern int program_counter;
+// extern int program_counter;
 extern int pid_ejecutando;
 
 extern bool ejecutando_proceso;
 extern pthread_mutex_t mutex_interrupcion;
 extern pthread_mutex_t mutex_hablar_con_memoria;
 extern pthread_mutex_t mutex_contexto_proceso;
+
+extern pthread_t hilo_ejecutar_proceso;
+extern bool hilo_ejecutar_activo;
+extern pthread_mutex_t mutex_hilo_ejecutar;
+
+
 extern t_list* tlb;
 extern t_list* cache;
 #endif

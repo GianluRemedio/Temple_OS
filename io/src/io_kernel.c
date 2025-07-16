@@ -44,7 +44,7 @@ void recibir_bloqueo(int socket) {
     // Log obligatorio
     log_info(io_logger, "## PID: %d - Inicio de IO - Tiempo: %d", pid, tiempo_bloqueo);
 
-    usleep(tiempo_bloqueo*1000);// Simula el bloqueo del IO
+    usleep(tiempo_bloqueo);// Simula el bloqueo del IO
     //TODO: VER SI EL SLEEP DEBE SER DIRECTAMENTE EL TIEMPO DE BLOQUEO O SI SE DEBE MULTIPLICAR POR 1000
     // Enviar confirmación de fin de IO
     log_info(io_logger, "## PID: %d - Fin de IO", pid);

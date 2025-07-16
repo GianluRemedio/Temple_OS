@@ -14,12 +14,12 @@ void* atender_kernel_cpu_interrupt(void* arg){
             recibir_respuesta_de_interrupcion(fd_interrupt);
             break;
 		case -1:
-			log_error(kernel_logger, "DESCONEXION CPU - INTERRUPT.");
+			log_error_seguro(kernel_logger, "DESCONEXION CPU - INTERRUPT.");
 			salida = 0;
 		//  exit(EXIT_FAILURE);
 			break;
 		default:
-			log_warning(kernel_logger,"Operacion desconocida. No quieras meter la pata");
+			log_warning_seguro(kernel_logger,"Operacion desconocida. No quieras meter la pata");
 			break;
 		}
 	}
@@ -27,16 +27,16 @@ void* atender_kernel_cpu_interrupt(void* arg){
 return NULL;
 }
 void mostrar_cpus_registradas() {
-    log_info(kernel_logger, "------ CPUs Registradas ------");
+    log_info_seguro(kernel_logger, "------ CPUs Registradas ------");
 
     for (int i = 0; i < list_size(lista_cpu); i++) {
         t_cpu* cpu = list_get(lista_cpu, i);
-        log_info(kernel_logger, "CPU %d: Nombre=%s | Dispatch FD=%d | Interrupt FD=%d",
+        log_info_seguro(kernel_logger, "CPU %d: Nombre=%s | Dispatch FD=%d | Interrupt FD=%d",
                  i + 1, cpu->nombre_cpu ? cpu->nombre_cpu : "(NULL)",
                  cpu->socket_dispatch, cpu->socket_interrupt);
     }
 
-    log_info(kernel_logger, "------------------------------");
+    log_info_seguro(kernel_logger, "------------------------------");
 }
 
 void recibir_nombre_interrupt(int socket) {
@@ -44,7 +44,7 @@ void recibir_nombre_interrupt(int socket) {
     if (!buffer) return;
     mostrar_cpus_registradas();
     char* nombre = extraer_string(buffer);
-    log_debug(kernel_log_debug,"recibi nombre de un interrupt");
+    log_debug_seguro(kernel_log_debug,"recibi nombre de un interrupt");
     emparejar_cpu_por_nombre(nombre, socket, false);
 
     free(nombre);
@@ -73,7 +73,7 @@ void recibir_respuesta_de_interrupcion(int socket) {
     if (pcb == NULL) {
         pthread_mutex_unlock(&mutex_ready);
         pthread_mutex_unlock(&mutex_exec);
-        log_error(kernel_logger, "PCB no encontrado en EXEC para actualizar PC por desalojo");
+        log_error_seguro(kernel_logger, "PCB no encontrado en EXEC para actualizar PC por desalojo");
         liberar_buffer(buffer);
         return;
     }
@@ -90,7 +90,7 @@ void recibir_respuesta_de_interrupcion(int socket) {
         cpu->ocupada = false;
         cpu->pid_en_ejecucion = -1;
     } else {
-        log_error(kernel_logger, "CPU no encontrada para liberar por desalojo");
+        log_error_seguro(kernel_logger, "CPU no encontrada para liberar por desalojo");
     }
     pthread_mutex_unlock(&mutex_lista_cpu);
 

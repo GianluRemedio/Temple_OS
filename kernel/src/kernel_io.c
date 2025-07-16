@@ -86,7 +86,7 @@ t_instancia_io* buscar_instancia_por_pid_bloqueado(t_list* instancias, int pid) 
 
 void* atender_kernel_io(void* arg) {
     int fd_io = *((int*)arg);
-    log_debug(kernel_log_debug, "Hilo IO creado para socket %d", fd_io);
+    log_debug_seguro(kernel_log_debug, "Hilo IO creado para socket %d", fd_io);
     free(arg);
 
     char* nombre_io_correspondiente = NULL;
@@ -94,11 +94,11 @@ void* atender_kernel_io(void* arg) {
 
     while (salida) {
         int cod_op = recibir_operacion(fd_io);
-        log_debug(kernel_log_debug, "Recibiendo operacion socket:%d", fd_io);
+        log_debug_seguro(kernel_log_debug, "Recibiendo operacion socket:%d", fd_io);
 
         switch (cod_op) {
             case ENVIAR_NOMBRE_DE_IO_A_KERNEL:
-                log_debug(kernel_log_debug, "Recibiendo nombre de IO desde socket %d", fd_io);
+                log_debug_seguro(kernel_log_debug, "Recibiendo nombre de IO desde socket %d", fd_io);
                 recibir_nombre_io(fd_io, &nombre_io_correspondiente);
                 break;
 
@@ -106,7 +106,7 @@ void* atender_kernel_io(void* arg) {
                 if (nombre_io_correspondiente != NULL) {
                     recibir_fin_io(fd_io, nombre_io_correspondiente);
                 } else {
-                    log_error(kernel_logger, "Nombre de IO no definido al recibir FIN_IO");
+                    log_error_seguro(kernel_logger, "Nombre de IO no definido al recibir FIN_IO");
                 }
                 break;
 
@@ -116,7 +116,7 @@ void* atender_kernel_io(void* arg) {
                 break;
 
             default:
-                log_warning(kernel_logger, "Operación desconocida recibida. %d", cod_op);
+                log_warning_seguro(kernel_logger, "Operación desconocida recibida. %d", cod_op);
                 break;
         }
     }
@@ -131,21 +131,21 @@ void* atender_kernel_io(void* arg) {
 void recibir_nombre_io(int fd, char** nombre_io_atender) {
     t_buffer* buffer = recibir_buffer(fd);
     if (buffer == NULL) {
-        log_error(kernel_logger, "Error al recibir buffer con nombre de IO.");
+        log_error_seguro(kernel_logger, "Error al recibir buffer con nombre de IO.");
         return;
     }
 
     char* nombre_io = extraer_string(buffer);
-    log_debug(kernel_log_debug, "Nombre recibido: %s", nombre_io);
+    log_debug_seguro(kernel_log_debug, "Nombre recibido: %s", nombre_io);
 
     pthread_mutex_lock(&mutex_lista_io);
     t_io* io = buscar_io_por_nombre(nombre_io);
 
     if (io == NULL) {
-        log_debug(kernel_log_debug, "IO %s no encontrado, se creará uno nuevo", nombre_io);
+        log_debug_seguro(kernel_log_debug, "IO %s no encontrado, se creará uno nuevo", nombre_io);
         io = crear_io(nombre_io);
         if (io == NULL) {
-            log_error(kernel_logger, "No se pudo crear IO");
+            log_error_seguro(kernel_logger, "No se pudo crear IO");
             free(nombre_io);
             liberar_buffer(buffer);
             pthread_mutex_unlock(&mutex_lista_io);
@@ -154,11 +154,11 @@ void recibir_nombre_io(int fd, char** nombre_io_atender) {
         list_add(lista_io, io);
     }
 
-    log_debug(kernel_log_debug, "IO %s ya registrado, se añadirá nueva instancia", nombre_io);
+    log_debug_seguro(kernel_log_debug, "IO %s ya registrado, se añadirá nueva instancia", nombre_io);
 
     t_instancia_io* instancia = crear_instancia_io(fd);
     if (instancia == NULL) {
-        log_error(kernel_logger, "No se pudo crear instancia de IO");
+        log_error_seguro(kernel_logger, "No se pudo crear instancia de IO");
         liberar_buffer(buffer);
         pthread_mutex_unlock(&mutex_lista_io);
         return;
@@ -169,7 +169,7 @@ void recibir_nombre_io(int fd, char** nombre_io_atender) {
     pthread_mutex_unlock(&io->mutex_io);
     pthread_mutex_unlock(&mutex_lista_io);
     //TODO: QUE SI HAY PROCESOS ESPERANDO PARA USAR LA IO, QUE RECIBA ALGUNO
-    log_debug(kernel_log_debug, "Instancia IO añadida a lista de instancias del IO %s", nombre_io);
+    log_debug_seguro(kernel_log_debug, "Instancia IO añadida a lista de instancias del IO %s", nombre_io);
 
     *nombre_io_atender = strdup(nombre_io);
     free(nombre_io);
@@ -180,7 +180,7 @@ void recibir_nombre_io(int fd, char** nombre_io_atender) {
 void recibir_fin_io(int socket, char* nombre_io) {
     t_buffer* buffer = recibir_buffer(socket);
     if (buffer == NULL) {
-        log_error(kernel_logger, "Error al recibir buffer de fin de IO.");
+        log_error_seguro(kernel_logger, "Error al recibir buffer de fin de IO.");
         return;
     }
 
@@ -188,7 +188,7 @@ void recibir_fin_io(int socket, char* nombre_io) {
     liberar_buffer(buffer);
 
     if (nombre_io == NULL) {
-        log_error(kernel_logger, "Nombre de IO nulo al recibir fin de IO.");
+        log_error_seguro(kernel_logger, "Nombre de IO nulo al recibir fin de IO.");
         return;
     }
 
@@ -225,17 +225,17 @@ t_instancia_io* buscar_instancia_io_por_socket(int socket, t_list* lista_de_inst
 
 
 void manejar_desconexion_io(int socket, char* nombre_io_corresp) {
-    log_error(kernel_logger, "IO desconectado.");
+    log_error_seguro(kernel_logger, "IO desconectado.");
 
     if (nombre_io_corresp == NULL) {
-        log_error(kernel_logger, "Fallo al tratar de utilizar nombre del io");
+        log_error_seguro(kernel_logger, "Fallo al tratar de utilizar nombre del io");
         return;
     }
 
     pthread_mutex_lock(&mutex_lista_io);
     t_io* io = buscar_io_por_nombre(nombre_io_corresp);
     if (io == NULL) {
-        log_error(kernel_logger, "No se pudo encontrar el IO para el nombre %s", nombre_io_corresp);
+        log_error_seguro(kernel_logger, "No se pudo encontrar el IO para el nombre %s", nombre_io_corresp);
         pthread_mutex_unlock(&mutex_lista_io);
         return;
     }
@@ -243,7 +243,7 @@ void manejar_desconexion_io(int socket, char* nombre_io_corresp) {
     pthread_mutex_lock(&io->mutex_io);
     t_instancia_io* instancia = buscar_instancia_io_por_socket(socket, io->lista_instancias_io);
     if (instancia == NULL) {
-        log_error(kernel_logger, "No se pudo encontrar instancia de io para socket:%d", socket);
+        log_error_seguro(kernel_logger, "No se pudo encontrar instancia de io para socket:%d", socket);
         pthread_mutex_unlock(&io->mutex_io);
         pthread_mutex_unlock(&mutex_lista_io);
         return;
@@ -256,7 +256,7 @@ void manejar_desconexion_io(int socket, char* nombre_io_corresp) {
         pthread_mutex_unlock(&io->mutex_io);
         pthread_mutex_unlock(&mutex_lista_io);
         terminar_proceso(pcb);
-        log_info(kernel_logger, "## (%d) - Finaliza el proceso por desconexión de IO (en ejecución)", pcb->pid);
+        log_info_seguro(kernel_logger, "## (%d) - Finaliza el proceso por desconexión de IO (en ejecución)", pcb->pid);
         return;
     }
 
@@ -270,7 +270,7 @@ void manejar_desconexion_io(int socket, char* nombre_io_corresp) {
             t_pcb* pcb_esperando = list_remove(io->lista_procesos_esperando_io, 0);
             pthread_mutex_unlock(&io->mutex_io);
             pthread_mutex_unlock(&mutex_lista_io);
-            log_info(kernel_logger, "## (%d) - Finaliza el proceso por desconexión de IO (esperando)", pcb_esperando->pid);
+            log_info_seguro(kernel_logger, "## (%d) - Finaliza el proceso por desconexión de IO (esperando)", pcb_esperando->pid);
             terminar_proceso(pcb_esperando);
             pthread_mutex_lock(&mutex_lista_io);
             io = buscar_io_por_nombre(nombre_io_corresp);

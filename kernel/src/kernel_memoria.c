@@ -55,7 +55,7 @@ void recibir_confirmacion_inicializacion(int socket_memoria, t_pcb* pcb) {
     int pid = extraer_int(buffer);
 
     if (pid != pcb->pid) {
-        log_error(kernel_logger, "PID %d - Confirmación de Memoria para PID %d no coincide con el PCB actual.", pid, pcb->pid);
+        log_error_seguro(kernel_logger, "PID %d - Confirmación de Memoria para PID %d no coincide con el PCB actual.", pid, pcb->pid);
         liberar_buffer(buffer);
         return;
     }
@@ -63,7 +63,7 @@ void recibir_confirmacion_inicializacion(int socket_memoria, t_pcb* pcb) {
 
     if (pcb != NULL) {
         if (pcb->estado_actual != NEW && pcb->estado_actual != SUSPENDED_READY) {
-            log_error(kernel_logger, "PID %d - No se puede confirmar inicialización, el proceso no está en estado NEW o SUSPENDED_READY. Estado actual: %s",  pid, estado_a_string(pcb->estado_actual));
+            log_error_seguro(kernel_logger, "PID %d - No se puede confirmar inicialización, el proceso no está en estado NEW o SUSPENDED_READY. Estado actual: %s",  pid, estado_a_string(pcb->estado_actual));
             pcb->inicializado_en_memoria = false;
             liberar_buffer(buffer);
             return;
@@ -79,10 +79,10 @@ void recibir_confirmacion_inicializacion(int socket_memoria, t_pcb* pcb) {
                 pthread_mutex_unlock(&mutex_estado_global);
             }
     	}
-        log_info(kernel_logger, "PID %d - Confirmación de Memoria: %s", pid, confirmacion == 1 ? "OK" : "RECHAZADO");
+        log_info_seguro(kernel_logger, "PID %d - Confirmación de Memoria: %s", pid, confirmacion == 1 ? "OK" : "RECHAZADO");
 	}
 	else {
-        log_error(kernel_logger, "No se encontró el PCB para PID %d.", pid);
+        log_error_seguro(kernel_logger, "No se encontró el PCB para PID %d.", pid);
 
     }
 

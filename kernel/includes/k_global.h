@@ -175,6 +175,10 @@ extern sem_t sem_desalojo_completado;
 extern sem_t sem_procesos_en_ready;
 extern sem_t sem_procesos_en_new_o_suspended;
 //
+
+
+
+
 void emparejar_cpu_por_nombre(char* nombre, int socket, bool es_dispatch);
 t_cpu* crear_cpu(int socket_dispatch, int socket_interrupt);
 #endif

@@ -50,6 +50,8 @@ pthread_mutex_t mutex_lista_io = PTHREAD_MUTEX_INITIALIZER;
 pthread_mutex_t mutex_lista_cpu = PTHREAD_MUTEX_INITIALIZER;
 pthread_mutex_t mutex_estado_global = PTHREAD_MUTEX_INITIALIZER;
 pthread_mutex_t mutex_exit = PTHREAD_MUTEX_INITIALIZER;
+
+
 sem_t sem_procesos_en_ready;
 sem_t sem_procesos_en_new_o_suspended;
 sem_t sem_desalojo_completado;
@@ -64,7 +66,7 @@ bool tiene_nombre_cpu_pendiente(void* ptr) {
 void emparejar_cpu_por_nombre(char* nombre, int socket, bool es_dispatch) {
     pthread_mutex_lock(&mutex_cpu_pendientes);
 
-    log_debug(kernel_logger, "Emparejando CPU: %s \n dispatch=%d \n interrupt=%d",
+    log_debug_seguro(kernel_logger, "Emparejando CPU: %s \n dispatch=%d \n interrupt=%d",
               nombre, es_dispatch ? socket : -1, es_dispatch ? -1 : socket);
 
     bool tiene_nombre(void* ptr) {
@@ -75,7 +77,7 @@ void emparejar_cpu_por_nombre(char* nombre, int socket, bool es_dispatch) {
     t_cpu_pendiente* existente = list_find(lista_cpu_pendientes, tiene_nombre);
 
     if (existente == NULL) {
-        log_debug(kernel_log_debug, "Se conectó CPU no existente");
+        log_debug_seguro(kernel_log_debug, "Se conectó CPU no existente");
         t_cpu_pendiente* nuevo = malloc(sizeof(t_cpu_pendiente));
         nuevo->nombre = strdup(nombre);
         nuevo->socket_dispatch = es_dispatch ? socket : -1;
@@ -83,15 +85,15 @@ void emparejar_cpu_por_nombre(char* nombre, int socket, bool es_dispatch) {
         list_add(lista_cpu_pendientes, nuevo);
     } else {
         if (es_dispatch) {
-            log_debug(kernel_log_debug, "La CPU nueva es dispatch");
+            log_debug_seguro(kernel_log_debug, "La CPU nueva es dispatch");
             existente->socket_dispatch = socket;
         } else {
-            log_debug(kernel_log_debug, "La CPU nueva es interrupt");
+            log_debug_seguro(kernel_log_debug, "La CPU nueva es interrupt");
             existente->socket_interrupt = socket;
         }
 
         if (existente->socket_dispatch != -1 && existente->socket_interrupt != -1) {
-            log_debug(kernel_log_debug, "Es una existente completa, se crea CPU definitiva");
+            log_debug_seguro(kernel_log_debug, "Es una existente completa, se crea CPU definitiva");
 
             t_cpu* cpu = crear_cpu(existente->socket_dispatch, existente->socket_interrupt);
             cpu->nombre_cpu = strdup(nombre);
@@ -104,7 +106,7 @@ void emparejar_cpu_por_nombre(char* nombre, int socket, bool es_dispatch) {
             list_add(lista_cpu, cpu);
             pthread_mutex_unlock(&mutex_lista_cpu);
 
-            log_info(kernel_logger, "CPU '%s' emparejada correctamente (Dispatch FD=%d, Interrupt FD=%d)",
+            log_info_seguro(kernel_logger, "CPU '%s' emparejada correctamente (Dispatch FD=%d, Interrupt FD=%d)",
                      nombre, cpu->socket_dispatch, cpu->socket_interrupt);
 
             list_remove_element(lista_cpu_pendientes, existente);
@@ -138,3 +140,6 @@ int obtener_orden_mutex(pthread_mutex_t* mutex) {
     if (mutex == &mutex_suspended_blocked) return ORDEN_MUTEX_SUSPENDED_BLOCKED;
     return -1; // Error
 }
+
+
+

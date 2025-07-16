@@ -62,7 +62,7 @@ void enviar_proceso_a_cpu(t_cpu* cpu, t_pcb* pcb) {
 void recibir_syscall_de_finalizar_proceso(int socket) {
     t_buffer* buffer = recibir_buffer(socket);
     if (buffer == NULL) {
-        log_error(kernel_logger, "Error al recibir buffer con syscall de finalizar proceso.");
+        log_error_seguro(kernel_logger, "Error al recibir buffer con syscall de finalizar proceso.");
         return;
     }
 
@@ -73,11 +73,11 @@ void recibir_syscall_de_finalizar_proceso(int socket) {
     t_pcb* pcb = buscar_pcb_en_cola(cola_exec,pid);
     pthread_mutex_unlock(&mutex_exec);
     if (pcb == NULL) {
-        log_error(kernel_logger, "No se encontró el PCB con PID %d", pid);
+        log_error_seguro(kernel_logger, "No se encontró el PCB con PID %d", pid);
         return;
     }
 
-    log_info(kernel_logger, "## %d - Solicito syscall - EXIT ", pid);
+    log_info_seguro(kernel_logger, "## %d - Solicito syscall - EXIT ", pid);
     terminar_proceso(pcb);
 }
 
@@ -85,7 +85,7 @@ void recibir_syscall_de_finalizar_proceso(int socket) {
 void recibir_syscall_de_io(int socket) {
     t_buffer* buffer = recibir_buffer(socket);
     if (buffer == NULL) {
-        log_error(kernel_logger, "Error al recibir buffer con syscall de IO.");
+        log_error_seguro(kernel_logger, "Error al recibir buffer con syscall de IO.");
         return;
     }
 
@@ -95,7 +95,7 @@ void recibir_syscall_de_io(int socket) {
     char* nombre_io = extraer_string(buffer);
     liberar_buffer(buffer);
 
-    log_info(kernel_logger, "## %d - Solicito syscall - IO ", pid);
+    log_info_seguro(kernel_logger, "## %d - Solicito syscall - IO ", pid);
     manejar_syscall_io(pid, program_counter, nombre_io, tiempo_bloqueo, socket);
 
 }
@@ -104,7 +104,7 @@ void recibir_syscall_de_io(int socket) {
 void recibir_syscall_init_proc(int socket) {
     t_buffer* buffer = recibir_buffer(socket);
     if (buffer == NULL) {
-        log_error(kernel_logger, "Error al recibir buffer con syscall de inicialización de proceso.");
+        log_error_seguro(kernel_logger, "Error al recibir buffer con syscall de inicialización de proceso.");
         return;
     }
 
@@ -113,7 +113,7 @@ void recibir_syscall_init_proc(int socket) {
     int tamanio = extraer_int(buffer);
     liberar_buffer(buffer);
 
-    log_info(kernel_logger, "## %d - Solicito syscall - INIT_PROC ", pid);
+    log_info_seguro(kernel_logger, "## %d - Solicito syscall - INIT_PROC ", pid);
     crear_pcb(tamanio, nombre_archivo);
 }
 
@@ -121,7 +121,7 @@ void recibir_syscall_init_proc(int socket) {
 void recibir_syscall_memory_dump(int socket) {
     t_buffer* buffer = recibir_buffer(socket);
     if (buffer == NULL) {
-        log_error(kernel_logger, "Error al recibir buffer con syscall de memory dump.");
+        log_error_seguro(kernel_logger, "Error al recibir buffer con syscall de memory dump.");
         return;
     }
 
@@ -133,12 +133,12 @@ void recibir_syscall_memory_dump(int socket) {
     t_pcb* pcb = buscar_pcb_en_cola(cola_exec,pid);
     pthread_mutex_unlock(&mutex_exec);
     if (pcb == NULL) {
-        log_error(kernel_logger, "Error al buscar PCB para memory dump");
+        log_error_seguro(kernel_logger, "Error al buscar PCB para memory dump");
         return;
     }
 
     pcb->pc = pc;
-    log_info(kernel_logger, "## %d - Solicito syscall - MEMORY DUMP ", pid);
+    log_info_seguro(kernel_logger, "## %d - Solicito syscall - MEMORY DUMP ", pid);
     bloquear_proceso(pid, DUMP);
     solicitar_dump_a_memoria(pcb);
 }

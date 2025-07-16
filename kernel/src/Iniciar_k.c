@@ -78,5 +78,5 @@ if(kernel_log_debug == NULL){
 }
 }
 void imprimir_configs(){
-log_info(kernel_logger, "KERNEL ALGORITMO PLANIFICACION: %s", ALGORITMO_INGRESO_A_READY);
+log_info_seguro(kernel_logger, "KERNEL ALGORITMO PLANIFICACION: %s", ALGORITMO_INGRESO_A_READY);
 }

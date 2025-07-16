@@ -36,11 +36,16 @@ int cl_dispatch_fd;
 int cl_interrupt_fd;
 
 char* nombre_cpu;
-int program_counter;
+// int program_counter;
 int pid_ejecutando;
 pthread_mutex_t mutex_hablar_con_memoria;
 pthread_mutex_t mutex_contexto_proceso;
 t_interrupcion interrupcion_actual;
+
+pthread_t hilo_ejecutar_proceso;
+bool hilo_ejecutar_activo = false;
+pthread_mutex_t mutex_hilo_ejecutar;
+
 void liberar_recursos();
 
 #endif

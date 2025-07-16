@@ -35,26 +35,32 @@ void recibir_interrupcion_desalojo(int socket) {
     t_buffer* buffer = recibir_buffer(socket);
     int pid = extraer_int(buffer);
 
+    pthread_mutex_lock(&mutex_interrupcion);
+    pthread_mutex_lock(&mutex_contexto_proceso);
+
     if (pid != pid_ejecutando) {
+        pthread_mutex_unlock(&mutex_contexto_proceso);
+        pthread_mutex_unlock(&mutex_interrupcion);
         log_error(cpu_logger, "El PID a desalojar no es el que se está ejecutando");
         liberar_buffer(buffer);
         return;
     }
 
-    pthread_mutex_lock(&mutex_interrupcion);
     interrupcion_actual.hay_interrupcion = true;
     interrupcion_actual.socket = socket;
     interrupcion_actual.pid = pid;
-    pthread_mutex_unlock(&mutex_interrupcion);
 
+    pthread_mutex_unlock(&mutex_contexto_proceso);
+    pthread_mutex_unlock(&mutex_interrupcion);
     liberar_buffer(buffer);
 }
 
 
-void enviar_respuesta_interrupcion(int socket){
+
+void enviar_respuesta_interrupcion(int socket, int pid, int pc){
 	t_buffer* buffer= crear_buffer();
-	agregar_int_a_buffer(buffer,pid_ejecutando);
-	agregar_int_a_buffer(buffer,program_counter);
+	agregar_int_a_buffer(buffer,pid);
+	agregar_int_a_buffer(buffer,pc);
 	t_paquete* paquete = crear_paquete_con_codigo_de_operacion(CONFIRMACION_DESALOJO, buffer);
 	enviar_paquete(paquete, socket);
 	liberar_paquete(paquete);

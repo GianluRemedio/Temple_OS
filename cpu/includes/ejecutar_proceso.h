@@ -7,9 +7,9 @@
 #include "mmu.h"
 
 
-void* ejecutar_proceso();
+void* ejecutar_proceso(void* argumentos);
 char* leer_palabra(char* instruccion, int palabra_numero);
 void checkear_interrupcion();
-void leer_memoria(int direccion_fisica, int tamanio, int nro_pagina);
+void leer_memoria(int direccion_fisica, int tamanio, int nro_pagina, int pid);
 
 #endif

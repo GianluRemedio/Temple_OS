@@ -5,6 +5,6 @@
 void atender_cpu_kernel_interrupt();
 void enviar_nombre_a_kernel_interrupt();
 void recibir_interrupcion_desalojo(int socket);
-void enviar_respuesta_interrupcion(int socket);
+void enviar_respuesta_interrupcion(int socket, int pid, int pc);
 
 #endif

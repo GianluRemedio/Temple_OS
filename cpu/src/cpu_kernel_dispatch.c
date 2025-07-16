@@ -39,21 +39,41 @@ void recibir_proceso_de_kernel(int socket) {
 
     int pid_recibido = extraer_int(buffer);
     int pc_inicial = extraer_int(buffer);
-
-    pthread_mutex_lock(&mutex_contexto_proceso);
-    program_counter = pc_inicial;
-    pid_ejecutando = pid_recibido;
-    pthread_mutex_unlock(&mutex_contexto_proceso);
-
     log_info(cpu_logger, "Proceso recibido con PC inicial = %d", pc_inicial);
 
-    pthread_t hilo_ejecucion_proceso;
-    pthread_create(&hilo_ejecucion_proceso, NULL, (void*)ejecutar_proceso, NULL);
-    pthread_detach(hilo_ejecucion_proceso);
+    pthread_mutex_lock(&mutex_hilo_ejecutar);
+    if (hilo_ejecutar_activo) {
+        pthread_mutex_unlock(&mutex_hilo_ejecutar); // liberamos para evitar deadlock en join
+        pthread_join(hilo_ejecutar_proceso, NULL);  // esperamos a que termine el hilo anterior
+        pthread_mutex_lock(&mutex_hilo_ejecutar);   // volvemos a tomar el mutex
+        hilo_ejecutar_activo = false;
+    }
 
+    int* args = malloc(2 * sizeof(int));
+    args[0] = pid_recibido;
+    args[1] = pc_inicial;
+
+    
+    pthread_mutex_lock(&mutex_contexto_proceso);
     ejecutando_proceso = true;
+    pthread_mutex_unlock(&mutex_contexto_proceso);
+
+    if (pthread_create(&hilo_ejecutar_proceso, NULL, ejecutar_proceso, args) != 0) {
+        log_error(cpu_logger, "Error al crear el hilo de ejecución.");
+        free(args);
+        pthread_mutex_unlock(&mutex_hilo_ejecutar);
+        liberar_buffer(buffer);
+        return;
+    }
+
+    hilo_ejecutar_activo = true;
+    pthread_mutex_unlock(&mutex_hilo_ejecutar);
+
     liberar_buffer(buffer);
 }
+
+
+
 
 
 void enviar_syscall_de_finalizacion_proceso_a_kernel(int pid) {
@@ -91,13 +111,13 @@ void enviar_syscall_iniciar_proceso_a_kernel(int pid, char* nombre_archivo, int 
     log_info(cpu_debug_logger, "Syscall de inicio de proceso enviada al Kernel: PID=%d, Archivo=%s, Tamaño=%d", pid, nombre_archivo, tamanio);
 }
 
-void enviar_syscall_dump_kernel(int pid_ejecutando, int program_counter){
+void enviar_syscall_dump_kernel(int pid, int pc){
     t_buffer* buffer = crear_buffer();
-    agregar_int_a_buffer(buffer, pid_ejecutando);
-    agregar_int_a_buffer(buffer, program_counter);
+    agregar_int_a_buffer(buffer, pid);
+    agregar_int_a_buffer(buffer, pc);
     t_paquete* paquete = crear_paquete_con_codigo_de_operacion(SYSCALL_DUMP_MEMORY, buffer);
     enviar_paquete(paquete, cl_dispatch_fd);
     liberar_paquete(paquete);
 
-    log_info(cpu_debug_logger, "Syscall de memory DUMP enviada al Kernel: PID=%d, PC=%d", pid_ejecutando, program_counter);
+    log_info(cpu_debug_logger, "Syscall de memory DUMP enviada al Kernel: PID=%d, PC=%d", pid, pc);
 }
