@@ -19,15 +19,15 @@ int main(int argc, char* argv[]) {
     // UNIRSE A KERNEL INTERRUPT
     cl_interrupt_fd = crear_conexion_cliente(IP_KERNEL, PUERTO_ESCUCHA_INTERRUPT);
     if (cl_dispatch_fd == -1 || cl_interrupt_fd == -1) {
-    log_error(cpu_debug_logger, "Error al conectar con el kernel.");
+    log_error_seguro(cpu_debug_logger, "Error al conectar con el kernel.");
     return EXIT_FAILURE;
     }
 
-    log_info(cpu_debug_logger, "CPU iniciada");
+    log_info_seguro(cpu_debug_logger, "CPU iniciada");
     enviar_nombre_a_memoria();
     recibir_variables_para_traduccion_de_direcciones();
     if(ENTRADAS_POR_TABLA==-1 || TAM_PAGINA==-1|| CANTIDAD_NIVELES==-1){
-        log_error(cpu_debug_logger, "Error, no se completaron las variables para la traduccion de direcciones");
+        log_error_seguro(cpu_debug_logger, "Error, no se completaron las variables para la traduccion de direcciones");
         return -1;
     }
     enviar_nombre_a_kernel_dispatch();

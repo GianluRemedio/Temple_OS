@@ -249,7 +249,6 @@ void manejar_desconexion_io(int socket, char* nombre_io_corresp) {
         return;
     }
 
-    // Finalizar el proceso que estaba ejecutando la instancia (si hay uno)
     if (instancia->proceso_bloqueado != NULL) {
         t_pcb* pcb = instancia->proceso_bloqueado;
         instancia->proceso_bloqueado = NULL;
@@ -260,34 +259,42 @@ void manejar_desconexion_io(int socket, char* nombre_io_corresp) {
         return;
     }
 
-    // Eliminar la instancia
+    log_debug_seguro(kernel_log_debug, "paso a eliminar instancia de io");
     list_remove_element(io->lista_instancias_io, instancia);
+    log_debug_seguro(kernel_log_debug, "cantidad de instancias de io actualmente:%d", list_size(io->lista_instancias_io));
     free(instancia);
 
-    // Si no quedan más instancias, finalizar todos los procesos en espera
     if (list_is_empty(io->lista_instancias_io)) {
+        log_debug_seguro(kernel_log_debug, "procedo a finalizar todos los procesos que esperan la io, si es que los hay");
+
+        t_list* procesos_a_finalizar = list_create();
         while (!list_is_empty(io->lista_procesos_esperando_io)) {
             t_pcb* pcb_esperando = list_remove(io->lista_procesos_esperando_io, 0);
-            pthread_mutex_unlock(&io->mutex_io);
-            pthread_mutex_unlock(&mutex_lista_io);
-            log_info_seguro(kernel_logger, "## (%d) - Finaliza el proceso por desconexión de IO (esperando)", pcb_esperando->pid);
-            terminar_proceso(pcb_esperando);
-            pthread_mutex_lock(&mutex_lista_io);
-            io = buscar_io_por_nombre(nombre_io_corresp);
-            if (io == NULL) break;
-            pthread_mutex_lock(&io->mutex_io);
+            list_add(procesos_a_finalizar, pcb_esperando);
         }
 
-        // Limpiar IO
-        pthread_mutex_unlock(&io->mutex_io);  // 🔒 Desbloquear antes de destruir
         list_remove_element(lista_io, io);
-        liberar_io(io);
+
+        pthread_mutex_unlock(&io->mutex_io);
+        pthread_mutex_destroy(&io->mutex_io);  // ✅ destrucción segura
         pthread_mutex_unlock(&mutex_lista_io);
+
+        for (int i = 0; i < list_size(procesos_a_finalizar); i++) {
+            t_pcb* pcb = list_get(procesos_a_finalizar, i);
+            log_info_seguro(kernel_logger, "## (%d) - Finaliza el proceso por desconexión de IO (esperando)", pcb->pid);
+            terminar_proceso(pcb);
+        }
+
+        list_destroy(procesos_a_finalizar);
+        free(io);
     } else {
         pthread_mutex_unlock(&io->mutex_io);
         pthread_mutex_unlock(&mutex_lista_io);
     }
 }
+
+
+
 
 
 

@@ -36,10 +36,10 @@ int buscar_en_tlb(int pid, int pagina) {
     if (ENTRADAS_TLB == 0 || tlb == NULL) return -1;
 
     pthread_mutex_lock(&mutex_tlb);
-    log_info(cpu_logger, "Contenido actual de la TLB:");
+    log_info_seguro(cpu_logger, "Contenido actual de la TLB:");
     for (int i = 0; i < list_size(tlb); i++) {
         entrada_tlb* e = list_get(tlb, i);
-        log_info(cpu_logger, "TLB[%d] -> PID: %d, Pagina: %d, Marco: %d, Timestamp: %s", i, e->pid, e->pagina, e->marco, e->timestamp);
+        log_info_seguro(cpu_logger, "TLB[%d] -> PID: %d, Pagina: %d, Marco: %d, Timestamp: %s", i, e->pid, e->pagina, e->marco, e->timestamp);
     }
 
     for (int i = 0; i < list_size(tlb); i++) {
@@ -73,7 +73,7 @@ void agregar_a_tlb(int pid, int pagina, int marco) {
 
     if (list_size(tlb) < ENTRADAS_TLB) {
         list_add(tlb, nueva);
-        log_info(cpu_logger, "TLB - Agregada entrada: PID=%d, Pagina=%d, Marco=%d", pid, pagina, marco);
+        log_info_seguro(cpu_logger, "TLB - Agregada entrada: PID=%d, Pagina=%d, Marco=%d", pid, pagina, marco);
     } else {
         int index_victima = 0;
         if (string_equals_ignore_case(REEMPLAZO_TLB, "LRU")) {
@@ -91,11 +91,11 @@ void agregar_a_tlb(int pid, int pagina, int marco) {
         }
 
         entrada_tlb* victima = list_remove(tlb, index_victima);
-        log_info(cpu_logger, "TLB - Reemplazo: PID=%d, Pagina=%d, Marco=%d", victima->pid, victima->pagina, victima->marco);
+        log_info_seguro(cpu_logger, "TLB - Reemplazo: PID=%d, Pagina=%d, Marco=%d", victima->pid, victima->pagina, victima->marco);
         free(victima->timestamp);
         free(victima);
         list_add(tlb, nueva);
-        log_info(cpu_logger, "TLB - Agregada entrada: PID=%d, Pagina=%d, Marco=%d", pid, pagina, marco);
+        log_info_seguro(cpu_logger, "TLB - Agregada entrada: PID=%d, Pagina=%d, Marco=%d", pid, pagina, marco);
     }
 
     pthread_mutex_unlock(&mutex_tlb);
@@ -109,15 +109,15 @@ void agregar_a_tlb(int pid, int pagina, int marco) {
 
 char* buscar_en_cache(int pid, int pagina) {
     if (ENTRADAS_CACHE == 0 || cache == NULL) {
-        log_debug(cpu_debug_logger,"no existe cache");
+        log_debug_seguro(cpu_debug_logger,"no existe cache");
         return NULL;}
 
     pthread_mutex_lock(&mutex_cache);
 
-    log_info(cpu_logger, "Contenido actual de la Cache:");
+    log_info_seguro(cpu_logger, "Contenido actual de la Cache:");
     for (int i = 0; i < list_size(cache); i++) {
         entrada_cache* e = list_get(cache, i);
-        log_info(cpu_logger, "Cache[%d] -> PID: %d, Pagina: %d, Uso: %d, Modificado: %d", i, e->pid, e->pagina, e->bit_uso, e->bit_modificado);
+        log_info_seguro(cpu_logger, "Cache[%d] -> PID: %d, Pagina: %d, Uso: %d, Modificado: %d", i, e->pid, e->pagina, e->bit_uso, e->bit_modificado);
     }
 
     for (int i = 0; i < list_size(cache); i++) {
@@ -137,7 +137,7 @@ char* buscar_en_cache(int pid, int pagina) {
 
 void agregar_a_cache(int pid, int pagina, char* nuevo_contenido, int offset, int longitud, bool modificado) {
     if (ENTRADAS_CACHE == 0 || cache == NULL) {
-        log_debug(cpu_debug_logger, "no hay para agregar a la cache");
+        log_debug_seguro(cpu_debug_logger, "no hay para agregar a la cache");
         return;
     }
 
@@ -147,7 +147,7 @@ void agregar_a_cache(int pid, int pagina, char* nuevo_contenido, int offset, int
     for (int i = 0; i < list_size(cache); i++) {
         entrada_cache* entrada = list_get(cache, i);
         if (entrada->pid == pid && entrada->pagina == pagina) {
-            log_info(cpu_logger, "Cache - Página ya presente, actualizando contenido en offset %d", offset);
+            log_info_seguro(cpu_logger, "Cache - Página ya presente, actualizando contenido en offset %d", offset);
             memcpy(entrada->contenido + offset, nuevo_contenido, longitud);
             entrada->bit_uso = true;
             entrada->bit_modificado = modificado || entrada->bit_modificado;
@@ -167,7 +167,7 @@ void agregar_a_cache(int pid, int pagina, char* nuevo_contenido, int offset, int
 
     if (list_size(cache) < ENTRADAS_CACHE) {
         list_add(cache, nueva);
-        log_info(cpu_logger, "Cache - Agregada nueva entrada: PID=%d, Pagina=%d", pid, pagina);
+        log_info_seguro(cpu_logger, "Cache - Agregada nueva entrada: PID=%d, Pagina=%d", pid, pagina);
     } else {
         // Reemplazo con CLOCK o CLOCK-M
         int reemplazo = -1;
@@ -203,7 +203,7 @@ void agregar_a_cache(int pid, int pagina, char* nuevo_contenido, int offset, int
         free(victima->contenido);
         free(victima);
         list_replace(cache, reemplazo, nueva);
-        log_info(cpu_logger, "Cache - Reemplazada entrada en posición %d con PID=%d, Pagina=%d", reemplazo, pid, pagina);
+        log_info_seguro(cpu_logger, "Cache - Reemplazada entrada en posición %d con PID=%d, Pagina=%d", reemplazo, pid, pagina);
         puntero_clock = (reemplazo + 1) % ENTRADAS_CACHE;
     }
 
@@ -230,7 +230,7 @@ void destruir_entrada_tlb(void* e) {
 }
 void destruir_entrada_cache(void* e) {
     entrada_cache* entrada = (entrada_cache*) e;
-    log_debug(cpu_logger, "Liberando entrada de cache: PID=%d, Pagina=%d", entrada->pid, entrada->pagina);
+    log_debug_seguro(cpu_logger, "Liberando entrada de cache: PID=%d, Pagina=%d", entrada->pid, entrada->pagina);
     free(entrada->contenido);
     free(entrada);
 }
@@ -240,7 +240,7 @@ void limpiar_tlb_de_pid(int pid) {
     pthread_mutex_lock(&mutex_tlb);
     list_remove_and_destroy_by_condition(tlb, es_entrada_tlb_del_pid, destruir_entrada_tlb);
     pthread_mutex_unlock(&mutex_tlb);
-    log_info(cpu_logger, "PID: %d - TLB limpiada", pid);
+    log_info_seguro(cpu_logger, "PID: %d - TLB limpiada", pid);
 }
 
 // void limpiar_cache_de_pid(int pid) {
@@ -267,7 +267,7 @@ void limpiar_cache_de_pid(int pid) {
             if (entrada->bit_modificado) {
                 actualizar_memoria_con_pagina_modificada(entrada->pid, entrada->pagina, entrada->contenido);
             }
-            log_debug(cpu_logger, "Liberando entrada de cache: PID=%d, Pagina=%d", entrada->pid, entrada->pagina);
+            log_debug_seguro(cpu_logger, "Liberando entrada de cache: PID=%d, Pagina=%d", entrada->pid, entrada->pagina);
             free(entrada->contenido);
             free(entrada);
             list_remove(cache, i); // no incrementás i
@@ -277,7 +277,7 @@ void limpiar_cache_de_pid(int pid) {
     }
 
     pthread_mutex_unlock(&mutex_cache);
-    log_info(cpu_logger, "PID: %d - Caché limpiada", pid);
+    log_info_seguro(cpu_logger, "PID: %d - Caché limpiada", pid);
 }
 
 
@@ -327,13 +327,13 @@ int solicitar_marco_a_memoria(int pid, int* entradas, int niveles) {
 
     t_buffer* respuesta = recibir_buffer(socket_memoria_fd);
     if (!respuesta) {
-        log_error(cpu_logger, "Error: buffer nulo al recibir marco de memoria");
+        log_error_seguro(cpu_logger, "Error: buffer nulo al recibir marco de memoria");
         return -1;
     }
     int marco = extraer_int(respuesta);
 
     liberar_buffer(respuesta);
-    log_debug(cpu_logger, "numero de marco = %d", marco);
+    log_debug_seguro(cpu_logger, "numero de marco = %d", marco);
     return marco;
 }
 
@@ -341,7 +341,7 @@ int traducir_direccion_logica(int direccion_logica, int pid) {
     int desplazamiento;
     int* entradas = obtener_entradas_niveles(direccion_logica, CANTIDAD_NIVELES, ENTRADAS_POR_TABLA, &desplazamiento);
     if (!entradas) {
-        log_error(cpu_logger, "Error al calcular entradas de niveles para PID %d", pid);
+        log_error_seguro(cpu_logger, "Error al calcular entradas de niveles para PID %d", pid);
         return -1;
     }
 
@@ -350,23 +350,23 @@ int traducir_direccion_logica(int direccion_logica, int pid) {
     // 1. Buscar en TLB
     int marco = buscar_en_tlb(pid, nro_pagina);
     if (marco != -1) {
-        log_info(cpu_logger, "PID: %d - TLB HIT - Pagina: %d", pid, nro_pagina);
+        log_info_seguro(cpu_logger, "PID: %d - TLB HIT - Pagina: %d", pid, nro_pagina);
     } else {
-        log_info(cpu_logger, "PID: %d - TLB MISS - Pagina: %d", pid, nro_pagina);
+        log_info_seguro(cpu_logger, "PID: %d - TLB MISS - Pagina: %d", pid, nro_pagina);
         marco = solicitar_marco_a_memoria(pid, entradas, CANTIDAD_NIVELES);
         if (marco == -1) {
-            log_error(cpu_logger, "Error al obtener marco para PID %d", pid);
+            log_error_seguro(cpu_logger, "Error al obtener marco para PID %d", pid);
             free(entradas);
             return -1;
         }
         agregar_a_tlb(pid, nro_pagina, marco);
-        log_info(cpu_logger, "PID: %d - OBTENER MARCO - Página: %d - Marco: %d", pid, nro_pagina, marco);
+        log_info_seguro(cpu_logger, "PID: %d - OBTENER MARCO - Página: %d - Marco: %d", pid, nro_pagina, marco);
     }
 
     free(entradas);
 
     int direccion_fisica = marco * TAM_PAGINA + desplazamiento;
-    log_info(cpu_logger, "PID: %d - Dirección lógica %d traducida a física %d", pid, direccion_logica, direccion_fisica);
+    log_info_seguro(cpu_logger, "PID: %d - Dirección lógica %d traducida a física %d", pid, direccion_logica, direccion_fisica);
     return direccion_fisica;
 }
 
@@ -384,23 +384,23 @@ void actualizar_memoria_con_pagina_modificada(int pid, int pagina, char* conteni
         enviar_paquete(paquete, socket_memoria_fd);
         liberar_paquete(paquete);
 
-        log_info(cpu_logger, "PID: %d - Memory Update - Página: %d - Frame: %d",
+        log_info_seguro(cpu_logger, "PID: %d - Memory Update - Página: %d - Frame: %d",
                  pid, pagina, direccion_fisica / TAM_PAGINA);
     } else {
-        log_error(cpu_logger, "No se pudo traducir dirección lógica para actualizar memoria (PID: %d, Página: %d)",
+        log_error_seguro(cpu_logger, "No se pudo traducir dirección lógica para actualizar memoria (PID: %d, Página: %d)",
                   pid, pagina);
     }
     int cod_operacion = recibir_operacion(socket_memoria_fd);
     if (cod_operacion != RESPUESTA_ESCRITURA) {
-        log_error(cpu_logger, "Error al confirmar escritura de página modificada (PID: %d, Página: %d)", pid, pagina);
+        log_error_seguro(cpu_logger, "Error al confirmar escritura de página modificada (PID: %d, Página: %d)", pid, pagina);
     }
     t_buffer* buffer_respuesta_escritura_de_cache_memoria=recibir_buffer(socket_memoria_fd);
     int respuesta_escritura_cache_a_memoria = extraer_int(buffer_respuesta_escritura_de_cache_memoria);
     if(respuesta_escritura_cache_a_memoria!=1){
-        log_info(cpu_logger,"No se pudo escribir el contenido de cache en memoria");
+        log_info_seguro(cpu_logger,"No se pudo escribir el contenido de cache en memoria");
     }
     else{
-        log_info(cpu_logger,"Escritura de cache a memoria exitosa");
+        log_info_seguro(cpu_logger,"Escritura de cache a memoria exitosa");
     }
 }
 
