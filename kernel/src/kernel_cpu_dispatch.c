@@ -78,6 +78,10 @@ void recibir_syscall_de_finalizar_proceso(int socket) {
     }
 
     log_info_seguro(kernel_logger, "## %d - Solicito syscall - EXIT ", pid);
+    pthread_mutex_lock(&pcb->mutex_pcb);
+    pcb->en_syscall_bloqueante = true;
+    pthread_mutex_unlock(&pcb->mutex_pcb);
+
     terminar_proceso(pcb);
 }
 
@@ -97,6 +101,8 @@ void recibir_syscall_de_io(int socket) {
 
     log_info_seguro(kernel_logger, "## %d - Solicito syscall - IO ", pid);
     manejar_syscall_io(pid, program_counter, nombre_io, tiempo_bloqueo, socket);
+
+
 
 }
 
@@ -139,6 +145,10 @@ void recibir_syscall_memory_dump(int socket) {
 
     pcb->pc = pc;
     log_info_seguro(kernel_logger, "## %d - Solicito syscall - MEMORY DUMP ", pid);
+    pthread_mutex_lock(&pcb->mutex_pcb);
+    pcb->en_syscall_bloqueante = true;
+    pthread_mutex_unlock(&pcb->mutex_pcb);
+
     bloquear_proceso(pid, DUMP);
     solicitar_dump_a_memoria(pcb);
 }

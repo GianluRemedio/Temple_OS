@@ -55,8 +55,19 @@ bool mover_pcb_seguro(t_pcb* pcb, EstadoProceso origen, EstadoProceso destino) {
     t_list* cola_origen = obtener_cola_por_estado(origen);
     t_list* cola_destino = obtener_cola_por_estado(destino);
 
-
     pthread_mutex_lock(&pcb->mutex_pcb);
+
+    if (origen == EXEC) {
+        temporal_stop(pcb->temporizador_rafaga);
+        pcb->tiempo_real_rafaga = temporal_gettime(pcb->temporizador_rafaga);
+        log_debug_seguro(kernel_log_debug,"tiempo_real_rafaga de pid%d :%d", pcb->pid,pcb->tiempo_real_rafaga);
+
+        if (destino != READY) {
+            pcb->estimacion_rafaga_anterior = siguiente_rafaga(pcb);
+        }
+    }
+
+
 
     list_remove_element(cola_origen, pcb);
     list_add(cola_destino, pcb);
@@ -64,21 +75,37 @@ bool mover_pcb_seguro(t_pcb* pcb, EstadoProceso origen, EstadoProceso destino) {
     uint64_t tiempo_en_estado = temporal_gettime(pcb->temporizador_estado);
     pcb->metricas.tiempo_en_estado[origen] += tiempo_en_estado;
     pcb->metricas.veces_en_estado[destino]++;
-
     pcb->estado_actual = destino;
 
     temporal_destroy(pcb->temporizador_estado);
     pcb->temporizador_estado = temporal_create();
 
+    // Reinicio del temporizador de ráfaga al entrar a EXEC
+    if (destino == EXEC) {
+        pcb->tiempo_real_rafaga = 0;
+        temporal_destroy(pcb->temporizador_rafaga);
+        pcb->temporizador_rafaga = temporal_create();
+    }
+
+
+
+
     pthread_mutex_unlock(&pcb->mutex_pcb);
 
+    if (destino == READY)
+       { ordenar_cola_segun_pcp();
+        sem_post(&sem_procesos_en_ready);}
 
-    if (destino == READY) sem_post(&sem_procesos_en_ready);
-    if (destino == NEW || destino == SUSPENDED_READY)
-        sem_post(&sem_procesos_en_new_o_suspended);
-    log_info_seguro(kernel_logger,"## (%d) Pasa del estado %s al estado %s", pcb->pid, estado_a_string(origen), estado_a_string(destino));
+    if (destino == NEW || destino == SUSPENDED_READY){
+        ordenar_cola_segun_plp();
+        sem_post(&sem_procesos_en_new_o_suspended);}
+
+    log_info_seguro(kernel_logger, "## (%d) Pasa del estado %s al estado %s",
+                    pcb->pid, estado_a_string(origen), estado_a_string(destino));
+
     return true;
 }
+
 
 t_pcb* crear_pcb(int tamanio, char* nombre_archivo) {
     if (tamanio < 0) {
@@ -109,7 +136,7 @@ t_pcb* crear_pcb(int tamanio, char* nombre_archivo) {
     pcb->tiempo_real_rafaga = 0;
     pcb->inicializado_en_memoria = false;
     pcb->en_suspension = false;
-
+    pcb->en_syscall_bloqueante=false;
     for (int i = 0; i < ESTADO_COUNT; i++) {
         pcb->metricas.tiempo_en_estado[i] = 0;
         pcb->metricas.veces_en_estado[i] = 0;
@@ -174,7 +201,7 @@ void ordenar_cola_segun_pcp() {
     // FIFO no requiere ordenamiento
 }
 uint64_t siguiente_rafaga(t_pcb* pcb) {
-    if (pcb->tiempo_real_rafaga == 0)
+    if (pcb->tiempo_real_rafaga <= 0)
         return pcb->estimacion_rafaga_anterior;
 
     return ALFA * pcb->tiempo_real_rafaga + (1 - ALFA) * pcb->estimacion_rafaga_anterior;

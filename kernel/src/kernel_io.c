@@ -138,7 +138,7 @@ void recibir_nombre_io(int fd, char** nombre_io_atender) {
     char* nombre_io = extraer_string(buffer);
     log_debug_seguro(kernel_log_debug, "Nombre recibido: %s", nombre_io);
 
-    pthread_mutex_lock(&mutex_lista_io);
+    pthread_mutex_lock(&mutex_lista_io); // 🔁 Primero lista global
     t_io* io = buscar_io_por_nombre(nombre_io);
 
     if (io == NULL) {
@@ -154,27 +154,40 @@ void recibir_nombre_io(int fd, char** nombre_io_atender) {
         list_add(lista_io, io);
     }
 
-    log_debug_seguro(kernel_log_debug, "IO %s ya registrado, se añadirá nueva instancia", nombre_io);
+    pthread_mutex_lock(&io->mutex_io); // 🔁 Luego mutex de la instancia específica
 
+    log_debug_seguro(kernel_log_debug, "IO %s ya registrado, se añadirá nueva instancia", nombre_io);
     t_instancia_io* instancia = crear_instancia_io(fd);
     if (instancia == NULL) {
         log_error_seguro(kernel_logger, "No se pudo crear instancia de IO");
         liberar_buffer(buffer);
+        pthread_mutex_unlock(&io->mutex_io);
         pthread_mutex_unlock(&mutex_lista_io);
         return;
     }
 
-    pthread_mutex_lock(&io->mutex_io);
     list_add(io->lista_instancias_io, instancia);
+
+    if (!list_is_empty(io->lista_procesos_esperando_io)) {
+        log_debug_seguro(kernel_log_debug, "Mandando PID de proceso en espera a IO");
+        t_pcb* siguiente_pcb = list_remove(io->lista_procesos_esperando_io, 0);
+        if (siguiente_pcb != NULL) {
+            enviar_bloqueo_io(instancia->socket, siguiente_pcb->pid, siguiente_pcb->tiempo_bloqueo);
+            instancia->bloqueado = true;
+            instancia->proceso_bloqueado = siguiente_pcb;
+        }
+    }
+
     pthread_mutex_unlock(&io->mutex_io);
     pthread_mutex_unlock(&mutex_lista_io);
-    //TODO: QUE SI HAY PROCESOS ESPERANDO PARA USAR LA IO, QUE RECIBA ALGUNO
-    log_debug_seguro(kernel_log_debug, "Instancia IO añadida a lista de instancias del IO %s", nombre_io);
 
+    log_debug_seguro(kernel_log_debug, "Instancia IO añadida a lista de instancias del IO %s", nombre_io);
     *nombre_io_atender = strdup(nombre_io);
     free(nombre_io);
     liberar_buffer(buffer);
 }
+
+
 
 
 void recibir_fin_io(int socket, char* nombre_io) {
@@ -260,7 +273,8 @@ void manejar_desconexion_io(int socket, char* nombre_io_corresp) {
     }
 
     log_debug_seguro(kernel_log_debug, "paso a eliminar instancia de io");
-    list_remove_element(io->lista_instancias_io, instancia);
+    bool fue_removida = list_remove_element(io->lista_instancias_io, instancia);
+    log_debug_seguro(kernel_log_debug, "Instancia removida: %s", fue_removida ? "sí" : "no");
     log_debug_seguro(kernel_log_debug, "cantidad de instancias de io actualmente:%d", list_size(io->lista_instancias_io));
     free(instancia);
 
@@ -273,10 +287,11 @@ void manejar_desconexion_io(int socket, char* nombre_io_corresp) {
             list_add(procesos_a_finalizar, pcb_esperando);
         }
 
-        list_remove_element(lista_io, io);
+        bool fue_removida = list_remove_element(lista_io, io);
+        log_debug_seguro(kernel_log_debug, "io removida: %s", fue_removida ? "sí" : "no");
 
         pthread_mutex_unlock(&io->mutex_io);
-        pthread_mutex_destroy(&io->mutex_io);  // ✅ destrucción segura
+        pthread_mutex_destroy(&io->mutex_io);
         pthread_mutex_unlock(&mutex_lista_io);
 
         for (int i = 0; i < list_size(procesos_a_finalizar); i++) {

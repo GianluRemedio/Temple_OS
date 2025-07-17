@@ -195,12 +195,14 @@ void* ejecutar_proceso(void* argumentos){
         free(instruccion);
         log_debug_seguro(cpu_logger,"aumento pc y checkeo interrupciones");
         pc++;
+        checkear_interrupcion(pid, pc);
         pthread_mutex_lock(&mutex_contexto_proceso);
         seguir = ejecutando_proceso;
         pthread_mutex_unlock(&mutex_contexto_proceso);
+
         if (!seguir) break;
 
-        checkear_interrupcion(pid, pc);
+
 
     }
 

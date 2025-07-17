@@ -1,5 +1,5 @@
 #include "../includes/kernel_cpu_interrupt.h"
-
+#include "../includes/planificadores.h"
 void* atender_kernel_cpu_interrupt(void* arg){
     int fd_interrupt = *(int*)arg;
     free(arg);
@@ -66,23 +66,38 @@ void recibir_respuesta_de_interrupcion(int socket) {
     int pid = extraer_int(buffer);
     int pc = extraer_int(buffer);
 
-    pthread_mutex_lock(&mutex_exec);
     pthread_mutex_lock(&mutex_ready);
+    pthread_mutex_lock(&mutex_exec);
 
     t_pcb* pcb = buscar_pcb_en_cola(cola_exec, pid);
     if (pcb == NULL) {
-        pthread_mutex_unlock(&mutex_ready);
         pthread_mutex_unlock(&mutex_exec);
+        pthread_mutex_unlock(&mutex_ready);
         log_error_seguro(kernel_logger, "PCB no encontrado en EXEC para actualizar PC por desalojo");
+        sem_post(&sem_desalojo_completado);  // Evita bloqueo del planificador
+        liberar_buffer(buffer);
+        return;
+    }
+
+    pthread_mutex_lock(&pcb->mutex_pcb);
+    bool en_syscall = pcb->en_syscall_bloqueante;
+    pthread_mutex_unlock(&pcb->mutex_pcb);
+
+    if (en_syscall) {
+        log_debug_seguro(kernel_log_debug, "PID %d está en syscall bloqueante, no se mueve a READY", pid);
+        pthread_mutex_unlock(&mutex_exec);
+        pthread_mutex_unlock(&mutex_ready);
+        sem_post(&sem_desalojo_completado);
         liberar_buffer(buffer);
         return;
     }
 
     pcb->pc = pc;
+    log_debug_seguro(kernel_log_debug, "PID %d tiempo restante:%d", pcb->pid, tiempo_restante(pcb));
     mover_pcb_seguro(pcb, pcb->estado_actual, READY);
 
-    pthread_mutex_unlock(&mutex_ready);
     pthread_mutex_unlock(&mutex_exec);
+    pthread_mutex_unlock(&mutex_ready);
 
     pthread_mutex_lock(&mutex_lista_cpu);
     t_cpu* cpu = buscar_cpu_por_pid(pid);
@@ -97,6 +112,3 @@ void recibir_respuesta_de_interrupcion(int socket) {
     sem_post(&sem_desalojo_completado);
     liberar_buffer(buffer);
 }
-
-
-

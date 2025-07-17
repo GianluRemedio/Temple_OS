@@ -27,7 +27,6 @@ int main(int argc, char* argv[]) {
     escucha_dispatch_fd = iniciar_servidor(PUERTO_ESCUCHA_DISPATCH, kernel_logger);
     escucha_interrupt_fd = iniciar_servidor(PUERTO_ESCUCHA_INTERRUPT, kernel_logger);
 
-        //?me hace dudar esto
     if (escucha_io_fd == -1 || escucha_dispatch_fd == -1 || escucha_interrupt_fd == -1) {
         log_error_seguro(kernel_logger, "Error al iniciar uno o más servidores");
         exit(EXIT_FAILURE);

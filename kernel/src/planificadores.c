@@ -67,7 +67,6 @@ void* planificador_corto_plazo(void* _) {
     while (1) {
         sem_wait(&sem_procesos_en_ready);
 
-
         pthread_mutex_lock(&mutex_ready);
         bool hay_procesos_en_ready = !list_is_empty(cola_ready);
         t_pcb* pcb = NULL;
@@ -81,9 +80,9 @@ void* planificador_corto_plazo(void* _) {
             t_cpu* cpu_libre = obtener_cpu_libre();
 
             if (cpu_libre != NULL) {
-                log_debug_seguro(kernel_log_debug, "hay cpu libre");
+                // log_debug_seguro(kernel_log_debug, "hay cpu libre");
                 pthread_mutex_lock(&mutex_exec);
-                log_debug_seguro(kernel_log_debug, "pase mutex execute");
+                // log_debug_seguro(kernel_log_debug, "pase mutex execute");
                 mover_pcb_seguro(pcb, READY, EXEC);
                 enviar_proceso_a_cpu(cpu_libre, pcb);
                 cpu_libre->ocupada = true;
@@ -92,7 +91,7 @@ void* planificador_corto_plazo(void* _) {
                 pthread_mutex_unlock(&mutex_ready);
 
                 log_debug_seguro(kernel_log_debug, "## PID: %d - Asignado a CPU - nombre: %s",
-                          pcb->pid, pcb->nombre_archivo_pseudocodigo);
+                                 pcb->pid, pcb->nombre_archivo_pseudocodigo);
                 continue;
             }
 
@@ -101,8 +100,22 @@ void* planificador_corto_plazo(void* _) {
 
                 if (!list_is_empty(cola_exec)) {
                     t_pcb* pcb_mas_lento = list_get_maximum(cola_exec, proceso_con_mayor_tiempo_restante);
+                   if (pcb_mas_lento && pcb->pid != pcb_mas_lento->pid && siguiente_rafaga(pcb) < tiempo_restante(pcb_mas_lento)) {
+                        pthread_mutex_lock(&pcb_mas_lento->mutex_pcb);
+                        bool en_syscall = pcb_mas_lento->en_syscall_bloqueante;
+                        pthread_mutex_unlock(&pcb_mas_lento->mutex_pcb);
+                        if (en_syscall) {
 
-                    if (pcb_mas_lento && siguiente_rafaga(pcb) < tiempo_restante(pcb_mas_lento)) {
+                            pthread_mutex_unlock(&mutex_exec);
+                            pthread_mutex_unlock(&mutex_ready);
+                            sem_post(&sem_procesos_en_ready);
+                            continue;
+                        }
+
+                        // log_warning_seguro(kernel_log_debug,
+                        //     "siguiente rafaga de pcb con pid %d:%d, tiempo restante del pcb ejecutando:%d",
+                        //     pcb->pid, siguiente_rafaga(pcb), tiempo_restante(pcb_mas_lento));
+
                         pthread_mutex_lock(&mutex_lista_cpu);
                         t_cpu* cpu_mas_lenta = buscar_cpu_por_pid(pcb_mas_lento->pid);
 
@@ -113,6 +126,15 @@ void* planificador_corto_plazo(void* _) {
                             pthread_mutex_unlock(&mutex_exec);
                             pthread_mutex_unlock(&mutex_ready);
                             sem_wait(&sem_desalojo_completado);
+
+                            // Reordenar la cola READY con las nuevas estimaciones
+                            pthread_mutex_lock(&mutex_ready);
+                            ordenar_cola_segun_pcp();
+                            pcb = list_get(cola_ready, 0);
+                            log_warning_seguro(kernel_log_debug,
+                                "proceso que debe ser elegido para ejecutar ahora:%d, rafaga:%d",
+                                pcb->pid, siguiente_rafaga(pcb));
+                            pthread_mutex_unlock(&mutex_ready);
                             continue;
                         }
 

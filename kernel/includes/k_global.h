@@ -60,6 +60,7 @@ typedef struct {
     t_temporal* temporizador_rafaga;
 
     bool inicializado_en_memoria;
+    bool en_syscall_bloqueante;
 
     bool en_suspension;
     pthread_mutex_t mutex_pcb;
