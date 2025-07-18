@@ -3,7 +3,6 @@
 void iniciar_kernel(){
     iniciar_config();
     iniciar_loggers();
-    imprimir_configs();
     lista_io = list_create();
     lista_cpu = list_create();
     cola_new = list_create();
@@ -14,6 +13,8 @@ void iniciar_kernel(){
     cola_suspended_blocked = list_create();
     cola_exit = list_create();
     lista_cpu_pendientes = list_create();
+    pthread_mutex_init(&mutex_swapfile, NULL);
+    pthread_mutex_init(&mutex_lista_cpus, NULL);
 
     //iniciar semaforos
     sem_init(&sem_procesos_en_ready, 0, 0);
@@ -76,7 +77,4 @@ if(kernel_log_debug == NULL){
     perror("Log Nulo. No se pudo crear o encontrar el archivo");
     exit (EXIT_FAILURE);
 }
-}
-void imprimir_configs(){
-log_info_seguro(kernel_logger, "KERNEL ALGORITMO PLANIFICACION: %s", ALGORITMO_INGRESO_A_READY);
 }

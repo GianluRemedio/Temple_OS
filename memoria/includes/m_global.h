@@ -107,5 +107,7 @@ extern pthread_mutex_t mutex_memoria_usuario;
 extern pthread_mutex_t mutex_lista_procesos;
 extern pthread_mutex_t mutex_lista_indices_swap;
 
+extern pthread_mutex_t mutex_swapfile;
+extern pthread_mutex_t mutex_lista_cpus;
 
 #endif

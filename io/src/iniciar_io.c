@@ -2,7 +2,6 @@
 void iniciar_io(){
     iniciar_config();
     iniciar_logger();
-    imprimir_logger();
 }
 
 
@@ -55,8 +54,5 @@ void iniciar_logger(){
         perror("Log Nulo. No se pudo crear o encontrar el archivo");
         exit(EXIT_FAILURE);
     }
-}
-void imprimir_logger(){
-    log_info(io_logger, "IP_KERNEL: %s", IP_KERNEL);
 }
 

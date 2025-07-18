@@ -87,24 +87,24 @@ t_proceso_memoria* crear_proceso_memoria(int pid, int tamanio, char* nombre_arch
     nuevo_proceso->paginas = calcular_paginas_necesarias(tamanio);
     nuevo_proceso->nombre_archivo_pseudocodigo = strdup(nombre_archivo_pseudocodigo);
     nuevo_proceso->instrucciones = obtener_instrucciones_proceso(nombre_archivo_pseudocodigo);
-    nuevo_proceso->accesos_tablas=0;
-    nuevo_proceso->cant_swap_out=0;
-    nuevo_proceso->cant_swap_in=0;
-    nuevo_proceso->escrituras_memoria=0;
-    nuevo_proceso->instrucciones_solicitadas=0;
-    nuevo_proceso->lecturas_memoria=0;
+    nuevo_proceso->accesos_tablas = 0;
+    nuevo_proceso->cant_swap_out = 0;
+    nuevo_proceso->cant_swap_in = 0;
+    nuevo_proceso->escrituras_memoria = 0;
+    nuevo_proceso->instrucciones_solicitadas = 0;
+    nuevo_proceso->lecturas_memoria = 0;
+
     inicializar_tablas_paginacion(nuevo_proceso);
 
     int paginas_asignadas = 0;
-
     pthread_mutex_lock(&mutex_tabla_paginas);
     asignar_marcos_a_proceso(nuevo_proceso->tabla_raiz, &paginas_asignadas, nuevo_proceso->paginas);
     bool exito = (paginas_asignadas >= nuevo_proceso->paginas);
     pthread_mutex_unlock(&mutex_tabla_paginas);
 
     if (!exito) {
-        log_error(memoria_logger,"no se pudo asignar todos los marcos al proceso");
-        liberar_proceso_memoria(nuevo_proceso,FINALIZAR_PROCESO);
+        log_error(memoria_logger, "no se pudo asignar todos los marcos al proceso");
+        liberar_proceso_memoria(nuevo_proceso, FINALIZAR_PROCESO);
         return NULL;
     }
 
@@ -117,7 +117,10 @@ t_proceso_memoria* crear_proceso_memoria(int pid, int tamanio, char* nombre_arch
     log_info(memoria_logger, "Proceso %d creado con %d páginas. Ocupa %d bytes en memoria.",
              pid, nuevo_proceso->paginas, obtener_tamanio_proceso(nuevo_proceso));
 
+    pthread_mutex_lock(&mutex_lista_procesos);
     list_add(lista_procesos_memoria, nuevo_proceso);
+    pthread_mutex_unlock(&mutex_lista_procesos);
+
     mostrar_barra_memoria();
     return nuevo_proceso;
 }
@@ -177,29 +180,40 @@ void suspender_proceso(int socket_kernel) {
     t_buffer* buffer = recibir_buffer(socket_kernel);
     int pid = extraer_int(buffer);
     liberar_buffer(buffer);
-    //ejecutar cosas de swap
 
+    // ejecutar cosas de swap
     int respuesta = swap_out(pid);
+
     confirmar_suspension(respuesta, socket_kernel); // 1 = éxito
 }
+
 
 void des_suspender_proceso(int socket_kernel) {
     t_buffer* buffer = recibir_buffer(socket_kernel);
     int pid = extraer_int(buffer);
     liberar_buffer(buffer);
-    t_proceso_memoria* proceso=buscar_proceso_por_pid(pid);
-    if(proceso==NULL){
-        log_error(memoria_logger,"no existe proceso con ese pid");
-        confirmar_des_suspension(0, pid,socket_kernel); //0 = fracaso
+
+    pthread_mutex_lock(&mutex_lista_procesos);
+    t_proceso_memoria* proceso = buscar_proceso_por_pid(pid);
+    pthread_mutex_unlock(&mutex_lista_procesos);
+
+    if (proceso == NULL) {
+        log_error(memoria_logger, "no existe proceso con ese pid");
+        confirmar_des_suspension(0, pid, socket_kernel); // 0 = fracaso
+        return;
     }
-    if (proceso->paginas > paginas_libres){
-        log_info(memoria_logger,"no hay suficientes paginas libres para inicializar proceso %d", pid);
-        confirmar_des_suspension(0, pid,socket_kernel); //0 = fracaso
+
+    if (proceso->paginas > paginas_libres) {
+        log_info(memoria_logger, "no hay suficientes paginas libres para inicializar proceso %d", pid);
+        confirmar_des_suspension(0, pid, socket_kernel); // 0 = fracaso
+        return;
     }
-    //ejecutar cosas de swap
+
+    // ejecutar cosas de swap
     int respuesta = swap_in(pid);
-    confirmar_des_suspension(respuesta, pid,socket_kernel); // 1 = éxito
+    confirmar_des_suspension(respuesta, pid, socket_kernel); // 1 = éxito
 }
+
 
 
 void confirmar_suspension(int respuesta, int socket_kernel) {

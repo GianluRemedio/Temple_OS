@@ -367,6 +367,9 @@ void liberar_recursos(){
     log_destroy(memoria_logger);
     log_destroy(memoria_log_debug);
     free(tabla_paginas);
+    pthread_mutex_destroy(&mutex_swapfile);
+    pthread_mutex_destroy(&mutex_lista_cpus);
+
 }
 
 

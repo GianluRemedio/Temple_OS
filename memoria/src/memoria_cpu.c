@@ -42,16 +42,7 @@ void* atender_memoria_cpu(void* arg){
 	return NULL;
 }
 
-void mostrar_cpus_conectadas() {
-    log_info(memoria_logger, "------ CPUs Conectadas ------");
 
-    for (int i = 0; i < list_size(lista_cpus); i++) {
-        t_cpu_conectada* cpu = list_get(lista_cpus, i);
-        log_info(memoria_logger, "Nombre CPU: %s | FD=%d", cpu->nombre_cpu, cpu->fd_cpu);
-    }
-
-    log_info(memoria_logger, "------------------------------");
-}
 void recibir_nombre(int socket) {
     t_buffer* buffer = recibir_buffer(socket);
     if (buffer == NULL) {
@@ -76,7 +67,6 @@ void recibir_nombre(int socket) {
 
     free(nombre_cpu);  //  Liberar el string después de copiarlo
     liberar_buffer(buffer);
-    mostrar_cpus_conectadas();
     enviar_variables_para_traduccion_de_direcciones(socket);
 }
 
@@ -87,7 +77,7 @@ void enviar_variables_para_traduccion_de_direcciones(int socket){
     agregar_int_a_buffer(buffer, TAM_PAGINA);
     t_paquete* paquete=crear_paquete_con_codigo_de_operacion(VARIABLES_PARA_CALCULO_DIRECCIONES, buffer);
     enviar_paquete(paquete, socket);
-    log_debug(memoria_log_debug,"envie variables para traduccion de direcciones, niveles=%d, entradas=%d,tam_pagina=%d",CANTIDAD_NIVELES,ENTRADAS_POR_TABLA,TAM_PAGINA);
+    log_debug(memoria_logger,"envie variables para traduccion de direcciones, niveles=%d, entradas=%d,tam_pagina=%d",CANTIDAD_NIVELES,ENTRADAS_POR_TABLA,TAM_PAGINA);
     liberar_paquete(paquete);
     return;
 }
@@ -164,7 +154,7 @@ void leer_memoria(int socket) {
         return;
     }
     proceso->lecturas_memoria++;
-     log_warning(memoria_log_debug,"aumento lectura");
+     log_warning(memoria_logger,"aumento lectura");
     if (direccion_fisica < 0 || direccion_fisica + tamanio > TAM_MEMORIA) {
         log_error(memoria_logger, "Acceso fuera de rango en lectura. PID %d", pid);
         enviar_error_lectura(socket);
@@ -215,7 +205,7 @@ int escribir_memoria(int socket) {
         return 0;
     }
     proceso->escrituras_memoria++;
-    log_warning(memoria_log_debug,"aumento escritura");
+    log_warning(memoria_logger,"aumento escritura");
     int tamanio = strlen(datos) + 1;  // incluye '\0'
     if (direccion_fisica < 0 || direccion_fisica + tamanio > TAM_MEMORIA) {
         log_error(memoria_logger, "Acceso fuera de rango en escritura. PID %d", pid);
@@ -232,7 +222,7 @@ int escribir_memoria(int socket) {
     agregar_int_a_buffer(buffer_respuesta,resultado);
     t_paquete* paquete_respuesta=crear_paquete_con_codigo_de_operacion(RESPUESTA_ESCRITURA, buffer_respuesta);
     enviar_paquete(paquete_respuesta, socket);
-    log_debug(memoria_log_debug,"Confirmacion de escritura enviada");
+    log_debug(memoria_logger,"Confirmacion de escritura enviada");
     liberar_paquete(paquete_respuesta);
     return 1;
 }
@@ -267,7 +257,7 @@ void manejar_solicitud_marco(int socket) {
         return;
     }
 
-    log_debug(memoria_log_debug, "PID %d - Tabla raíz: %s", pid, proceso->tabla_raiz ? "OK" : "NULL");
+    log_debug(memoria_logger, "PID %d - Tabla raíz: %s", pid, proceso->tabla_raiz ? "OK" : "NULL");
 
     t_tabla_paginas* tabla_actual = proceso->tabla_raiz;
 
@@ -289,7 +279,7 @@ void manejar_solicitud_marco(int socket) {
         }
 
         int size = list_size(tabla_actual->entradas);
-        log_debug(memoria_log_debug, "Nivel %d - idx: %d, size: %d", nivel, idx, size);
+        log_debug(memoria_logger, "Nivel %d - idx: %d, size: %d", nivel, idx, size);
 
         if (idx < 0 || idx >= size) {
             log_error(memoria_logger, "Índice fuera de rango en nivel %d para PID %d", nivel, pid);
@@ -341,7 +331,7 @@ void manejar_solicitud_marco(int socket) {
     }
 
     int size_final = list_size(tabla_actual->entradas);
-    log_debug(memoria_log_debug, "Nivel final - idx: %d, size: %d", idx_final, size_final);
+    log_debug(memoria_logger, "Nivel final - idx: %d, size: %d", idx_final, size_final);
 
     if (idx_final < 0 || idx_final >= size_final) {
         log_error(memoria_logger, "Índice fuera de rango en nivel final para PID %d", pid);

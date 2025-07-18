@@ -109,7 +109,7 @@ void agregar_a_tlb(int pid, int pagina, int marco) {
 
 char* buscar_en_cache(int pid, int pagina) {
     if (ENTRADAS_CACHE == 0 || cache == NULL) {
-        log_debug_seguro(cpu_debug_logger,"no existe cache");
+        log_debug__cpu_debug_logger,"no existe cache");
         return NULL;}
 
     pthread_mutex_lock(&mutex_cache);
@@ -137,7 +137,7 @@ char* buscar_en_cache(int pid, int pagina) {
 
 void agregar_a_cache(int pid, int pagina, char* nuevo_contenido, int offset, int longitud, bool modificado) {
     if (ENTRADAS_CACHE == 0 || cache == NULL) {
-        log_debug_seguro(cpu_debug_logger, "no hay para agregar a la cache");
+        log_debug_seguro(cpu_logger, "no hay para agregar a la cache");
         return;
     }
 

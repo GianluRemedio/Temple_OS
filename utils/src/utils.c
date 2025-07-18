@@ -11,42 +11,42 @@ void log_formateado_seguro(void (*log_func)(t_log*, const char*, ...), t_log* lo
 
 // log_info_seguro
 void log_info_seguro(t_log* logger, const char* formato, ...) {
-    //pthread_mutex_lock(&mutex_log);
+    pthread_mutex_lock(&mutex_log);
     va_list args;
     va_start(args, formato);
     log_formateado_seguro(log_info, logger, formato, args);
     va_end(args);
-    //pthread_mutex_unlock(&mutex_log);
+    pthread_mutex_unlock(&mutex_log);
 }
 
 // log_debug_seguro
 void log_debug_seguro(t_log* logger, const char* formato, ...) {
-    //pthread_mutex_lock(&mutex_log);
+    pthread_mutex_lock(&mutex_log);
     va_list args;
     va_start(args, formato);
     log_formateado_seguro(log_debug, logger, formato, args);
     va_end(args);
-    //pthread_mutex_unlock(&mutex_log);
+    pthread_mutex_unlock(&mutex_log);
 }
 
 // log_warning_seguro
 void log_warning_seguro(t_log* logger, const char* formato, ...) {
-    //pthread_mutex_lock(&mutex_log);
+    pthread_mutex_lock(&mutex_log);
     va_list args;
     va_start(args, formato);
     log_formateado_seguro(log_warning, logger, formato, args);
     va_end(args);
-    //pthread_mutex_unlock(&mutex_log);
+    pthread_mutex_unlock(&mutex_log);
 }
 
 // log_error_seguro
 void log_error_seguro(t_log* logger, const char* formato, ...) {
-    //pthread_mutex_lock(&mutex_log);
+	pthread_mutex_lock(&mutex_log);
     va_list args;
     va_start(args, formato);
     log_formateado_seguro(log_error, logger, formato, args);
     va_end(args);
-    //pthread_mutex_unlock(&mutex_log);
+    pthread_mutex_unlock(&mutex_log);
 }
 
 

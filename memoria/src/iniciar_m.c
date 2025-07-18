@@ -179,7 +179,7 @@ void crear_subtabla(t_entrada_tabla* entrada, int nivel_actual) {
     entrada->presente = true;
     entrada->es_ultimo_nivel = false;
 
-    log_debug(memoria_log_debug, "Subtabla creada en nivel %d para entrada %d", nivel_actual, entrada->numero_entrada);
+    log_debug(memoria_logger, "Subtabla creada en nivel %d para entrada %d", nivel_actual, entrada->numero_entrada);
 
     for (int i = 0; i < ENTRADAS_POR_TABLA; i++) {
         t_entrada_tabla* subentrada = malloc(sizeof(t_entrada_tabla));
@@ -225,7 +225,7 @@ void crear_ruta_para_pagina(t_tabla_paginas* tabla_raiz, int nro_pagina) {
                 entrada->referencia.siguiente_tabla = nueva;
                 entrada->presente = true;
                 entrada->es_ultimo_nivel = false;
-                log_debug(memoria_log_debug, "Subtabla creada en nivel %d para entrada %d", nivel + 1, idx);
+                log_debug(memoria_logger, "Subtabla creada en nivel %d para entrada %d", nivel + 1, idx);
             }
             actual = entrada->referencia.siguiente_tabla;
         }

@@ -5,7 +5,6 @@ void* ejecutar_proceso(void* argumentos){
     int pid = args[0];
     int pc = args[1];
     free(args);
-    log_info_seguro(cpu_logger, "Ejecutando proceso con PID: %d y PC inicial: %d", pid, pc);
     pthread_mutex_lock(&mutex_contexto_proceso);
     log_debug_seguro(cpu_logger,"pase mutex para actualizar pid_ejecutando en ejecutar proceso");
     pid_ejecutando=pid;
@@ -52,7 +51,7 @@ void* ejecutar_proceso(void* argumentos){
             break;
         }
 
-        log_info_seguro(cpu_logger, "## PID: %d - Ejecutando: %s", pid, operacion);
+        log_info_seguro(cpu_logger, "## PID: %d - Ejecutando: %s -  ", pid, operacion);
 
         if (strcmp(operacion, "NOOP") == 0) {
             // No hacer nada

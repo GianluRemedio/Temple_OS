@@ -36,7 +36,6 @@ int main(int argc, char* argv[]) {
 
     // Hilo para aceptar múltiples IO
     pthread_t hilo_escucha_io;
-    log_debug_seguro(kernel_log_debug,"creando hilo para escuchar conexiones io");
     pthread_create(&hilo_escucha_io, NULL, escuchar_conexiones_io, NULL);
     pthread_detach(hilo_escucha_io);
 
@@ -73,7 +72,6 @@ void* escuchar_conexiones_io(void* _) {
     while (1) {
         int socket_io = esperar_cliente(escucha_io_fd, kernel_logger);
         if (socket_io != -1) {
-            log_info_seguro(kernel_logger, "Se conectó un nuevo módulo IO");
 
             // t_io* nuevo_io = crear_io(socket_io);
             // anadir_io(nuevo_io);
@@ -106,7 +104,6 @@ void* escuchar_conexiones_dispatch(void* _) {
     while (1) {
         int socket_dispatch = esperar_cliente(escucha_dispatch_fd, kernel_logger);
         if (socket_dispatch != -1) {
-            log_info_seguro(kernel_logger, "Se conectó una nueva CPU - Dispatch");
 
             pthread_t hilo_dispatch;
             int* fd_dispatch = malloc(sizeof(int));
@@ -125,7 +122,6 @@ void* escuchar_conexiones_interrupt(void* _) {
     while (1) {
         int socket_interrupt = esperar_cliente(escucha_interrupt_fd, kernel_logger);
         if (socket_interrupt != -1) {
-            log_info_seguro(kernel_logger, "Se conectó una nueva CPU - Interrupt");
 
             pthread_t hilo_interrupt;
             int* fd_interrupt = malloc(sizeof(int));

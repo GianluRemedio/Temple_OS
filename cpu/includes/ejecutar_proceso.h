@@ -7,6 +7,7 @@
 #include "mmu.h"
 
 
+
 void* ejecutar_proceso(void* argumentos);
 char* leer_palabra(char* instruccion, int palabra_numero);
 void checkear_interrupcion();

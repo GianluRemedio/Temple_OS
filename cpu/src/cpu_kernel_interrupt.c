@@ -26,8 +26,6 @@ void enviar_nombre_a_kernel_interrupt() {
     t_paquete* paquete = crear_paquete_con_codigo_de_operacion(ENVIAR_NOMBRE_DE_INTERRUPT_A_KERNEL, buffer);
     enviar_paquete(paquete, cl_interrupt_fd);
     liberar_paquete(paquete);
-
-    log_info_seguro(cpu_debug_logger, "Nombre del INTERRUPT enviado al Kernel: %s", nombre_cpu);
 }
 
 void recibir_interrupcion_desalojo(int socket) {

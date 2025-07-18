@@ -52,7 +52,7 @@ void enviar_nombre_a_memoria() {
     t_paquete* paquete = crear_paquete_con_codigo_de_operacion(HANDSHAKE_C_M, buffer);
     enviar_paquete(paquete, socket_memoria_fd);
     liberar_paquete(paquete);
-    log_info_seguro(cpu_debug_logger, "Nombre del CPU enviado a memoria: %s", nombre_cpu);
+    log_info_seguro(cpu_logger, "Nombre del CPU enviado a memoria: %s", nombre_cpu);
 }
 
 void recibir_variables_para_traduccion_de_direcciones(){

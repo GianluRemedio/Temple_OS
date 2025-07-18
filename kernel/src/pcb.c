@@ -60,7 +60,7 @@ bool mover_pcb_seguro(t_pcb* pcb, EstadoProceso origen, EstadoProceso destino) {
     if (origen == EXEC) {
         temporal_stop(pcb->temporizador_rafaga);
         pcb->tiempo_real_rafaga = temporal_gettime(pcb->temporizador_rafaga);
-        log_debug_seguro(kernel_log_debug,"tiempo_real_rafaga de pid%d :%d", pcb->pid,pcb->tiempo_real_rafaga);
+        log_debug_seguro(kernel_logger,"tiempo_real_rafaga de pid%d :%d", pcb->pid,pcb->tiempo_real_rafaga);
 
         if (destino != READY) {
             pcb->estimacion_rafaga_anterior = siguiente_rafaga(pcb);

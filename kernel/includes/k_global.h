@@ -168,6 +168,7 @@ extern pthread_mutex_t mutex_exit;
 extern pthread_mutex_t mutex_lista_io;
 extern pthread_mutex_t mutex_estado_global;
 extern pthread_mutex_t mutex_lista_cpu;
+
 // semaforo para esperar respuesta de interrupcion de cpu
 extern sem_t sem_desalojo_completado;
 

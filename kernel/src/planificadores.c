@@ -80,9 +80,9 @@ void* planificador_corto_plazo(void* _) {
             t_cpu* cpu_libre = obtener_cpu_libre();
 
             if (cpu_libre != NULL) {
-                // log_debug_seguro(kernel_log_debug, "hay cpu libre");
+                // log_debug_seguro(kernel_logger, "hay cpu libre");
                 pthread_mutex_lock(&mutex_exec);
-                // log_debug_seguro(kernel_log_debug, "pase mutex execute");
+                // log_debug_seguro(kernel_logger, "pase mutex execute");
                 mover_pcb_seguro(pcb, READY, EXEC);
                 enviar_proceso_a_cpu(cpu_libre, pcb);
                 cpu_libre->ocupada = true;
@@ -90,7 +90,7 @@ void* planificador_corto_plazo(void* _) {
                 pthread_mutex_unlock(&mutex_exec);
                 pthread_mutex_unlock(&mutex_ready);
 
-                log_debug_seguro(kernel_log_debug, "## PID: %d - Asignado a CPU - nombre: %s",
+                log_debug_seguro(kernel_logger, "## PID: %d - Asignado a CPU - nombre: %s",
                                  pcb->pid, pcb->nombre_archivo_pseudocodigo);
                 continue;
             }
@@ -112,7 +112,7 @@ void* planificador_corto_plazo(void* _) {
                             continue;
                         }
 
-                        // log_warning_seguro(kernel_log_debug,
+                        // log_warning_seguro(kernel_logger,
                         //     "siguiente rafaga de pcb con pid %d:%d, tiempo restante del pcb ejecutando:%d",
                         //     pcb->pid, siguiente_rafaga(pcb), tiempo_restante(pcb_mas_lento));
 
@@ -131,7 +131,7 @@ void* planificador_corto_plazo(void* _) {
                             pthread_mutex_lock(&mutex_ready);
                             ordenar_cola_segun_pcp();
                             pcb = list_get(cola_ready, 0);
-                            log_warning_seguro(kernel_log_debug,
+                            log_warning_seguro(kernel_logger,
                                 "proceso que debe ser elegido para ejecutar ahora:%d, rafaga:%d",
                                 pcb->pid, siguiente_rafaga(pcb));
                             pthread_mutex_unlock(&mutex_ready);
@@ -196,7 +196,7 @@ bool solicitar_swap_in(t_pcb* pcb) {
 
         return false;
     }
-    log_debug_seguro(kernel_log_debug, "voy a solicitar swap in");
+    log_debug_seguro(kernel_logger, "voy a solicitar swap in");
     pedido_de_swap_in(pcb, memoria_fd);
 
     int cod_op = recibir_operacion(memoria_fd);

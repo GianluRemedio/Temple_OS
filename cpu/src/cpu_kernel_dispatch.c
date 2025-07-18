@@ -27,7 +27,7 @@ void enviar_nombre_a_kernel_dispatch() {
     enviar_paquete(paquete, cl_dispatch_fd);
     liberar_paquete(paquete);
 
-    log_info_seguro(cpu_debug_logger, "Nombre del DISPATCH enviado al Kernel: %s", nombre_cpu);
+    log_info_seguro(cpu_logger, "Nombre del DISPATCH enviado al Kernel: %s", nombre_cpu);
 }
 
 void recibir_proceso_de_kernel(int socket) {
@@ -82,7 +82,7 @@ void enviar_syscall_de_finalizacion_proceso_a_kernel(int pid) {
     t_paquete* paquete = crear_paquete_con_codigo_de_operacion(FINALIZO_PROCESO, buffer);
     enviar_paquete(paquete, cl_dispatch_fd);
     liberar_paquete(paquete);
-    //log_info_seguro(cpu_debug_logger, "Syscall de finalización enviada al Kernel con PC = %d", program_counter);
+    //log_info_seguro(cpu_logger, "Syscall de finalización enviada al Kernel con PC = %d", program_counter);
 }
 void enviar_syscall_de_io_a_kernel(int pid, int pc, char* dispositivo, int tiempo) {
     t_buffer* buffer = crear_buffer();
@@ -95,7 +95,7 @@ void enviar_syscall_de_io_a_kernel(int pid, int pc, char* dispositivo, int tiemp
     enviar_paquete(paquete, cl_dispatch_fd);
     liberar_paquete(paquete);
 
-    log_info_seguro(cpu_debug_logger, "Syscall de I/O enviada al Kernel: PID=%d, PC=%d, Dispositivo=%s, Tiempo=%d", pid, pc, dispositivo, tiempo);
+    log_info_seguro(cpu_logger, "Syscall de I/O enviada al Kernel: PID=%d, PC=%d, Dispositivo=%s, Tiempo=%d", pid, pc, dispositivo, tiempo);
 }
 
 void enviar_syscall_iniciar_proceso_a_kernel(int pid, char* nombre_archivo, int tamanio) {
@@ -108,7 +108,7 @@ void enviar_syscall_iniciar_proceso_a_kernel(int pid, char* nombre_archivo, int 
     enviar_paquete(paquete, cl_dispatch_fd);
     liberar_paquete(paquete);
 
-    log_info_seguro(cpu_debug_logger, "Syscall de inicio de proceso enviada al Kernel: PID=%d, Archivo=%s, Tamaño=%d", pid, nombre_archivo, tamanio);
+    log_info_seguro(cpu_logger, "Syscall de inicio de proceso enviada al Kernel: PID=%d, Archivo=%s, Tamaño=%d", pid, nombre_archivo, tamanio);
 }
 
 void enviar_syscall_dump_kernel(int pid, int pc){
@@ -119,5 +119,5 @@ void enviar_syscall_dump_kernel(int pid, int pc){
     enviar_paquete(paquete, cl_dispatch_fd);
     liberar_paquete(paquete);
 
-    log_info_seguro(cpu_debug_logger, "Syscall de memory DUMP enviada al Kernel: PID=%d, PC=%d", pid, pc);
+    log_info_seguro(cpu_logger, "Syscall de memory DUMP enviada al Kernel: PID=%d, PC=%d", pid, pc);
 }

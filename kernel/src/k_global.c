@@ -77,7 +77,7 @@ void emparejar_cpu_por_nombre(char* nombre, int socket, bool es_dispatch) {
     t_cpu_pendiente* existente = list_find(lista_cpu_pendientes, tiene_nombre);
 
     if (existente == NULL) {
-        log_debug_seguro(kernel_log_debug, "Se conectó CPU no existente");
+        log_debug_seguro(kernel_logger, "Se conectó CPU no existente");
         t_cpu_pendiente* nuevo = malloc(sizeof(t_cpu_pendiente));
         nuevo->nombre = strdup(nombre);
         nuevo->socket_dispatch = es_dispatch ? socket : -1;
@@ -85,15 +85,15 @@ void emparejar_cpu_por_nombre(char* nombre, int socket, bool es_dispatch) {
         list_add(lista_cpu_pendientes, nuevo);
     } else {
         if (es_dispatch) {
-            log_debug_seguro(kernel_log_debug, "La CPU nueva es dispatch");
+            log_debug_seguro(kernel_logger, "La CPU nueva es dispatch");
             existente->socket_dispatch = socket;
         } else {
-            log_debug_seguro(kernel_log_debug, "La CPU nueva es interrupt");
+            log_debug_seguro(kernel_logger, "La CPU nueva es interrupt");
             existente->socket_interrupt = socket;
         }
 
         if (existente->socket_dispatch != -1 && existente->socket_interrupt != -1) {
-            log_debug_seguro(kernel_log_debug, "Es una existente completa, se crea CPU definitiva");
+            log_debug_seguro(kernel_logger, "Es una existente completa, se crea CPU definitiva");
 
             t_cpu* cpu = crear_cpu(existente->socket_dispatch, existente->socket_interrupt);
             cpu->nombre_cpu = strdup(nombre);

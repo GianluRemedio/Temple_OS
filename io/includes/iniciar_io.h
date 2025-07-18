@@ -8,6 +8,5 @@
 void iniciar_io();
 void iniciar_config();
 void iniciar_logger();
-void imprimir_logger();
 
 #endif

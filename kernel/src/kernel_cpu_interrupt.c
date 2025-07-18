@@ -44,7 +44,7 @@ void recibir_nombre_interrupt(int socket) {
     if (!buffer) return;
     mostrar_cpus_registradas();
     char* nombre = extraer_string(buffer);
-    log_debug_seguro(kernel_log_debug,"recibi nombre de un interrupt");
+    log_debug_seguro(kernel_logger,"recibi nombre de un interrupt");
     emparejar_cpu_por_nombre(nombre, socket, false);
 
     free(nombre);
@@ -84,7 +84,7 @@ void recibir_respuesta_de_interrupcion(int socket) {
     pthread_mutex_unlock(&pcb->mutex_pcb);
 
     if (en_syscall) {
-        log_debug_seguro(kernel_log_debug, "PID %d está en syscall bloqueante, no se mueve a READY", pid);
+        log_debug_seguro(kernel_logger, "PID %d está en syscall bloqueante, no se mueve a READY", pid);
         pthread_mutex_unlock(&mutex_exec);
         pthread_mutex_unlock(&mutex_ready);
         sem_post(&sem_desalojo_completado);
@@ -93,7 +93,7 @@ void recibir_respuesta_de_interrupcion(int socket) {
     }
 
     pcb->pc = pc;
-    log_debug_seguro(kernel_log_debug, "PID %d tiempo restante:%d", pcb->pid, tiempo_restante(pcb));
+    log_debug_seguro(kernel_logger, "PID %d tiempo restante:%d", pcb->pid, tiempo_restante(pcb));
     mover_pcb_seguro(pcb, pcb->estado_actual, READY);
 
     pthread_mutex_unlock(&mutex_exec);
