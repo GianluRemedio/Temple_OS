@@ -16,33 +16,33 @@ void* atender_memoria_kernel(void* arg){
 		switch (cod_op) {
         case INICIALIZAR_PROCESO:
             usleep(RETARDO_MEMORIA* 1000); // Convertir a microsegundos
-            log_info(memoria_logger, "Solicita crear proceso.");
+            log_info_seguro(memoria_logger, "Solicita crear proceso.");
             recibir_creacion_proceso(socker_kernel_fd);
             desactivar_arg=true;
             break;
         case FINALIZAR_PROCESO:
             usleep(RETARDO_MEMORIA* 1000); // Convertir a microsegundos
-            log_info(memoria_logger, "Solicita finalizar proceso.");
+            log_info_seguro(memoria_logger, "Solicita finalizar proceso.");
             recibir_finalizacion_proceso(socker_kernel_fd);
             desactivar_arg=true;
             break;
         case SUSPENDER_PROCESO:
-            log_info(memoria_logger, "Solicita suspender proceso.");
+            log_info_seguro(memoria_logger, "Solicita suspender proceso.");
             suspender_proceso(socker_kernel_fd);
             desactivar_arg=true;
             break;
         case DES_SUSPENDER_PROCESO:
-            log_info(memoria_logger, "Solicita des-suspender proceso.");
+            log_info_seguro(memoria_logger, "Solicita des-suspender proceso.");
             des_suspender_proceso(socker_kernel_fd);
             desactivar_arg=true;
             break;
         case MEMORY_DUMP:
-            log_info(memoria_logger, "Solicita realizar un Memory dump.");
+            log_info_seguro(memoria_logger, "Solicita realizar un Memory dump.");
             realizar_memory_dump(socker_kernel_fd);
             desactivar_arg=true;
             break;
 		case DESCONEXION:
-			log_error(memoria_logger, "DESCONEXION DE KERNEL.");
+			log_info_seguro(memoria_logger, "DESCONEXION DE KERNEL.");
 			salida = 0;
 		//  exit(EXIT_FAILURE);
 			break;
@@ -69,7 +69,7 @@ void recibir_creacion_proceso(int socket_kernel) {
 
     } else {
         respuesta = 0;
-        log_error(memoria_logger, "No hay suficiente espacio para el proceso %d.", pid);
+        log_error_seguro(memoria_logger, "No hay suficiente espacio para el proceso %d.", pid);
     }
     enviarRespuestaInicializacionProceso(respuesta, pid, nombre_archivo_pseudocodigo, socket_kernel); //FALTA MANADAR EL NOMBRE DEL ARCHIVO
     free(nombre_archivo_pseudocodigo);
@@ -78,7 +78,7 @@ void recibir_creacion_proceso(int socket_kernel) {
 t_proceso_memoria* crear_proceso_memoria(int pid, int tamanio, char* nombre_archivo_pseudocodigo) {
     t_proceso_memoria* nuevo_proceso = malloc(sizeof(t_proceso_memoria));
     if (!nuevo_proceso) {
-        log_error(memoria_logger, "No se pudo reservar memoria para el proceso %d", pid);
+        log_error_seguro(memoria_logger, "No se pudo reservar memoria para el proceso %d", pid);
         return NULL;
     }
 
@@ -103,25 +103,25 @@ t_proceso_memoria* crear_proceso_memoria(int pid, int tamanio, char* nombre_arch
     pthread_mutex_unlock(&mutex_tabla_paginas);
 
     if (!exito) {
-        log_error(memoria_logger, "no se pudo asignar todos los marcos al proceso");
+        log_error_seguro(memoria_logger, "no se pudo asignar todos los marcos al proceso");
         liberar_proceso_memoria(nuevo_proceso, FINALIZAR_PROCESO);
         return NULL;
     }
 
     if (paginas_asignadas < nuevo_proceso->paginas) {
-        log_error(memoria_logger, "Error: No se pudo asignar todas las páginas al proceso %d.", pid);
+        log_error_seguro(memoria_logger, "Error: No se pudo asignar todas las páginas al proceso %d.", pid);
         liberar_proceso_memoria(nuevo_proceso, FINALIZAR_PROCESO);
         return NULL;
     }
 
-    log_info(memoria_logger, "Proceso %d creado con %d páginas. Ocupa %d bytes en memoria.",
-             pid, nuevo_proceso->paginas, obtener_tamanio_proceso(nuevo_proceso));
+    log_info_seguro(memoria_logger, "## PID: %d - Proceso Creado - Tamaño: %d",
+             pid, obtener_tamanio_proceso(nuevo_proceso));
 
     pthread_mutex_lock(&mutex_lista_procesos);
     list_add(lista_procesos_memoria, nuevo_proceso);
     pthread_mutex_unlock(&mutex_lista_procesos);
 
-    mostrar_barra_memoria();
+    //mostrar_barra_memoria();
     return nuevo_proceso;
 }
 
@@ -153,7 +153,7 @@ t_list* obtener_instrucciones_proceso(char* nombre_archivo_pseudocodigo) {
     FILE* archivo = fopen(ruta_completa, "r");
 
     if (archivo == NULL) {
-        log_error(memoria_logger, "No se pudo abrir el archivo de instrucciones: %s", ruta_completa);
+        log_error_seguro(memoria_logger, "No se pudo abrir el archivo de instrucciones: %s", ruta_completa);
         free(ruta_completa);
         return instrucciones;
     }
@@ -172,7 +172,7 @@ t_list* obtener_instrucciones_proceso(char* nombre_archivo_pseudocodigo) {
     free(ruta_completa);
     fclose(archivo);
 
-    log_instrucciones(instrucciones);
+    //log_instrucciones(instrucciones);
     return instrucciones;
 }
 
@@ -198,13 +198,13 @@ void des_suspender_proceso(int socket_kernel) {
     pthread_mutex_unlock(&mutex_lista_procesos);
 
     if (proceso == NULL) {
-        log_error(memoria_logger, "no existe proceso con ese pid");
+        log_error_seguro(memoria_logger, "no existe proceso con ese pid");
         confirmar_des_suspension(0, pid, socket_kernel); // 0 = fracaso
         return;
     }
 
     if (proceso->paginas > paginas_libres) {
-        log_info(memoria_logger, "no hay suficientes paginas libres para inicializar proceso %d", pid);
+        log_info_seguro(memoria_logger, "no hay suficientes paginas libres para inicializar proceso %d", pid);
         confirmar_des_suspension(0, pid, socket_kernel); // 0 = fracaso
         return;
     }
@@ -213,6 +213,7 @@ void des_suspender_proceso(int socket_kernel) {
     int respuesta = swap_in(pid);
     confirmar_des_suspension(respuesta, pid, socket_kernel); // 1 = éxito
 }
+
 
 
 

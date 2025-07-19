@@ -41,6 +41,8 @@ pthread_mutex_t mutex_tabla_paginas;
 pthread_mutex_t mutex_memoria_usuario;
 pthread_mutex_t mutex_lista_procesos;
 pthread_mutex_t mutex_lista_indices_swap;
+pthread_mutex_t mutex_lista_cpus;
+pthread_mutex_t mutex_swapfile;
 
 void* gestionar_conexiones(void* _);
 

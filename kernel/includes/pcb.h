@@ -21,8 +21,8 @@ void loggear_cambio_estado(t_pcb* pcb, EstadoProceso anterior, EstadoProceso nue
 void destruir_pcb(t_pcb* pcb);
 const char* estado_a_string(EstadoProceso estado);
 
-void ordenar_cola_segun_plp();
-bool comparar_pcb_por_tamanio(t_pcb* pcb1, t_pcb* pcb2);
+void ordenar_cola_segun_plp(t_list* cola);
+bool comparar_pcb_por_tamanio(void* pcb1, void* pcb2);
 bool comparar_pcb_por_rafaga(t_pcb* pcb1, t_pcb* pcb2);
 void ordenar_cola_segun_pcp();
 void terminar_proceso(t_pcb* pcb);

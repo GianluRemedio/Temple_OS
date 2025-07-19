@@ -13,8 +13,7 @@ void iniciar_kernel(){
     cola_suspended_blocked = list_create();
     cola_exit = list_create();
     lista_cpu_pendientes = list_create();
-    pthread_mutex_init(&mutex_swapfile, NULL);
-    pthread_mutex_init(&mutex_lista_cpus, NULL);
+
 
     //iniciar semaforos
     sem_init(&sem_procesos_en_ready, 0, 0);

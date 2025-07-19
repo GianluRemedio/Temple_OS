@@ -87,6 +87,13 @@ void manejar_syscall_io(int pid, int program_counter, char* nombre_io, int tiemp
     pthread_mutex_unlock(&mutex_lista_io);
     pthread_mutex_unlock(&mutex_blocked);
     pthread_mutex_unlock(&mutex_exec);
+
+    pthread_t hilo;
+    if (pthread_create(&hilo, NULL, (void*)pasar_de_blocked_a_suspended_blocked, (void*)pcb) == 0) {
+        pthread_detach(hilo);
+    } else {
+        log_error_seguro(kernel_log_debug, "## PID: %d - Error al crear hilo de suspensión", pid);
+    }
 }
 
 
@@ -226,6 +233,10 @@ void terminar_proceso(t_pcb* pcb) {
             );
             destruir_pcb(pcb);
             log_debug_seguro(kernel_logger,"destrui el proceso finalizado");
+            pthread_mutex_lock(&mutex_estado_global);
+                
+            plp_frenado_por_falta_memoria = false;
+            pthread_mutex_unlock(&mutex_estado_global);
         } else {
             log_error_seguro(kernel_logger, "## PID: %d - Error al finalizar el proceso", pcb->pid);
         }
@@ -267,12 +278,13 @@ void bloquear_proceso(int pid, Motivo_bloqueo motivo) {
         log_info_seguro(kernel_logger, "## (%d) - Bloqueado por MEMORY DUMP", pcb->pid);
     }
 
-    pthread_t hilo;
+    if(motivo != DUMP)
+    {pthread_t hilo;
     if (pthread_create(&hilo, NULL, (void*)pasar_de_blocked_a_suspended_blocked, (void*)pcb) == 0) {
         pthread_detach(hilo);
     } else {
-        log_error_seguro(kernel_logger, "## PID: %d - Error al crear hilo de suspensión", pid);
-    }
+        log_error_seguro(kernel_log_debug, "## PID: %d - Error al crear hilo de suspensión", pid);
+    }}
 }
 
 
@@ -291,7 +303,7 @@ void pasar_de_blocked_a_suspended_blocked(t_pcb* pcb) {
             break;
         }
         pthread_mutex_unlock(&pcb->mutex_pcb);
-        usleep(500); // espera activa mínima
+        usleep(1000); // espera activa mínima
     }
 
     temporal_destroy(temp_blocked);
@@ -299,7 +311,7 @@ void pasar_de_blocked_a_suspended_blocked(t_pcb* pcb) {
     pthread_mutex_lock(&mutex_estado_global);
     pthread_mutex_lock(&pcb->mutex_pcb);
 
-    // 🔁 Revalidación del estado después de reacceder
+    
     if (pcb->estado_actual != BLOCKED) {
         pcb->en_suspension = false;
         pthread_mutex_unlock(&pcb->mutex_pcb);

@@ -36,11 +36,13 @@ int buscar_en_tlb(int pid, int pagina) {
     if (ENTRADAS_TLB == 0 || tlb == NULL) return -1;
 
     pthread_mutex_lock(&mutex_tlb);
+    /*
     log_info_seguro(cpu_logger, "Contenido actual de la TLB:");
     for (int i = 0; i < list_size(tlb); i++) {
         entrada_tlb* e = list_get(tlb, i);
         log_info_seguro(cpu_logger, "TLB[%d] -> PID: %d, Pagina: %d, Marco: %d, Timestamp: %s", i, e->pid, e->pagina, e->marco, e->timestamp);
     }
+    */
 
     for (int i = 0; i < list_size(tlb); i++) {
         entrada_tlb* entrada = list_get(tlb, i);
@@ -109,17 +111,17 @@ void agregar_a_tlb(int pid, int pagina, int marco) {
 
 char* buscar_en_cache(int pid, int pagina) {
     if (ENTRADAS_CACHE == 0 || cache == NULL) {
-        log_debug__cpu_debug_logger,"no existe cache");
+        log_error_seguro(cpu_logger,"no existe cache");
         return NULL;}
 
     pthread_mutex_lock(&mutex_cache);
 
     log_info_seguro(cpu_logger, "Contenido actual de la Cache:");
-    for (int i = 0; i < list_size(cache); i++) {
+    /* for (int i = 0; i < list_size(cache); i++) {
         entrada_cache* e = list_get(cache, i);
         log_info_seguro(cpu_logger, "Cache[%d] -> PID: %d, Pagina: %d, Uso: %d, Modificado: %d", i, e->pid, e->pagina, e->bit_uso, e->bit_modificado);
     }
-
+ */
     for (int i = 0; i < list_size(cache); i++) {
         entrada_cache* entrada = list_get(cache, i);
         if (entrada->pid == pid && entrada->pagina == pagina) {
@@ -366,7 +368,7 @@ int traducir_direccion_logica(int direccion_logica, int pid) {
     free(entradas);
 
     int direccion_fisica = marco * TAM_PAGINA + desplazamiento;
-    log_info_seguro(cpu_logger, "PID: %d - Dirección lógica %d traducida a física %d", pid, direccion_logica, direccion_fisica);
+   // log_info_seguro(cpu_logger, "PID: %d - Dirección lógica %d traducida a física %d", pid, direccion_logica, direccion_fisica);
     return direccion_fisica;
 }
 
@@ -384,8 +386,8 @@ void actualizar_memoria_con_pagina_modificada(int pid, int pagina, char* conteni
         enviar_paquete(paquete, socket_memoria_fd);
         liberar_paquete(paquete);
 
-        log_info_seguro(cpu_logger, "PID: %d - Memory Update - Página: %d - Frame: %d",
-                 pid, pagina, direccion_fisica / TAM_PAGINA);
+      log_info_seguro(cpu_logger, "PID: %d - Memory Update - Página: %d - Frame: %d",
+               pid, pagina, direccion_fisica / TAM_PAGINA);
     } else {
         log_error_seguro(cpu_logger, "No se pudo traducir dirección lógica para actualizar memoria (PID: %d, Página: %d)",
                   pid, pagina);
@@ -400,7 +402,10 @@ void actualizar_memoria_con_pagina_modificada(int pid, int pagina, char* conteni
         log_info_seguro(cpu_logger,"No se pudo escribir el contenido de cache en memoria");
     }
     else{
-        log_info_seguro(cpu_logger,"Escritura de cache a memoria exitosa");
+        
+    log_info_seguro(cpu_logger, "PID: %d - Acción: ESCRIBIR - Dirección Física: %d - Valor: %s",
+    pid, direccion_fisica, contenido);
+
     }
 }
 

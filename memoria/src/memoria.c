@@ -31,7 +31,7 @@ void* gestionar_conexiones(void* _) {
         int cod_op = recibir_operacion(nuevo_cliente_fd);
 
         if (cod_op == HANDSHAKE_C_M) { // CPU
-            log_info(memoria_logger, "Identificado como CPU - FD: %d", nuevo_cliente_fd);
+            log_info_seguro(memoria_logger, "Identificado como CPU - FD: %d", nuevo_cliente_fd);
 
             t_cpu_conectada* nueva_cpu = malloc(sizeof(t_cpu_conectada));
             if (nueva_cpu == NULL) {
@@ -58,7 +58,7 @@ void* gestionar_conexiones(void* _) {
             args->cod_op = cod_op;
             args->socket_kernel = nuevo_cliente_fd;
 
-            log_info_seguro(memoria_logger, "Identificado como Kernel - FD: %d", nuevo_cliente_fd);
+            log_info_seguro(memoria_logger, "## Kernel Conectado - FD del socket: %d", nuevo_cliente_fd);
 
             pthread_t hilo_kernel;
             pthread_create(&hilo_kernel, NULL, (void*)atender_memoria_kernel, (void*)args);

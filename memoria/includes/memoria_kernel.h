@@ -13,7 +13,7 @@ void recibir_creacion_proceso(int socket_kernel);
 int calcular_paginas_necesarias(int tamanio);
 void enviarRespuestaInicializacionProceso(int respuesta, int pid, char* nombre_archivo_pseudocodigo, int socket_kernel);
 void enviarRespuestaFinalizacionProceso(int respuesta,int socket_kernel);
-void log_instrucciones(t_list* instrucciones);
+//void log_instrucciones(t_list* instrucciones);
 void suspender_proceso(int socket_kernel);
 void des_suspender_proceso(int socket_kernel);
 void confirmar_des_suspension(int respuesta, int pid,int socket_kernel);

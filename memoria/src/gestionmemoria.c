@@ -23,7 +23,7 @@ t_proceso_memoria* buscar_proceso_por_pid(int pid) {
     if (proceso != NULL) {
         return proceso;
     } else {
-        log_error(memoria_logger, "No se encontró proceso con PID %d", pid);
+        log_error_seguro(memoria_logger, "No se encontró proceso con PID %d", pid);
     }
     return NULL;
 }
@@ -61,7 +61,7 @@ int calcular_paginas_necesarias(int tamanio_proceso) {
 void liberar_tablas_y_marcos(t_tabla_paginas* tabla) {
 
 
-    log_debug(memoria_log_debug,"pase mutex para liberar tablas y marcos de proceso");
+    log_debug_seguro(memoria_logger,"pase mutex para liberar tablas y marcos de proceso");
     for (int i = 0; i < list_size(tabla->entradas); i++) {
         t_entrada_tabla* entrada = list_get(tabla->entradas, i);
 
@@ -120,17 +120,17 @@ void liberar_proceso_memoria(t_proceso_memoria* proceso, int cod_op) {
     }
 
     if (cod_op == FINALIZAR_PROCESO) {
-        log_info(memoria_logger, "Proceso %d eliminado y memoria liberada.", proceso->pid);
+        //log_info_seguro(memoria_logger, "Proceso %d eliminado y memoria liberada.", proceso->pid);
 
         pthread_mutex_lock(&mutex_lista_procesos);
-        log_debug(memoria_log_debug,"pase mutex para finalizar proceso");
+        log_debug_seguro(memoria_logger,"pase mutex para finalizar proceso");
         list_destroy_and_destroy_elements(proceso->instrucciones, free);
         pthread_mutex_unlock(&mutex_lista_procesos);
 
         free(proceso->nombre_archivo_pseudocodigo);
         free(proceso);
     } else {
-        log_info(memoria_logger, "Proceso %d swapeado y marcos liberados.", proceso->pid);
+        //log_info_seguro(memoria_logger, "Proceso %d swapeado y marcos liberados.", proceso->pid);
         // No se libera la estructura del proceso
     }
 }
@@ -139,7 +139,7 @@ void liberar_proceso_memoria(t_proceso_memoria* proceso, int cod_op) {
 int obtener_tamanio_proceso(t_proceso_memoria* proceso) {
     return proceso->paginas * TAM_PAGINA;
 }
-
+/*
 void mostrar_barra_memoria() {
     int total_barras = 20;
     float porcentaje = porcentaje_memoria_ocupada();
@@ -151,11 +151,13 @@ void mostrar_barra_memoria() {
     }
     printf("] %.2f%% ocupada\n", porcentaje);
 }
+*/
+
 
 void recibir_finalizacion_proceso(int socket_kernel) {
     t_buffer* buffer = recibir_buffer(socket_kernel);
     if (buffer == NULL) {
-        log_error(memoria_logger, "Error al recibir buffer de finalización de proceso.");
+        log_error_seguro(memoria_logger, "Error al recibir buffer de finalización de proceso.");
         return;
     }
 
@@ -169,14 +171,14 @@ void recibir_finalizacion_proceso(int socket_kernel) {
         enviarRespuestaFinalizacionProceso(respuesta, socket_kernel);
         return;
     }
-    log_info(memoria_logger,"## PID: %d - Proceso Destruido - Métricas - Acc.T.Pag: %d; Inst.Sol.: %d; SWAP: %d; Mem.Prin.: %d; Lec.Mem.: %d; Esc.Mem.: %d",proceso->pid,proceso->accesos_tablas,proceso->instrucciones_solicitadas,proceso->cant_swap_out, proceso->cant_swap_in,proceso->lecturas_memoria ,proceso->escrituras_memoria);
+    log_info_seguro(memoria_logger,"## PID: %d - Proceso Destruido - Métricas - Acc.T.Pag: %d; Inst.Sol.: %d; SWAP: %d; Mem.Prin.: %d; Lec.Mem.: %d; Esc.Mem.: %d",proceso->pid,proceso->accesos_tablas,proceso->instrucciones_solicitadas,proceso->cant_swap_out, proceso->cant_swap_in,proceso->lecturas_memoria ,proceso->escrituras_memoria);
 
 
     liberar_proceso_memoria(proceso, FINALIZAR_PROCESO);
 
     int respuesta = 1;
     enviarRespuestaFinalizacionProceso(respuesta, socket_kernel);
-    mostrar_barra_memoria();
+    //mostrar_barra_memoria();
 }
 
 void sumar_acceso_tablas(t_proceso_memoria* proceso) {
@@ -185,24 +187,23 @@ void sumar_acceso_tablas(t_proceso_memoria* proceso) {
 }
 
 int swap_out(int pid) {
-    log_info(memoria_logger, "PID: %d - Iniciando Swap OUT", pid);
+    log_info_seguro(memoria_logger, "PID: %d - Iniciando Swap OUT", pid);
 
     FILE* swapfile = fopen(PATH_SWAPFILE, "ab+");
     if (!swapfile) {
-        log_error(memoria_logger, "Error al abrir swapfile.bin");
+        log_error_seguro(memoria_logger, "Error al abrir swapfile.bin");
         return 0;
     }
 
     t_proceso_memoria* proceso = buscar_proceso_por_pid(pid);
     if (!proceso) {
-        log_error(memoria_logger, "Proceso %d no encontrado", pid);
+        log_error_seguro(memoria_logger, "Proceso %d no encontrado", pid);
         fclose(swapfile);
         return 0;
     }
 
     int paginas_escritas = 0;
 
-    // Reservar espacio exclusivo en el archivo para este proceso
     pthread_mutex_lock(&mutex_swap_offset);
     int offset = paginas_totales_en_swap * TAM_PAGINA;
     pthread_mutex_unlock(&mutex_swap_offset);
@@ -216,19 +217,17 @@ int swap_out(int pid) {
                 int marco = entrada->referencia.marco;
                 if (marco >= 0 && marco < TAM_MEMORIA / TAM_PAGINA) {
                     void* contenido = memoria_usuario + (marco * TAM_PAGINA);
-
                     long offset_pagina = offset + paginas_escritas * TAM_PAGINA;
                     fseek(swapfile, offset_pagina, SEEK_SET);
                     fwrite(contenido, TAM_PAGINA, 1, swapfile);
 
-                    log_debug(memoria_logger, "PID: %d - Página %d escrita en offset %ld - Contenido: %.20s", pid, paginas_escritas, offset_pagina, (char*)contenido);
+                    log_debug_seguro(memoria_logger, "PID: %d - Página %d escrita en offset %ld - Contenido: %.20s",
+                              pid, paginas_escritas, offset_pagina, (char*)contenido);
 
                     tabla_paginas[marco].libre = true;
                     paginas_libres++;
-
                     entrada->presente = false;
                     entrada->referencia.marco = -1;
-
                     paginas_escritas++;
                 }
             } else if (entrada->referencia.siguiente_tabla) {
@@ -241,7 +240,6 @@ int swap_out(int pid) {
     escribir_paginas(proceso->tabla_raiz);
     pthread_mutex_unlock(&mutex_tabla_paginas);
 
-    // Actualizar contador global de páginas
     pthread_mutex_lock(&mutex_swap_offset);
     paginas_totales_en_swap += paginas_escritas;
     pthread_mutex_unlock(&mutex_swap_offset);
@@ -257,37 +255,37 @@ int swap_out(int pid) {
 
     proceso->cant_swap_out++;
     liberar_proceso_memoria(proceso, SUSPENDER_PROCESO);
+
     fclose(swapfile);
-    log_info(memoria_logger, "PID: %d - Swap OUT exitoso. Páginas guardadas: %d", pid, paginas_escritas);
+    log_info_seguro(memoria_logger, "PID: %d - Swap OUT exitoso. Páginas guardadas: %d", pid, paginas_escritas);
     return 1;
 }
 
 
 int swap_in(int pid) {
-    log_info(memoria_logger, "PID: %d - Iniciando Swap IN", pid);
+    log_info_seguro(memoria_logger, "PID: %d - Iniciando Swap IN", pid);
 
     FILE* swapfile = fopen(PATH_SWAPFILE, "rb");
     if (!swapfile) {
-        log_error(memoria_logger, "Error al abrir swapfile.bin");
+        log_error_seguro(memoria_logger, "Error al abrir swapfile.bin");
         return 0;
     }
 
     t_swap_index* index = buscar_index_swap(pid);
     if (!index) {
-        log_error(memoria_logger, "No se encontró índice de SWAP para PID %d", pid);
+        log_error_seguro(memoria_logger, "No se encontró índice de SWAP para PID %d", pid);
         fclose(swapfile);
         return 0;
     }
 
     t_proceso_memoria* proceso = buscar_proceso_por_pid(pid);
     if (!proceso) {
-        log_error(memoria_logger, "Proceso %d no está en memoria", pid);
+        log_error_seguro(memoria_logger, "Proceso %d no está en memoria", pid);
         fclose(swapfile);
         return 0;
     }
 
     fseek(swapfile, index->offset, SEEK_SET);
-
     int paginas_restauradas = 0;
 
     void restaurar_paginas(t_tabla_paginas* tabla) {
@@ -309,7 +307,7 @@ int swap_in(int pid) {
                 }
 
                 if (marco == -1) {
-                    log_error(memoria_logger, "No hay marcos libres para restaurar página %d del PID %d", paginas_restauradas, pid);
+                    log_error_seguro(memoria_logger, "No hay marcos libres para restaurar página %d del PID %d", paginas_restauradas, pid);
                     return;
                 }
 
@@ -317,7 +315,7 @@ int swap_in(int pid) {
                 memset(destino, 0, TAM_PAGINA);
 
                 if (fread(destino, TAM_PAGINA, 1, swapfile) != 1) {
-                    log_error(memoria_logger, "Error al leer página %d desde SWAP para PID %d", paginas_restauradas, pid);
+                    log_error_seguro(memoria_logger, "Error al leer página %d desde SWAP para PID %d", paginas_restauradas, pid);
                     tabla_paginas[marco].libre = true;
                     paginas_libres++;
                     return;
@@ -326,8 +324,8 @@ int swap_in(int pid) {
                 entrada->referencia.marco = marco;
                 entrada->presente = true;
 
-                log_debug(memoria_logger, "PID: %d - Página %d restaurada en marco %d", pid, paginas_restauradas, marco);
-                log_debug(memoria_logger, "PID: %d - Contenido restaurado: %.20s", pid, (char*)destino);
+                log_debug_seguro(memoria_logger, "PID: %d - Página %d restaurada en marco %d", pid, paginas_restauradas, marco);
+                log_debug_seguro(memoria_logger, "PID: %d - Contenido restaurado: %.20s", pid, (char*)destino);
 
                 paginas_restauradas++;
             } else if (!entrada->es_ultimo_nivel && entrada->referencia.siguiente_tabla) {
@@ -350,7 +348,8 @@ int swap_in(int pid) {
 
     eliminar_index_swap(pid);
     proceso->cant_swap_in++;
-    log_info(memoria_logger, "PID: %d - Swap IN exitoso. Páginas restauradas: %d", pid, paginas_restauradas);
+
+    log_info_seguro(memoria_logger, "PID: %d - Swap IN exitoso. Páginas restauradas: %d", pid, paginas_restauradas);
     return 1;
 }
 
@@ -399,7 +398,7 @@ void eliminar_index_swap(int pid) {
 
     if (index != NULL) {
         free(index);
-        log_info(memoria_logger, "Índice de SWAP eliminado para PID %d", pid);
+        log_info_seguro(memoria_logger, "Índice de SWAP eliminado para PID %d", pid);
     } else {
         log_warning(memoria_logger, "No se encontró índice de SWAP para eliminar del PID %d", pid);
     }
@@ -407,18 +406,20 @@ void eliminar_index_swap(int pid) {
 
 
 void realizar_memory_dump(int socket) {
+    
     t_buffer* buffer = recibir_buffer(socket);
     if (!buffer) {
-        log_error(memoria_logger, "Error al recibir buffer.");
+        log_error_seguro(memoria_logger, "Error al recibir buffer.");
         enviar_respuesta_memory_dump(0, socket);
         return;
     }
 
     int pid = extraer_int(buffer);
+    log_info_seguro(memoria_logger, "## PID: %d - Memory Dump solicitado", pid);
     liberar_buffer(buffer);
 
     if (DUMP_PATH == NULL) {
-        log_error(memoria_logger, "DUMP_PATH no está definido.");
+        log_error_seguro(memoria_logger, "DUMP_PATH no está definido.");
         enviar_respuesta_memory_dump(0, socket);
         return;
     }
@@ -428,12 +429,13 @@ void realizar_memory_dump(int socket) {
     struct tm* tiempo = localtime(&ahora);
     char timestamp[32];
     strftime(timestamp, sizeof(timestamp), "%Y%m%d_%H%M%S", tiempo);
+
     char path_archivo[256];
     sprintf(path_archivo, "%s/%d-%s.dmp", DUMP_PATH, pid, timestamp);
 
     FILE* archivo = fopen(path_archivo, "wb");
     if (!archivo) {
-        log_error(memoria_logger, "No se pudo crear el dump.");
+        log_error_seguro(memoria_logger, "No se pudo crear el dump.");
         enviar_respuesta_memory_dump(0, socket);
         return;
     }
@@ -449,12 +451,12 @@ void realizar_memory_dump(int socket) {
                         if (marco >= 0 && marco < TAM_MEMORIA / TAM_PAGINA) {
                             void* contenido = memoria_usuario + (marco * TAM_PAGINA);
                             if (fwrite(contenido, TAM_PAGINA, 1, archivo) != 1) {
-                                log_error(memoria_logger, "Error al escribir página %d en dump para PID %d", i, pid);
+                                log_error_seguro(memoria_logger, "Error al escribir página %d en dump para PID %d", i, pid);
                                 fclose(archivo);
                                 enviar_respuesta_memory_dump(0, socket);
                                 return;
                             }
-                            log_debug(memoria_logger, "PID: %d - Página %d volcada al dump", pid, i);
+                            log_debug_seguro(memoria_logger, "PID: %d - Página %d volcada al dump", pid, i);
                         }
                     } else {
                         escribir_paginas(entrada->referencia.siguiente_tabla);
@@ -476,38 +478,41 @@ void realizar_memory_dump(int socket) {
         FILE* swapfile = fopen(PATH_SWAPFILE, "rb");
         if (!swapfile) {
             fclose(archivo);
-            log_error(memoria_logger, "No se pudo abrir el archivo SWAP.");
+            log_error_seguro(memoria_logger, "No se pudo abrir el archivo SWAP.");
             enviar_respuesta_memory_dump(0, socket);
             return;
         }
 
         fseek(swapfile, index->offset, SEEK_SET);
         char buffer_pagina[TAM_PAGINA];
+
         for (int i = 0; i < index->cantidad_paginas; i++) {
             if (fread(buffer_pagina, TAM_PAGINA, 1, swapfile) != 1) {
-                log_error(memoria_logger, "Error al leer página %d desde SWAP para PID %d", i, pid);
+                log_error_seguro(memoria_logger, "Error al leer página %d desde SWAP para PID %d", i, pid);
                 fclose(swapfile);
                 fclose(archivo);
                 enviar_respuesta_memory_dump(0, socket);
                 return;
             }
+
             if (fwrite(buffer_pagina, TAM_PAGINA, 1, archivo) != 1) {
-                log_error(memoria_logger, "Error al escribir página %d en dump para PID %d", i, pid);
+                log_error_seguro(memoria_logger, "Error al escribir página %d en dump para PID %d", i, pid);
                 fclose(swapfile);
                 fclose(archivo);
                 enviar_respuesta_memory_dump(0, socket);
                 return;
             }
-            log_debug(memoria_logger, "PID: %d - Página %d volcada desde SWAP al dump", pid, i);
+
+            log_debug_seguro(memoria_logger, "PID: %d - Página %d volcada desde SWAP al dump", pid, i);
         }
+
         fclose(swapfile);
     }
 
     fclose(archivo);
-    log_info(memoria_logger, "Dump de memoria generado: %s", path_archivo);
+    log_info_seguro(memoria_logger, "Dump de memoria generado: %s", path_archivo);
     enviar_respuesta_memory_dump(1, socket);
 }
-
 
 
 void enviar_respuesta_memory_dump(int resultado, int socket) {
@@ -520,11 +525,11 @@ void enviar_respuesta_memory_dump(int resultado, int socket) {
     liberar_paquete(paquete);
 }
 void asignar_marcos_a_proceso(t_tabla_paginas* tabla, int* paginas_asignadas, int paginas_necesarias) {
-    log_debug(memoria_log_debug, "Asignando marcos: asignadas=%d / necesarias=%d", *paginas_asignadas, paginas_necesarias);
+    log_debug_seguro(memoria_logger, "Asignando marcos: asignadas=%d / necesarias=%d", *paginas_asignadas, paginas_necesarias);
 
 
     if (!tabla || !tabla->entradas) {
-        log_error(memoria_logger, "Tabla de páginas o lista de entradas nula. tabla=%p", (void*)tabla);
+        log_error_seguro(memoria_logger, "Tabla de páginas o lista de entradas nula. tabla=%p", (void*)tabla);
 
 
 
@@ -538,7 +543,7 @@ void asignar_marcos_a_proceso(t_tabla_paginas* tabla, int* paginas_asignadas, in
             continue;
         }
 
-        log_debug(memoria_log_debug,
+        log_debug_seguro(memoria_logger,
                   "Entrada %d - es_ultimo_nivel: %d, presente: %d, marco: %d, siguiente_tabla: %p",
                   i,
                   entrada->es_ultimo_nivel,
@@ -555,7 +560,7 @@ void asignar_marcos_a_proceso(t_tabla_paginas* tabla, int* paginas_asignadas, in
                         entrada->presente = true;
                         (*paginas_asignadas)++;
                         paginas_libres--;
-                        log_info(memoria_logger, "Asignado marco %d a entrada %d (total asignadas: %d)", j, i, *paginas_asignadas);
+                        log_info_seguro(memoria_logger, "Asignado marco %d a entrada %d (total asignadas: %d)", j, i, *paginas_asignadas);
                         break;
                     }
                 }
@@ -563,11 +568,11 @@ void asignar_marcos_a_proceso(t_tabla_paginas* tabla, int* paginas_asignadas, in
         } else {
             if (entrada->presente) {
                 if (entrada->referencia.siguiente_tabla != NULL) {
-                    log_debug(memoria_log_debug, "Recorriendo subtabla desde entrada %d", entrada->numero_entrada);
+                    log_debug_seguro(memoria_logger, "Recorriendo subtabla desde entrada %d", entrada->numero_entrada);
 
                     asignar_marcos_a_proceso(entrada->referencia.siguiente_tabla, paginas_asignadas, paginas_necesarias);
                 } else {
-                    log_error(memoria_logger, "Entrada intermedia presente pero sin subtabla en índice %d", i);
+                    log_error_seguro(memoria_logger, "Entrada intermedia presente pero sin subtabla en índice %d", i);
                 }
             }
         }

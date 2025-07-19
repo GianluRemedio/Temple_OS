@@ -10,9 +10,8 @@ void iniciar_memoria() {
     pthread_mutex_init(&mutex_lista_indices_swap, NULL);
     pthread_mutex_init(&mutex_swap_offset, NULL);
     paginas_totales_en_swap = 0;
-
-
-
+    pthread_mutex_init(&mutex_swapfile, NULL);
+    pthread_mutex_init(&mutex_lista_cpus, NULL);
 
     iniciar_config();
     iniciar_loggers();
@@ -20,9 +19,9 @@ void iniciar_memoria() {
     FILE* swapfile = fopen(PATH_SWAPFILE, "wb");
     if (swapfile) {
         fclose(swapfile);
-        log_info(memoria_logger, "Archivo swapfile.bin reiniciado correctamente.");
+        //log_info_seguro(memoria_logger, "Archivo swapfile.bin reiniciado correctamente.");
     } else {
-        log_error(memoria_logger, "No se pudo reiniciar swapfile.bin.");
+        log_error_seguro(memoria_logger, "No se pudo reiniciar swapfile.bin.");
     }
 }
 
@@ -87,7 +86,7 @@ void iniciar_paginas() {
     tabla_paginas = malloc(total_paginas * sizeof(t_pagina));
 
     if (tabla_paginas == NULL) {
-        log_error(memoria_logger, "Error al asignar memoria para la tabla de páginas.");
+        log_error_seguro(memoria_logger, "Error al asignar memoria para la tabla de páginas.");
         exit(EXIT_FAILURE);
     }
 
@@ -99,30 +98,30 @@ void iniciar_paginas() {
     }
     memoria_usuario = malloc(TAM_MEMORIA);
     if (memoria_usuario == NULL) {
-        log_error(memoria_logger, "No se pudo reservar memoria de usuario.");
+        log_error_seguro(memoria_logger, "No se pudo reservar memoria de usuario.");
         exit(EXIT_FAILURE);
     }
     memset(memoria_usuario, 0, TAM_MEMORIA); // inicializa en cero
 
-    log_info(memoria_logger, "Memoria inicializada con %d páginas. Libres: %d", total_paginas, paginas_libres);
+    //log_info_seguro(memoria_logger, "Memoria inicializada con %d páginas. Libres: %d", total_paginas, paginas_libres);
 }
 
 void inicializar_tablas_paginacion_con_sub_tabla(t_proceso_memoria* proceso) {
     t_tabla_paginas* tabla_raiz = malloc(sizeof(t_tabla_paginas));
     if (tabla_raiz == NULL) {
-        log_error(memoria_logger, "No se pudo crear tabla raíz");
+        log_error_seguro(memoria_logger, "No se pudo crear tabla raíz");
         exit(EXIT_FAILURE);
     }
 
     tabla_raiz->entradas = list_create();
     proceso->tabla_raiz = tabla_raiz;
 
-    log_info(memoria_logger, "Inicializando tablas multinivel para PID %d", proceso->pid);
+    log_info_seguro(memoria_logger, "Inicializando tablas multinivel para PID %d", proceso->pid);
 
     for (int i = 0; i < ENTRADAS_POR_TABLA; i++) {
         t_entrada_tabla* entrada = malloc(sizeof(t_entrada_tabla));
         if (entrada == NULL) {
-            log_error(memoria_logger, "No se pudo crear entrada para PID %d", proceso->pid);
+            log_error_seguro(memoria_logger, "No se pudo crear entrada para PID %d", proceso->pid);
             exit(EXIT_FAILURE);
         }
 
@@ -139,17 +138,17 @@ void inicializar_tablas_paginacion_con_sub_tabla(t_proceso_memoria* proceso) {
         }
     }
 
-    log_info(memoria_logger, "Tablas de paginación inicializadas con %d niveles.", CANTIDAD_NIVELES);
+    log_info_seguro(memoria_logger, "Tablas de paginación inicializadas con %d niveles.", CANTIDAD_NIVELES);
 }
 
 void crear_subtabla(t_entrada_tabla* entrada, int nivel_actual) {
     if (CANTIDAD_NIVELES < 1) {
-        log_error(memoria_logger, "CANTIDAD_NIVELES debe ser al menos 1. Valor actual: %d", CANTIDAD_NIVELES);
+        log_error_seguro(memoria_logger, "CANTIDAD_NIVELES debe ser al menos 1. Valor actual: %d", CANTIDAD_NIVELES);
         exit(EXIT_FAILURE);
     }
 
     if (nivel_actual >= CANTIDAD_NIVELES) {
-        log_error(memoria_logger, "Nivel actual %d excede la cantidad de niveles %d", nivel_actual, CANTIDAD_NIVELES);
+        log_error_seguro(memoria_logger, "Nivel actual %d excede la cantidad de niveles %d", nivel_actual, CANTIDAD_NIVELES);
         exit(EXIT_FAILURE);
     }
 
@@ -164,13 +163,13 @@ void crear_subtabla(t_entrada_tabla* entrada, int nivel_actual) {
 
     t_tabla_paginas* subtabla = malloc(sizeof(t_tabla_paginas));
     if (!subtabla) {
-        log_error(memoria_logger, "No se pudo crear subtabla en nivel %d", nivel_actual);
+        log_error_seguro(memoria_logger, "No se pudo crear subtabla en nivel %d", nivel_actual);
         exit(EXIT_FAILURE);
     }
 
     subtabla->entradas = list_create();
     if (!subtabla->entradas) {
-        log_error(memoria_logger, "No se pudo crear lista de entradas en subtabla nivel %d", nivel_actual);
+        log_error_seguro(memoria_logger, "No se pudo crear lista de entradas en subtabla nivel %d", nivel_actual);
         free(subtabla);
         exit(EXIT_FAILURE);
     }
@@ -184,7 +183,7 @@ void crear_subtabla(t_entrada_tabla* entrada, int nivel_actual) {
     for (int i = 0; i < ENTRADAS_POR_TABLA; i++) {
         t_entrada_tabla* subentrada = malloc(sizeof(t_entrada_tabla));
         if (!subentrada) {
-            log_error(memoria_logger, "No se pudo crear subentrada en nivel %d", nivel_actual + 1);
+            log_error_seguro(memoria_logger, "No se pudo crear subentrada en nivel %d", nivel_actual + 1);
             exit(EXIT_FAILURE);
         }
 
@@ -235,14 +234,14 @@ void crear_ruta_para_pagina(t_tabla_paginas* tabla_raiz, int nro_pagina) {
 void inicializar_tablas_paginacion(t_proceso_memoria* proceso) {
     t_tabla_paginas* tabla_raiz = malloc(sizeof(t_tabla_paginas));
     if (!tabla_raiz) {
-        log_error(memoria_logger, "No se pudo crear tabla raíz");
+        log_error_seguro(memoria_logger, "No se pudo crear tabla raíz");
         exit(EXIT_FAILURE);
     }
 
     tabla_raiz->entradas = list_create();
     proceso->tabla_raiz = tabla_raiz;
 
-    log_info(memoria_logger, "Inicializando tablas multinivel para PID %d", proceso->pid);
+    log_info_seguro(memoria_logger, "Inicializando tablas multinivel para PID %d", proceso->pid);
 
     int paginas_necesarias = proceso->tamanio / TAM_PAGINA;
     if (proceso->tamanio % TAM_PAGINA != 0) paginas_necesarias++;
@@ -251,5 +250,5 @@ void inicializar_tablas_paginacion(t_proceso_memoria* proceso) {
         crear_ruta_para_pagina(tabla_raiz, i);
     }
 
-    log_info(memoria_logger, "Tablas de paginación inicializadas con %d niveles.", CANTIDAD_NIVELES);
+    log_info_seguro(memoria_logger, "Tablas de paginación inicializadas con %d niveles.", CANTIDAD_NIVELES);
 }

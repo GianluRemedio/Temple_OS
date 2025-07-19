@@ -27,7 +27,7 @@ void enviar_nombre_a_kernel_dispatch() {
     enviar_paquete(paquete, cl_dispatch_fd);
     liberar_paquete(paquete);
 
-    log_info_seguro(cpu_logger, "Nombre del DISPATCH enviado al Kernel: %s", nombre_cpu);
+    //log_info_seguro(cpu_logger, "Nombre del DISPATCH enviado al Kernel: %s", nombre_cpu);
 }
 
 void recibir_proceso_de_kernel(int socket) {
@@ -39,7 +39,7 @@ void recibir_proceso_de_kernel(int socket) {
 
     int pid_recibido = extraer_int(buffer);
     int pc_inicial = extraer_int(buffer);
-    log_info_seguro(cpu_logger, "Proceso recibido con PC inicial = %d", pc_inicial);
+    //log_info_seguro(cpu_logger, "Proceso recibido con PC inicial = %d", pc_inicial);
 
     pthread_mutex_lock(&mutex_hilo_ejecutar);
     if (hilo_ejecutar_activo) {
@@ -95,7 +95,7 @@ void enviar_syscall_de_io_a_kernel(int pid, int pc, char* dispositivo, int tiemp
     enviar_paquete(paquete, cl_dispatch_fd);
     liberar_paquete(paquete);
 
-    log_info_seguro(cpu_logger, "Syscall de I/O enviada al Kernel: PID=%d, PC=%d, Dispositivo=%s, Tiempo=%d", pid, pc, dispositivo, tiempo);
+    //log_info_seguro(cpu_logger, "Syscall de I/O enviada al Kernel: PID=%d, PC=%d, Dispositivo=%s, Tiempo=%d", pid, pc, dispositivo, tiempo);
 }
 
 void enviar_syscall_iniciar_proceso_a_kernel(int pid, char* nombre_archivo, int tamanio) {
@@ -108,7 +108,7 @@ void enviar_syscall_iniciar_proceso_a_kernel(int pid, char* nombre_archivo, int 
     enviar_paquete(paquete, cl_dispatch_fd);
     liberar_paquete(paquete);
 
-    log_info_seguro(cpu_logger, "Syscall de inicio de proceso enviada al Kernel: PID=%d, Archivo=%s, Tamaño=%d", pid, nombre_archivo, tamanio);
+    //log_info_seguro(cpu_logger, "Syscall de inicio de proceso enviada al Kernel: PID=%d, Archivo=%s, Tamaño=%d", pid, nombre_archivo, tamanio);
 }
 
 void enviar_syscall_dump_kernel(int pid, int pc){

@@ -96,10 +96,12 @@ bool mover_pcb_seguro(t_pcb* pcb, EstadoProceso origen, EstadoProceso destino) {
        { ordenar_cola_segun_pcp();
         sem_post(&sem_procesos_en_ready);}
 
-    if (destino == NEW || destino == SUSPENDED_READY){
-        ordenar_cola_segun_plp();
+    if (destino == NEW){
+        ordenar_cola_segun_plp(cola_new);
         sem_post(&sem_procesos_en_new_o_suspended);}
-
+    if ( destino == SUSPENDED_READY){
+        ordenar_cola_segun_plp(cola_suspended_ready);
+        sem_post(&sem_procesos_en_new_o_suspended);}
     log_info_seguro(kernel_logger, "## (%d) Pasa del estado %s al estado %s",
                     pcb->pid, estado_a_string(origen), estado_a_string(destino));
 
@@ -148,9 +150,15 @@ t_pcb* crear_pcb(int tamanio, char* nombre_archivo) {
     // Encolar manualmente en NEW
     pthread_mutex_lock(&mutex_new);
     list_add(cola_new, pcb);
+    ordenar_cola_segun_plp(cola_new);
     pthread_mutex_unlock(&mutex_new);
     sem_post(&sem_procesos_en_new_o_suspended);
-
+/*     if(strcmp(ALGORITMO_INGRESO_A_READY,"PMCP")==0){ 
+        pthread_mutex_lock(&mutex_estado_global);
+        //se frena el planificador de largo plazo por el rechazo de memoria hasta que finalice un proceso
+        plp_frenado_por_falta_memoria = true;
+        pthread_mutex_unlock(&mutex_estado_global);
+    } */
     log_info_seguro(kernel_logger, "(%d) Se crea el proceso - Estado: NEW", pcb->pid);
     return pcb;
 }
@@ -189,8 +197,9 @@ void destruir_pcb(t_pcb* pcb) {
 
 void ordenar_cola_segun_plp(t_list* lista) {
     if (strcmp(ALGORITMO_INGRESO_A_READY, "PMCP") == 0) {
-        list_sort(lista, (void*)comparar_pcb_por_tamanio);
+        list_sort(lista, comparar_pcb_por_tamanio);
     }
+    log_debug_seguro(kernel_log_debug, "ordene la cola");
     // FIFO no requiere ordenamiento
 }
 
@@ -206,8 +215,10 @@ uint64_t siguiente_rafaga(t_pcb* pcb) {
 
     return ALFA * pcb->tiempo_real_rafaga + (1 - ALFA) * pcb->estimacion_rafaga_anterior;
 }
-bool comparar_pcb_por_tamanio(t_pcb* pcb1, t_pcb* pcb2) {
-    return pcb1->tamanio < pcb2->tamanio;
+bool comparar_pcb_por_tamanio(void* a, void* b) {
+	t_pcb* pcb1 = (t_pcb*) a;
+	t_pcb* pcb2 = (t_pcb*) b;
+    return pcb1->tamanio <= pcb2->tamanio;
 }
 
 bool comparar_pcb_por_rafaga(t_pcb* pcb1, t_pcb* pcb2) {
