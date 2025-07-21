@@ -112,23 +112,32 @@ void obtener_instruccion(int socket_cpu){
 
 
 char* obtener_instruccion_memoria(int pid, int program_counter) {
-    // Busca el proceso por PID
     t_proceso_memoria* proceso = buscar_proceso_por_pid(pid);
-    // Verifica que el program_counter sea válido
-    if(proceso==NULL){
-        return strdup(""); // Devuelve string vacío si no hay proceso con ese pid
+    if (proceso == NULL) {
+        return strdup("");
     }
+
+    pthread_mutex_lock(&mutex_lista_procesos);
     proceso->instrucciones_solicitadas++;
+    pthread_mutex_unlock(&mutex_lista_procesos);
+
+    log_debug_seguro(memoria_logger,"VOY A VER SI EL PC QUE ME PASARON ES ADMISIBLE,PID:%d, PC:%d, CANTIDAD DE INSTRUCCIONES:%d",pid, program_counter,list_size(proceso->instrucciones));
+    if (!proceso->instrucciones) {
+        log_error_seguro(memoria_logger, "PID %d no tiene instrucciones cargadas", pid);
+        return strdup("");
+    }
+
     if (program_counter >= 0 && program_counter < list_size(proceso->instrucciones)) {
+        log_debug_seguro(memoria_logger,"PID:%d, PC:%d. BUSCANDO INSTRUCCION", proceso->pid, program_counter);
         char* instruccion = list_get(proceso->instrucciones, program_counter);
-        log_info_seguro(memoria_logger, "## PID: %d - Obtener instrucción: %d - Instrucción: %s",pid,program_counter,instruccion);
-        return strdup(instruccion); // Devuelve una copia para que el llamador la libere
+        log_info_seguro(memoria_logger, "## PID: %d - Obtener instrucción: %d - Instrucción: %s", pid, program_counter, instruccion);
+        return strdup(instruccion);
     } else {
         log_error_seguro(memoria_logger, "Program Counter fuera de rango para PID %d, pc %d", pid, program_counter);
-        return strdup(""); // Devuelve string vacío si no hay instrucción
+        return strdup("");
     }
-    return strdup(""); // Devuelve string vacío si no se encuentra el proceso
 }
+
 /*
 void log_instrucciones(t_list* instrucciones) {
     for (int i = 0; i < list_size(instrucciones); i++) {
@@ -158,7 +167,7 @@ void leer_memoria(int socket) {
         return;
     }
     proceso->lecturas_memoria++;
-  
+
     if (direccion_fisica < 0 || direccion_fisica + tamanio > TAM_MEMORIA) {
         log_error_seguro(memoria_logger, "Acceso fuera de rango en lectura. PID %d", pid);
         enviar_error_lectura(socket);
@@ -233,130 +242,66 @@ int escribir_memoria(int socket) {
 
 void manejar_solicitud_marco(int socket) {
     t_buffer* buffer = recibir_buffer(socket);
-    if (!buffer) {
-        log_error_seguro(memoria_logger, "Error al recibir buffer de solicitud de marco.");
-        return;
-    }
+    if (!buffer) return;
 
     int pid = extraer_int(buffer);
     int niveles = extraer_int(buffer);
-
     int* entradas = malloc(sizeof(int) * niveles);
-    if (!entradas) {
-        log_error_seguro(memoria_logger, "Error al reservar memoria para entradas.");
-        liberar_buffer(buffer);
-        return;
-    }
-
-    for (int i = 0; i < niveles; i++) {
-        entradas[i] = extraer_int(buffer);
-    }
+    for (int i = 0; i < niveles; i++) entradas[i] = extraer_int(buffer);
     liberar_buffer(buffer);
 
     t_proceso_memoria* proceso = buscar_proceso_por_pid(pid);
     if (!proceso) {
-        log_error_seguro(memoria_logger, "No se encontró el proceso con PID %d", pid);
         enviar_marco(-1, socket);
         free(entradas);
         return;
     }
 
-    log_debug_seguro(memoria_logger, "PID %d - Tabla raíz: %s", pid, proceso->tabla_raiz ? "OK" : "NULL");
+    pthread_mutex_lock(&mutex_tabla_paginas);
 
     t_tabla_paginas* tabla_actual = proceso->tabla_raiz;
-
     for (int nivel = 0; nivel < niveles - 1; nivel++) {
         int idx = entradas[nivel];
-
-        if (!tabla_actual) {
-            log_error_seguro(memoria_logger, "tabla_actual es NULL en nivel %d para PID %d", nivel, pid);
+        if (!tabla_actual || !tabla_actual->entradas || idx < 0 || idx >= list_size(tabla_actual->entradas)) {
             enviar_marco(-1, socket);
-            free(entradas);
-            return;
-        }
-
-        if (!tabla_actual->entradas) {
-            log_error_seguro(memoria_logger, "tabla_actual->entradas es NULL en nivel %d para PID %d", nivel, pid);
-            enviar_marco(-1, socket);
-            free(entradas);
-            return;
-        }
-
-        int size = list_size(tabla_actual->entradas);
-        log_debug_seguro(memoria_logger, "Nivel %d - idx: %d, size: %d", nivel, idx, size);
-
-        if (idx < 0 || idx >= size) {
-            log_error_seguro(memoria_logger, "Índice fuera de rango en nivel %d para PID %d", nivel, pid);
-            enviar_marco(-1, socket);
+            pthread_mutex_unlock(&mutex_tabla_paginas);
             free(entradas);
             return;
         }
 
         t_entrada_tabla* entrada = list_get(tabla_actual->entradas, idx);
-        if (!entrada) {
-            log_error_seguro(memoria_logger, "Entrada NULL en nivel %d para PID %d", nivel, pid);
+        if (!entrada || !entrada->presente || !entrada->referencia.siguiente_tabla) {
             enviar_marco(-1, socket);
-            free(entradas);
-            return;
-        }
-
-        if (!entrada->presente) {
-            log_error_seguro(memoria_logger, "Entrada no presente en nivel %d para PID %d", nivel, pid);
-            enviar_marco(-1, socket);
-            free(entradas);
-            return;
-        }
-
-        if (!entrada->referencia.siguiente_tabla) {
-            log_error_seguro(memoria_logger, "Tabla siguiente NULL en nivel %d para PID %d", nivel, pid);
-            enviar_marco(-1, socket);
+            pthread_mutex_unlock(&mutex_tabla_paginas);
             free(entradas);
             return;
         }
 
         tabla_actual = entrada->referencia.siguiente_tabla;
-        sumar_acceso_tablas(proceso);
     }
 
     int idx_final = entradas[niveles - 1];
-
-    if (!tabla_actual) {
-        log_error_seguro(memoria_logger, "tabla_actual es NULL en nivel final para PID %d", pid);
+    if (!tabla_actual || !tabla_actual->entradas || idx_final < 0 || idx_final >= list_size(tabla_actual->entradas)) {
         enviar_marco(-1, socket);
-        free(entradas);
-        return;
-    }
-
-    if (!tabla_actual->entradas) {
-        log_error_seguro(memoria_logger, "tabla_actual->entradas es NULL en nivel final para PID %d", pid);
-        enviar_marco(-1, socket);
-        free(entradas);
-        return;
-    }
-
-    int size_final = list_size(tabla_actual->entradas);
-    log_debug_seguro(memoria_logger, "Nivel final - idx: %d, size: %d", idx_final, size_final);
-
-    if (idx_final < 0 || idx_final >= size_final) {
-        log_error_seguro(memoria_logger, "Índice fuera de rango en nivel final para PID %d", pid);
-        enviar_marco(-1, socket);
+        pthread_mutex_unlock(&mutex_tabla_paginas);
         free(entradas);
         return;
     }
 
     t_entrada_tabla* entrada_final = list_get(tabla_actual->entradas, idx_final);
     if (!entrada_final || !entrada_final->presente || !entrada_final->es_ultimo_nivel) {
-        log_error_seguro(memoria_logger, "Entrada final inválida o no presente para PID %d", pid);
         enviar_marco(-1, socket);
+        pthread_mutex_unlock(&mutex_tabla_paginas);
         free(entradas);
         return;
     }
 
     int marco = entrada_final->referencia.marco;
-    //log_info_seguro(memoria_logger, "## PID: %d - OBTENER MARCO - Página: %d - Marco: %d", pid, idx_final, marco);
+    pthread_mutex_unlock(&mutex_tabla_paginas);
     enviar_marco(marco, socket);
     free(entradas);
 }
+
 
 
 void enviar_marco(int marco, int socket) {

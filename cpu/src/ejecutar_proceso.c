@@ -6,13 +6,13 @@ void* ejecutar_proceso(void* argumentos){
     int pc = args[1];
     free(args);
     pthread_mutex_lock(&mutex_contexto_proceso);
-    log_debug_seguro(cpu_logger,"pase mutex para actualizar pid_ejecutando en ejecutar proceso");
+   
     pid_ejecutando=pid;
     pthread_mutex_unlock(&mutex_contexto_proceso);
     while (true) {
         pthread_mutex_lock(&mutex_contexto_proceso);
         bool seguir = ejecutando_proceso;
-        log_debug_seguro(cpu_logger,"seguir:%s", seguir ? "VERDADERO":"FALSO");
+
         pthread_mutex_unlock(&mutex_contexto_proceso);
         if (!seguir) break;
 
@@ -51,7 +51,7 @@ void* ejecutar_proceso(void* argumentos){
             break;
         }
 
-        
+
 
         if (strcmp(operacion, "NOOP") == 0) {
             // No hacer nada

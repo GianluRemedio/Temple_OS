@@ -20,24 +20,27 @@ void* planificador_largo_plazo(void* _) {
         pthread_mutex_lock(&mutex_suspended_ready);
 
         if (!list_is_empty(cola_suspended_ready)) {
+            log_debug_seguro(kernel_logger,"hay procesos en suspended ready para planificar");
             ordenar_cola_segun_plp(cola_suspended_ready);
             t_pcb* pcb = list_get(cola_suspended_ready, 0);
-
+            log_debug_seguro(kernel_logger,"se ordena la cola sus.ready y se elige el primero");
             if (pcb && solicitar_swap_in(pcb)) {
+                log_debug_seguro(kernel_logger,"memoria confirmo swap in");
                 mover_pcb_seguro(pcb,SUSPENDED_READY,READY);
                 sem_post(&sem_procesos_en_ready);
+                log_debug_seguro(kernel_logger,"marco que hay procesos en ready");
             } else {
                 sem_post(&sem_procesos_en_new_o_suspended);
             }
 
             pthread_mutex_unlock(&mutex_suspended_ready);
             pthread_mutex_unlock(&mutex_ready);
+            log_debug_seguro(kernel_logger,"libero mutex y hago continue");
             continue;
         }
 
         pthread_mutex_unlock(&mutex_suspended_ready);
         pthread_mutex_unlock(&mutex_ready);
-
         // 2. Intentar con NEW
         pthread_mutex_lock(&mutex_ready);
         pthread_mutex_lock(&mutex_new);
@@ -131,9 +134,9 @@ void* planificador_corto_plazo(void* _) {
                             pthread_mutex_lock(&mutex_ready);
                             ordenar_cola_segun_pcp();
                             pcb = list_get(cola_ready, 0);
-                            log_warning_seguro(kernel_logger,
-                                "proceso que debe ser elegido para ejecutar ahora:%d, rafaga:%d",
-                                pcb->pid, siguiente_rafaga(pcb));
+                            // log_warning_seguro(kernel_logger,
+                            //     "proceso que debe ser elegido para ejecutar ahora:%d, rafaga:%d",
+                            //     pcb->pid, siguiente_rafaga(pcb));
                             pthread_mutex_unlock(&mutex_ready);
                             continue;
                         }

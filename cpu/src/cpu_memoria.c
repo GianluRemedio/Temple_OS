@@ -25,7 +25,7 @@ void fetch_instruccion(int pid, int pc) {
     t_buffer* buffer = crear_buffer();
     agregar_int_a_buffer(buffer, pid);
     agregar_int_a_buffer(buffer, pc);
-
+    log_debug_seguro(cpu_logger,"haciendo fetch. pid enviado:%d, pc:%d", pid, pc);
     t_paquete* paquete = crear_paquete_con_codigo_de_operacion(FETCH_INSTRUCCION, buffer);
     enviar_paquete(paquete, socket_memoria_fd);
     liberar_paquete(paquete);

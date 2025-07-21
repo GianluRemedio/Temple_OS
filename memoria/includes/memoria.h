@@ -32,7 +32,7 @@ char* PATH_INSTRUCCIONES;
 int puerto_escucha_fd;
 int cl_cpu_fd;
 int cl_kernel_fd;
-int respuesta;
+
 void* memoria_usuario;
 int paginas_totales_en_swap;
 pthread_mutex_t mutex_swap_offset;

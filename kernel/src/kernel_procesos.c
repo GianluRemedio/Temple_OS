@@ -26,7 +26,7 @@ void manejar_syscall_io(int pid, int program_counter, char* nombre_io, int tiemp
     pthread_mutex_lock(&mutex_exec);
     pthread_mutex_lock(&mutex_blocked);
     pthread_mutex_lock(&mutex_lista_io);
-    log_warning_seguro(kernel_logger,"pase los mutex de exec, blocked y lista io que hay en manejar syscall io");
+
 
     t_io* io = buscar_io_por_nombre(nombre_io);
     if (io == NULL) {
@@ -40,7 +40,7 @@ void manejar_syscall_io(int pid, int program_counter, char* nombre_io, int tiemp
     }
 
     pthread_mutex_lock(&io->mutex_io);
-    log_warning_seguro(kernel_logger,"pase el mutex_io de la io que hay en manejar syscall io");
+   
 
     t_pcb* pcb = buscar_pcb_en_cola(cola_exec, pid);
     if (pcb == NULL) {
@@ -234,7 +234,7 @@ void terminar_proceso(t_pcb* pcb) {
             destruir_pcb(pcb);
             log_debug_seguro(kernel_logger,"destrui el proceso finalizado");
             pthread_mutex_lock(&mutex_estado_global);
-                
+
             plp_frenado_por_falta_memoria = false;
             pthread_mutex_unlock(&mutex_estado_global);
         } else {
@@ -311,7 +311,7 @@ void pasar_de_blocked_a_suspended_blocked(t_pcb* pcb) {
     pthread_mutex_lock(&mutex_estado_global);
     pthread_mutex_lock(&pcb->mutex_pcb);
 
-    
+
     if (pcb->estado_actual != BLOCKED) {
         pcb->en_suspension = false;
         pthread_mutex_unlock(&pcb->mutex_pcb);

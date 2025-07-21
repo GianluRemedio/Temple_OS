@@ -97,7 +97,7 @@ extern char* PATH_INSTRUCCIONES;
 extern int puerto_escucha_fd;
 extern int cl_cpu_fd;
 extern int cl_kernel_fd;
-extern int respuesta;
+
 extern void* memoria_usuario;
 extern int paginas_totales_en_swap;
 extern pthread_mutex_t mutex_swap_offset;

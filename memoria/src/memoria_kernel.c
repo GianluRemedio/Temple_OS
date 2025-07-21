@@ -62,11 +62,10 @@ void recibir_creacion_proceso(int socket_kernel) {
     char* nombre_archivo_pseudocodigo = extraer_string(buffer);
 
     liberar_buffer(buffer);
-
+    int respuesta=0;
     if (hay_espacio_suficiente(tamanio)) {
-        crear_proceso_memoria(pid, tamanio, nombre_archivo_pseudocodigo);  // Reservar espacio si hay suficiente
-        respuesta = 1;
-
+        t_proceso_memoria* proceso_nuevo=crear_proceso_memoria(pid, tamanio, nombre_archivo_pseudocodigo);  // Reservar espacio si hay suficiente
+        if(proceso_nuevo!=NULL) respuesta = 1;
     } else {
         respuesta = 0;
         log_error_seguro(memoria_logger, "No hay suficiente espacio para el proceso %d.", pid);
@@ -87,6 +86,13 @@ t_proceso_memoria* crear_proceso_memoria(int pid, int tamanio, char* nombre_arch
     nuevo_proceso->paginas = calcular_paginas_necesarias(tamanio);
     nuevo_proceso->nombre_archivo_pseudocodigo = strdup(nombre_archivo_pseudocodigo);
     nuevo_proceso->instrucciones = obtener_instrucciones_proceso(nombre_archivo_pseudocodigo);
+    if (nuevo_proceso->instrucciones == NULL || list_size(nuevo_proceso->instrucciones) == 0) {
+    log_error_seguro(memoria_logger, "No se pudieron cargar instrucciones para el proceso %d", pid);
+    free(nuevo_proceso->nombre_archivo_pseudocodigo);
+    free(nuevo_proceso);
+    return NULL;
+}
+
     nuevo_proceso->accesos_tablas = 0;
     nuevo_proceso->cant_swap_out = 0;
     nuevo_proceso->cant_swap_in = 0;
@@ -97,6 +103,7 @@ t_proceso_memoria* crear_proceso_memoria(int pid, int tamanio, char* nombre_arch
     inicializar_tablas_paginacion(nuevo_proceso);
 
     int paginas_asignadas = 0;
+
     pthread_mutex_lock(&mutex_tabla_paginas);
     asignar_marcos_a_proceso(nuevo_proceso->tabla_raiz, &paginas_asignadas, nuevo_proceso->paginas);
     bool exito = (paginas_asignadas >= nuevo_proceso->paginas);
@@ -108,20 +115,10 @@ t_proceso_memoria* crear_proceso_memoria(int pid, int tamanio, char* nombre_arch
         return NULL;
     }
 
-    if (paginas_asignadas < nuevo_proceso->paginas) {
-        log_error_seguro(memoria_logger, "Error: No se pudo asignar todas las páginas al proceso %d.", pid);
-        liberar_proceso_memoria(nuevo_proceso, FINALIZAR_PROCESO);
-        return NULL;
-    }
-
-    log_info_seguro(memoria_logger, "## PID: %d - Proceso Creado - Tamaño: %d",
-             pid, obtener_tamanio_proceso(nuevo_proceso));
-
     pthread_mutex_lock(&mutex_lista_procesos);
     list_add(lista_procesos_memoria, nuevo_proceso);
     pthread_mutex_unlock(&mutex_lista_procesos);
 
-    //mostrar_barra_memoria();
     return nuevo_proceso;
 }
 
@@ -171,7 +168,7 @@ t_list* obtener_instrucciones_proceso(char* nombre_archivo_pseudocodigo) {
     free(linea);  // buffer de getline
     free(ruta_completa);
     fclose(archivo);
-
+    //log_debug_seguro(memoria_logger,"CANTIDAD DE INSTRUCCIONES:%d",list_size(instrucciones));
     //log_instrucciones(instrucciones);
     return instrucciones;
 }
@@ -181,10 +178,8 @@ void suspender_proceso(int socket_kernel) {
     int pid = extraer_int(buffer);
     liberar_buffer(buffer);
 
-    // ejecutar cosas de swap
     int respuesta = swap_out(pid);
-
-    confirmar_suspension(respuesta, socket_kernel); // 1 = éxito
+    confirmar_suspension(respuesta, socket_kernel);
 }
 
 
@@ -193,9 +188,11 @@ void des_suspender_proceso(int socket_kernel) {
     int pid = extraer_int(buffer);
     liberar_buffer(buffer);
 
-    pthread_mutex_lock(&mutex_lista_procesos);
+    log_debug_seguro(memoria_logger,"todavia no pase el mutex para swapear");
+
     t_proceso_memoria* proceso = buscar_proceso_por_pid(pid);
-    pthread_mutex_unlock(&mutex_lista_procesos);
+
+    log_debug_seguro(memoria_logger,"ya busque al proceso por el pid");
 
     if (proceso == NULL) {
         log_error_seguro(memoria_logger, "no existe proceso con ese pid");
@@ -209,10 +206,10 @@ void des_suspender_proceso(int socket_kernel) {
         return;
     }
 
-    // ejecutar cosas de swap
     int respuesta = swap_in(pid);
     confirmar_des_suspension(respuesta, pid, socket_kernel); // 1 = éxito
 }
+
 
 
 
