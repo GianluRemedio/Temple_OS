@@ -25,8 +25,10 @@ t_proceso_memoria* buscar_proceso_por_pid(int pid) {
     } else {
         log_error_seguro(memoria_logger, "No se encontró proceso con PID %d", pid);
     }
+
     return NULL;
 }
+
 
 
 bool hay_espacio_suficiente(int tamanio) {
@@ -105,28 +107,35 @@ void liberar_marcos(t_tabla_paginas* tabla) {
 }
 
 
+bool coincide_pid(void* ptr, int pid) {
+    return ((t_proceso_memoria*)ptr)->pid == pid;
+}
+
 void liberar_proceso_memoria(t_proceso_memoria* proceso, int cod_op) {
     if (proceso->tabla_raiz != NULL) {
         pthread_mutex_lock(&mutex_tabla_paginas);
-
         if (cod_op == FINALIZAR_PROCESO) {
             liberar_tablas_y_marcos(proceso->tabla_raiz);
         } else {
             liberar_marcos(proceso->tabla_raiz);
         }
-
         pthread_mutex_unlock(&mutex_tabla_paginas);
     }
 
     if (cod_op == FINALIZAR_PROCESO) {
         pthread_mutex_lock(&mutex_lista_procesos);
-        list_destroy_and_destroy_elements(proceso->instrucciones, free);
+        bool coincide(void* ptr) {
+            return coincide_pid(ptr, proceso->pid);
+        }
+        list_remove_by_condition(lista_procesos_memoria, coincide);
         pthread_mutex_unlock(&mutex_lista_procesos);
 
+        list_destroy_and_destroy_elements(proceso->instrucciones, free);
         free(proceso->nombre_archivo_pseudocodigo);
         free(proceso);
     }
 }
+
 
 
 int obtener_tamanio_proceso(t_proceso_memoria* proceso) {
@@ -194,10 +203,7 @@ int swap_out(int pid) {
         return 0;
     }
 
-    pthread_mutex_lock(&mutex_lista_procesos);
     t_proceso_memoria* proceso = buscar_proceso_por_pid(pid);
-    pthread_mutex_unlock(&mutex_lista_procesos);
-
     if (!proceso) {
         log_error_seguro(memoria_logger, "Proceso %d no encontrado", pid);
         fclose(swapfile);
@@ -238,8 +244,8 @@ int swap_out(int pid) {
     escribir_paginas(proceso->tabla_raiz);
 
     pthread_mutex_unlock(&mutex_memoria_usuario);
+
     paginas_totales_en_swap += paginas_escritas;
-    pthread_mutex_unlock(&mutex_swap_offset);
 
     pthread_mutex_lock(&mutex_lista_indices_swap);
     t_swap_index* index = malloc(sizeof(t_swap_index));
@@ -249,17 +255,16 @@ int swap_out(int pid) {
     list_add(lista_indices_swap, index);
     pthread_mutex_unlock(&mutex_lista_indices_swap);
 
+    pthread_mutex_unlock(&mutex_swap_offset);
     pthread_mutex_unlock(&mutex_tabla_paginas);
 
     proceso->cant_swap_out++;
-
     liberar_proceso_memoria(proceso, SUSPENDER_PROCESO);
 
     fclose(swapfile);
     log_info_seguro(memoria_logger, "PID: %d - Swap OUT exitoso. Páginas guardadas: %d", pid, paginas_escritas);
     return 1;
 }
-
 
 
 int swap_in(int pid) {
@@ -359,16 +364,20 @@ void liberar_recursos(){
     list_destroy_and_destroy_elements(lista_procesos_memoria, free);
     list_destroy_and_destroy_elements(lista_cpus, free);
     list_destroy_and_destroy_elements(lista_indices_swap, free);
-
-    //list_destroy(lista_tablas_paginas);
     config_destroy(memoria_config);
     log_destroy(memoria_logger);
     log_destroy(memoria_log_debug);
     free(tabla_paginas);
+
     pthread_mutex_destroy(&mutex_swapfile);
     pthread_mutex_destroy(&mutex_lista_cpus);
-
+    pthread_mutex_destroy(&mutex_lista_procesos);
+    pthread_mutex_destroy(&mutex_tabla_paginas);
+    pthread_mutex_destroy(&mutex_memoria_usuario);
+    pthread_mutex_destroy(&mutex_swap_offset);
+    pthread_mutex_destroy(&mutex_lista_indices_swap);
 }
+
 
 
 t_swap_index* buscar_index_swap(int pid) {
@@ -386,6 +395,20 @@ t_swap_index* buscar_index_swap(int pid) {
     }
 }
 
+void limpiar_swap_area(int offset, int cantidad_paginas) {
+    FILE* swapfile = fopen(PATH_SWAPFILE, "rb+");
+    if (!swapfile) return;
+
+    void* buffer_vacio = calloc(1, TAM_PAGINA);
+    for (int i = 0; i < cantidad_paginas; i++) {
+        fseek(swapfile, offset + i * TAM_PAGINA, SEEK_SET);
+        fwrite(buffer_vacio, TAM_PAGINA, 1, swapfile);
+    }
+    free(buffer_vacio);
+    fclose(swapfile);
+}
+
+
 void eliminar_index_swap(int pid) {
     bool coincide(void* ptr) {
         return ((t_swap_index*)ptr)->pid == pid;
@@ -396,12 +419,14 @@ void eliminar_index_swap(int pid) {
     pthread_mutex_unlock(&mutex_lista_indices_swap);
 
     if (index != NULL) {
+        limpiar_swap_area(index->offset, index->cantidad_paginas);
         free(index);
         log_info_seguro(memoria_logger, "Índice de SWAP eliminado para PID %d", pid);
     } else {
         log_warning(memoria_logger, "No se encontró índice de SWAP para eliminar del PID %d", pid);
     }
 }
+
 
 
 void realizar_memory_dump(int socket) {

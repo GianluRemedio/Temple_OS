@@ -46,4 +46,5 @@ int solicitar_marco_a_memoria(int pid, int* entradas, int niveles);
 int potencia_entera(int base, int exponente);
 void destruir_entrada_tlb(void* e);
 void destruir_entrada_cache(void* e);
+void escribir_directamente_en_memoria(int pid, int direccion_logica, char* valor);
 #endif // MMU_H

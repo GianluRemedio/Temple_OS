@@ -16,28 +16,31 @@ void* atender_memoria_kernel(void* arg){
 		switch (cod_op) {
         case INICIALIZAR_PROCESO:
             usleep(RETARDO_MEMORIA* 1000); // Convertir a microsegundos
-            log_info_seguro(memoria_logger, "Solicita crear proceso.");
+            //log_info_seguro(memoria_logger, "Solicita crear proceso.");
             recibir_creacion_proceso(socker_kernel_fd);
             desactivar_arg=true;
             break;
         case FINALIZAR_PROCESO:
             usleep(RETARDO_MEMORIA* 1000); // Convertir a microsegundos
-            log_info_seguro(memoria_logger, "Solicita finalizar proceso.");
+            //log_info_seguro(memoria_logger, "Solicita finalizar proceso.");
             recibir_finalizacion_proceso(socker_kernel_fd);
             desactivar_arg=true;
             break;
         case SUSPENDER_PROCESO:
-            log_info_seguro(memoria_logger, "Solicita suspender proceso.");
+        usleep(RETARDO_MEMORIA* 1000);
+            //log_info_seguro(memoria_logger, "Solicita suspender proceso.");
             suspender_proceso(socker_kernel_fd);
             desactivar_arg=true;
             break;
         case DES_SUSPENDER_PROCESO:
-            log_info_seguro(memoria_logger, "Solicita des-suspender proceso.");
+        usleep(RETARDO_MEMORIA* 1000);
+            //log_info_seguro(memoria_logger, "Solicita des-suspender proceso.");
             des_suspender_proceso(socker_kernel_fd);
             desactivar_arg=true;
             break;
         case MEMORY_DUMP:
-            log_info_seguro(memoria_logger, "Solicita realizar un Memory dump.");
+        usleep(RETARDO_MEMORIA* 1000);
+            //log_info_seguro(memoria_logger, "Solicita realizar un Memory dump.");
             realizar_memory_dump(socker_kernel_fd);
             desactivar_arg=true;
             break;

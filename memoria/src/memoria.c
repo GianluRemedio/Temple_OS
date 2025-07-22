@@ -11,9 +11,8 @@ int main(int argc, char* argv[]) {
     pthread_t hilo;
     // pthread_create(&hilo_kernel, NULL,gestionar_conexiones, NULL);
      pthread_create(&hilo, NULL,gestionar_conexiones, NULL);
-    // pthread_detach(hilo_kernel);
      pthread_join(hilo, NULL);
-    //Liberar recursos 
+    //Liberar recursos
     liberar_recursos();
 }
 
@@ -25,13 +24,13 @@ void* gestionar_conexiones(void* _) {
             continue;
         }
 
-        log_info_seguro(memoria_logger, "Nuevo cliente conectado - FD: %d", nuevo_cliente_fd);
+        //log_info_seguro(memoria_logger, "Nuevo cliente conectado - FD: %d", nuevo_cliente_fd);
 
         // Esperar el primer mensaje del cliente
         int cod_op = recibir_operacion(nuevo_cliente_fd);
 
         if (cod_op == HANDSHAKE_C_M) { // CPU
-            log_info_seguro(memoria_logger, "Identificado como CPU - FD: %d", nuevo_cliente_fd);
+            //log_info_seguro(memoria_logger, "Identificado como CPU - FD: %d", nuevo_cliente_fd);
 
             t_cpu_conectada* nueva_cpu = malloc(sizeof(t_cpu_conectada));
             if (nueva_cpu == NULL) {
@@ -62,7 +61,6 @@ void* gestionar_conexiones(void* _) {
 
             pthread_t hilo_kernel;
             pthread_create(&hilo_kernel, NULL, (void*)atender_memoria_kernel, (void*)args);
-            pthread_detach(hilo_kernel);
         }
     }
 }

@@ -40,7 +40,7 @@ void manejar_syscall_io(int pid, int program_counter, char* nombre_io, int tiemp
     }
 
     pthread_mutex_lock(&io->mutex_io);
-   
+
 
     t_pcb* pcb = buscar_pcb_en_cola(cola_exec, pid);
     if (pcb == NULL) {
@@ -410,12 +410,10 @@ t_cpu* buscar_cpu_por_socket_dispatch(int socket) {
 }
 
 
-
-
-void solicitar_dump_a_memoria(t_pcb* pcb){
-    t_buffer* buffer= crear_buffer();
-    agregar_int_a_buffer(buffer,pcb->pid);
-    t_paquete* paquete=crear_paquete_con_codigo_de_operacion(MEMORY_DUMP,buffer);
+void solicitar_dump_a_memoria(t_pcb* pcb) {
+    t_buffer* buffer = crear_buffer();
+    agregar_int_a_buffer(buffer, pcb->pid);
+    t_paquete* paquete = crear_paquete_con_codigo_de_operacion(MEMORY_DUMP, buffer);
 
     int memoria_fd = crear_conexion_cliente(IP_MEMORIA, PUERTO_MEMORIA);
     if (memoria_fd == -1) {
@@ -423,35 +421,38 @@ void solicitar_dump_a_memoria(t_pcb* pcb){
         pthread_mutex_lock(&pcb->mutex_pcb);
         pcb->en_syscall_bloqueante = false;
         pthread_mutex_unlock(&pcb->mutex_pcb);
-
         return;
     }
-    log_debug_seguro(kernel_logger, "voy a solicitar un dump");
 
+    log_debug_seguro(kernel_logger, "voy a solicitar un dump");
     enviar_paquete(paquete, memoria_fd);
     liberar_paquete(paquete);
+
     int cod_op = recibir_operacion(memoria_fd);
-    int respuesta=-1;
+    int respuesta = -1;
+
     if (cod_op == RESPUESTA_MEMORY_DUMP) {
-        t_buffer* buffer=recibir_buffer(memoria_fd);
-        respuesta=extraer_int(buffer);
+        t_buffer* buffer = recibir_buffer(memoria_fd);
+        respuesta = extraer_int(buffer);
+        liberar_buffer(buffer);
     }
 
-    if(respuesta==1){
-        log_info_seguro(kernel_logger,"exito al hacer dump, desbloquando pid:%d",pcb->pid);
+    if (respuesta == 1) {
+        log_info_seguro(kernel_logger, "exito al hacer dump, desbloquando pid:%d", pcb->pid);
         desbloquear_proceso(pcb->pid);
-    }
-    else{
-        log_info_seguro(kernel_logger,"fallo al hacer dump, finalizando pid:%d",pcb->pid);
+    } else {
+        log_info_seguro(kernel_logger, "fallo al hacer dump, finalizando pid:%d", pcb->pid);
         terminar_proceso(pcb);
     }
+
+    //Protección del flag en_syscall_bloqueante
     pthread_mutex_lock(&pcb->mutex_pcb);
     pcb->en_syscall_bloqueante = false;
     pthread_mutex_unlock(&pcb->mutex_pcb);
 
     close(memoria_fd);
-    return;
 }
+
 
 void desbloquear_proceso(int pid) {
     pthread_mutex_lock(&mutex_ready);
@@ -466,7 +467,6 @@ void desbloquear_proceso(int pid) {
         pthread_mutex_lock(&mutex_suspended_blocked);
         pcb = buscar_pcb_en_cola(cola_suspended_blocked, pid);
         mutex_estado = &mutex_suspended_blocked;
-
         if (pcb == NULL) {
             pthread_mutex_unlock(&mutex_suspended_blocked);
             pthread_mutex_unlock(&mutex_suspended_ready);
@@ -477,17 +477,22 @@ void desbloquear_proceso(int pid) {
     }
 
     pthread_mutex_lock(&pcb->mutex_pcb);
-
     if (pcb->estado_actual == BLOCKED) {
+        pthread_mutex_unlock(&pcb->mutex_pcb);
         mover_pcb_seguro(pcb, pcb->estado_actual, READY);
         log_info_seguro(kernel_logger, "## PID: %d - Proceso desbloqueado y movido a READY", pcb->pid);
         sem_post(&sem_procesos_en_ready);
     } else if (pcb->estado_actual == SUSPENDED_BLOCKED) {
+        pthread_mutex_unlock(&pcb->mutex_pcb);
         mover_pcb_seguro(pcb, pcb->estado_actual, SUSPENDED_READY);
         log_info_seguro(kernel_logger, "## PID: %d - Proceso desbloqueado y movido a SUSPENDED_READY", pcb->pid);
+    } else {
+        // 🔧 Corrección: evitar unlock si no fue bloqueado
+        if (pthread_mutex_trylock(&pcb->mutex_pcb) == 0) {
+            pthread_mutex_unlock(&pcb->mutex_pcb);
+        }
     }
 
-    pthread_mutex_unlock(&pcb->mutex_pcb);
     pthread_mutex_unlock(mutex_estado);
     pthread_mutex_unlock(&mutex_suspended_ready);
     pthread_mutex_unlock(&mutex_ready);

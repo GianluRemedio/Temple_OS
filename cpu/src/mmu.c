@@ -117,11 +117,11 @@ char* buscar_en_cache(int pid, int pagina) {
     pthread_mutex_lock(&mutex_cache);
 
     log_info_seguro(cpu_logger, "Contenido actual de la Cache:");
-    /* for (int i = 0; i < list_size(cache); i++) {
+    for (int i = 0; i < list_size(cache); i++) {
         entrada_cache* e = list_get(cache, i);
         log_info_seguro(cpu_logger, "Cache[%d] -> PID: %d, Pagina: %d, Uso: %d, Modificado: %d", i, e->pid, e->pagina, e->bit_uso, e->bit_modificado);
     }
- */
+
     for (int i = 0; i < list_size(cache); i++) {
         entrada_cache* entrada = list_get(cache, i);
         if (entrada->pid == pid && entrada->pagina == pagina) {
@@ -134,7 +134,6 @@ char* buscar_en_cache(int pid, int pagina) {
     pthread_mutex_unlock(&mutex_cache);
     return NULL;
 }
-
 
 
 void agregar_a_cache(int pid, int pagina, char* nuevo_contenido, int offset, int longitud, bool modificado) {
@@ -158,11 +157,11 @@ void agregar_a_cache(int pid, int pagina, char* nuevo_contenido, int offset, int
         }
     }
 
-    // Si no existe, crear nueva entrada
+    // Crear nueva entrada
     entrada_cache* nueva = malloc(sizeof(entrada_cache));
     nueva->pid = pid;
     nueva->pagina = pagina;
-    nueva->contenido = calloc(1, TAM_PAGINA); // Asegurate de tener TAM_PAGINA definido
+    nueva->contenido = calloc(1, TAM_PAGINA);
     memcpy(nueva->contenido + offset, nuevo_contenido, longitud);
     nueva->bit_uso = true;
     nueva->bit_modificado = modificado;
@@ -171,31 +170,50 @@ void agregar_a_cache(int pid, int pagina, char* nuevo_contenido, int offset, int
         list_add(cache, nueva);
         log_info_seguro(cpu_logger, "Cache - Agregada nueva entrada: PID=%d, Pagina=%d", pid, pagina);
     } else {
-        // Reemplazo con CLOCK o CLOCK-M
         int reemplazo = -1;
-        int vueltas = 0;
-        while (vueltas < 2 * list_size(cache)) {
-            entrada_cache* actual = list_get(cache, puntero_clock);
-            if (string_equals_ignore_case(REEMPLAZO_CACHE, "CLOCK")) {
+        int size = list_size(cache);
+
+        if (string_equals_ignore_case(REEMPLAZO_CACHE, "CLOCK")) {
+            // CLOCK simple
+            for (int i = 0; i < size * 2; i++) {
+                entrada_cache* actual = list_get(cache, puntero_clock);
                 if (!actual->bit_uso) {
                     reemplazo = puntero_clock;
                     break;
                 } else {
                     actual->bit_uso = false;
                 }
-            } else if (string_equals_ignore_case(REEMPLAZO_CACHE, "CLOCK-M")) {
-                if (!actual->bit_uso && !actual->bit_modificado) {
-                    reemplazo = puntero_clock;
-                    break;
-                } else {
-                    actual->bit_uso = false;
+                puntero_clock = (puntero_clock + 1) % size;
+            }
+        } else if (string_equals_ignore_case(REEMPLAZO_CACHE, "CLOCK-M")) {
+            // CLOCK Mejorado con repeticiones hasta encontrar víctima
+            while (reemplazo == -1) {
+                // Primera pasada: buscar U=0 y M=0
+                for (int i = 0; i < size; i++) {
+                    entrada_cache* actual = list_get(cache, puntero_clock);
+                    if (!actual->bit_uso && !actual->bit_modificado) {
+                        reemplazo = puntero_clock;
+                        break;
+                    }
+                    puntero_clock = (puntero_clock + 1) % size;
+                }
+
+                // Segunda pasada: buscar U=0 y M=1, limpiando U=1
+                if (reemplazo == -1) {
+                    for (int i = 0; i < size; i++) {
+                        entrada_cache* actual = list_get(cache, puntero_clock);
+                        if (!actual->bit_uso && actual->bit_modificado) {
+                            reemplazo = puntero_clock;
+                            break;
+                        }
+                        if (actual->bit_uso)
+                            actual->bit_uso = false;
+
+                        puntero_clock = (puntero_clock + 1) % size;
+                    }
                 }
             }
-            puntero_clock = (puntero_clock + 1) % ENTRADAS_CACHE;
-            vueltas++;
         }
-
-        if (reemplazo == -1) reemplazo = puntero_clock;
 
         entrada_cache* victima = list_get(cache, reemplazo);
         if (victima->bit_modificado) {
@@ -206,13 +224,11 @@ void agregar_a_cache(int pid, int pagina, char* nuevo_contenido, int offset, int
         free(victima);
         list_replace(cache, reemplazo, nueva);
         log_info_seguro(cpu_logger, "Cache - Reemplazada entrada en posición %d con PID=%d, Pagina=%d", reemplazo, pid, pagina);
-        puntero_clock = (reemplazo + 1) % ENTRADAS_CACHE;
+        puntero_clock = (reemplazo + 1) % size;
     }
 
     pthread_mutex_unlock(&mutex_cache);
 }
-
-
 
 
 void actualizar_cache_si_modificada(int pid) {
@@ -315,7 +331,7 @@ int solicitar_marco_a_memoria(int pid, int* entradas, int niveles) {
     agregar_int_a_buffer(buffer, pid);
     agregar_int_a_buffer(buffer, niveles);
     for (int i = 0; i < niveles; i++) {
-        log_info(cpu_logger, "Entrada: %d", entradas[i]);
+        //log_info_seguro(cpu_logger, "Entrada: %d", entradas[i]);
 
         agregar_int_a_buffer(buffer, entradas[i]);
     }
@@ -402,10 +418,41 @@ void actualizar_memoria_con_pagina_modificada(int pid, int pagina, char* conteni
         log_info_seguro(cpu_logger,"No se pudo escribir el contenido de cache en memoria");
     }
     else{
-        
+
     log_info_seguro(cpu_logger, "PID: %d - Acción: ESCRIBIR - Dirección Física: %d - Valor: %s",
     pid, direccion_fisica, contenido);
 
     }
 }
 
+
+void escribir_directamente_en_memoria(int pid, int direccion_logica, char* valor) {
+    int direccion_fisica = traducir_direccion_logica(direccion_logica, pid);
+    if (direccion_fisica == -1) {
+        log_error_seguro(cpu_logger, "No se pudo traducir dirección lógica %d", direccion_logica);
+        return;
+    }
+    t_buffer* buffer = crear_buffer();
+    agregar_int_a_buffer(buffer, pid);
+    agregar_int_a_buffer(buffer, direccion_fisica);
+    agregar_string_a_buffer(buffer, valor);
+
+    t_paquete* paquete = crear_paquete_con_codigo_de_operacion(ESCRIBIR_MEMORIA, buffer);
+    enviar_paquete(paquete, socket_memoria_fd);
+    liberar_paquete(paquete);
+
+    int cod_operacion = recibir_operacion(socket_memoria_fd);
+    if (cod_operacion != RESPUESTA_ESCRITURA) {
+        log_error_seguro(cpu_logger, "Error al confirmar escritura directa (PID: %d)", pid);
+        return;
+    }
+
+    t_buffer* buffer_respuesta = recibir_buffer(socket_memoria_fd);
+    int resultado = extraer_int(buffer_respuesta);
+    if (resultado != 1) {
+        log_info_seguro(cpu_logger, "No se pudo escribir directamente en memoria");
+    } else {
+        log_info_seguro(cpu_logger, "PID: %d - Acción: ESCRIBIR - Dirección Física: %d - Valor: %s",
+                        pid, direccion_fisica, valor);
+    }
+}

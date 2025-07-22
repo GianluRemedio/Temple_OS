@@ -17,14 +17,17 @@ void* atender_memoria_cpu(void* arg){
             break;
 		break;
         case LEER_MEMORIA:
+        usleep(RETARDO_MEMORIA* 1000);
         //log_info_seguro(memoria_logger, "Solicitud de lectura recibida.");
         leer_memoria(fd_cpu);
         break;
         case ESCRIBIR_MEMORIA:
-            //log_info_seguro(memoria_logger, "Solicitud de escritura recibida.");
+        usleep(RETARDO_MEMORIA* 1000);
+            log_debug_seguro(memoria_logger, "Solicitud de escritura recibida.");
             escribir_memoria(fd_cpu);
         break;
         case SOLICITAR_MARCO:
+        usleep(RETARDO_MEMORIA* 1000);
             //log_info_seguro(memoria_logger, "Solicitud de marco recibida desde CPU.");
             manejar_solicitud_marco(fd_cpu);
         break;
@@ -180,7 +183,7 @@ void leer_memoria(int socket) {
     pthread_mutex_unlock(&mutex_memoria_usuario);
     contenido[tamanio] = '\0';
 
-    log_info_seguro(memoria_logger, "PID: %d - Lectura - Dirección Física: %d - Tamaño: %s", pid, direccion_fisica, tamanio);
+    log_info_seguro(memoria_logger, "PID: %d - Lectura - Dirección Física: %d - Tamaño: %d", pid, direccion_fisica, tamanio);
 
     // Enviar respuesta
     t_buffer* respuesta = crear_buffer();
@@ -202,6 +205,7 @@ void enviar_error_lectura(int socket) {
 
 
 int escribir_memoria(int socket) {
+    log_debug_seguro(memoria_logger, "Al menos entro a escribir memoria");
     int resultado=0;
     t_buffer* buffer = recibir_buffer(socket);
     if (buffer == NULL) {
@@ -211,26 +215,28 @@ int escribir_memoria(int socket) {
     int pid = extraer_int(buffer);
     int direccion_fisica = extraer_int(buffer);
     char* datos = extraer_string(buffer);
-
+    log_debug_seguro(memoria_logger,"procedo a buscar el proceso por el pid que me llego:%d", pid);
     t_proceso_memoria* proceso = buscar_proceso_por_pid(pid);
     if (!proceso) {
         log_error_seguro(memoria_logger, "PID %d no encontrado", pid);
         return 0;
     }
+    log_debug_seguro(memoria_logger,"ya busque el proceso, voy a aumentar metrica de escrituras en memoria del proceso. \n escrituras actuales:%d", proceso->escrituras_memoria);
     proceso->escrituras_memoria++;
+    log_debug_seguro(memoria_logger,"ya extraje el pid(%d), direccion(%d) y datos(%s), voy a calcular el tamaño",pid, direccion_fisica, datos);
     log_warning(memoria_logger,"aumento escritura");
     int tamanio = strlen(datos) + 1;  // incluye '\0'
     if (direccion_fisica < 0 || direccion_fisica + tamanio > TAM_MEMORIA) {
         log_error_seguro(memoria_logger, "Acceso fuera de rango en escritura. PID %d", pid);
         return 0;
     }
-
+    log_debug_seguro(memoria_logger,"procedo a escribir los datos en el espacio de memorai usuario");
     pthread_mutex_lock(&mutex_memoria_usuario);
     memcpy(memoria_usuario + direccion_fisica, datos, tamanio);
     pthread_mutex_unlock(&mutex_memoria_usuario);
 
     resultado=1;
-    log_info_seguro(memoria_logger, "PID: %d - Escritura - Dirección Física: %d - Tamaño: %s", pid, direccion_fisica, tamanio);
+    log_info_seguro(memoria_logger, "PID: %d - Escritura - Dirección Física: %d - Tamaño: %d", pid, direccion_fisica, tamanio);
     t_buffer* buffer_respuesta=crear_buffer();
     agregar_int_a_buffer(buffer_respuesta,resultado);
     t_paquete* paquete_respuesta=crear_paquete_con_codigo_de_operacion(RESPUESTA_ESCRITURA, buffer_respuesta);

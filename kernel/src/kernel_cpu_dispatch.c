@@ -24,11 +24,11 @@ void* atender_kernel_cpu_dispatch(void* arg) {
                 recibir_syscall_memory_dump(fd_dispatch);
                 break;
             case -1:
-                log_error(kernel_logger, "DESCONEXION CPU - DISPATCH");
+                log_error_seguro(kernel_logger, "DESCONEXION CPU - DISPATCH");
                 salida = false;
                 break;
             default:
-                log_warning(kernel_logger, "Operacion desconocida. No quieras meter la pata");
+                log_warning_seguro(kernel_logger, "Operacion desconocida. No quieras meter la pata");
                 break;
         }
     }
@@ -136,19 +136,27 @@ void recibir_syscall_memory_dump(int socket) {
     liberar_buffer(buffer);
 
     pthread_mutex_lock(&mutex_exec);
-    t_pcb* pcb = buscar_pcb_en_cola(cola_exec,pid);
-    pthread_mutex_unlock(&mutex_exec);
+    t_pcb* pcb = buscar_pcb_en_cola(cola_exec, pid);
     if (pcb == NULL) {
+        pthread_mutex_unlock(&mutex_exec);
         log_error_seguro(kernel_logger, "Error al buscar PCB para memory dump");
         return;
     }
 
     pcb->pc = pc;
     log_info_seguro(kernel_logger, "## %d - Solicito syscall - MEMORY DUMP ", pid);
+
+    // Protección del flag en_syscall_bloqueante
     pthread_mutex_lock(&pcb->mutex_pcb);
     pcb->en_syscall_bloqueante = true;
     pthread_mutex_unlock(&pcb->mutex_pcb);
 
     bloquear_proceso(pid, DUMP);
-    solicitar_dump_a_memoria(pcb);
+    pthread_mutex_unlock(&mutex_exec);
+
+    //Validación adicional antes de solicitar el dump
+    if (pcb != NULL) {
+        solicitar_dump_a_memoria(pcb);
+    }
 }
+

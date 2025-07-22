@@ -149,7 +149,7 @@ int iniciar_servidor(char* puerto, t_log* logger) {
 	}
 
 	freeaddrinfo(servinfo);
-	log_info_seguro(logger, "Servidor listo para recibir conexiones");
+	//log_info_seguro(logger, "Servidor listo para recibir conexiones");
 
 	return socket_servidor;
 }
