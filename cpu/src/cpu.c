@@ -62,8 +62,7 @@ int main(int argc, char* argv[]) {
 }
 
 void liberar_recursos(){
-    config_destroy(cpu_config);
-    log_destroy(cpu_logger);
-    log_destroy(cpu_logger);
+        log_destroy(cpu_debug_logger);
+        log_destroy(cpu_logger);
 }
 

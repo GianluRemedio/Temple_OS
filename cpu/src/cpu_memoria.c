@@ -6,7 +6,8 @@ void atender_cpu_memoria(){
 		int cod_op = recibir_operacion(socket_memoria_fd);
 		switch (cod_op) {
 		case FETCH_INSTRUCCION_RESPUESTA:
-			recibir_instruccion();
+			char* instruccion = recibir_instruccion();
+            free(instruccion);
 			break;
 		case -1:
 			log_error_seguro(cpu_logger, "Desconexion de memoria");
