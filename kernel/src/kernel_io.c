@@ -267,9 +267,8 @@ void manejar_desconexion_io(int socket, char* nombre_io_corresp) {
         instancia->proceso_bloqueado = NULL;
         pthread_mutex_unlock(&io->mutex_io);
         pthread_mutex_unlock(&mutex_lista_io);
-        terminar_proceso(pcb);
         log_info_seguro(kernel_logger, "## (%d) - Finaliza el proceso por desconexión de IO (en ejecución)", pcb->pid);
-        return;
+        terminar_proceso(pcb);
     }
 
     log_debug_seguro(kernel_logger, "paso a eliminar instancia de io");

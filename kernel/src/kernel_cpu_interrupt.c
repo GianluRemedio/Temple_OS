@@ -73,7 +73,7 @@ void recibir_respuesta_de_interrupcion(int socket) {
     if (pcb == NULL) {
         pthread_mutex_unlock(&mutex_exec);
         pthread_mutex_unlock(&mutex_ready);
-        log_error_seguro(kernel_logger, "PCB no encontrado en EXEC para actualizar PC por desalojo");
+        log_info_seguro(kernel_logger, "PCB no encontrado en EXEC para actualizar PC por desalojo, es posible que ya pasara a BLOCKED");
         sem_post(&sem_desalojo_completado);  // Evita bloqueo del planificador
         liberar_buffer(buffer);
         return;

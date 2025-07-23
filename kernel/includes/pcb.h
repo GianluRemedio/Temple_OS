@@ -23,7 +23,7 @@ const char* estado_a_string(EstadoProceso estado);
 
 void ordenar_cola_segun_plp(t_list* cola);
 bool comparar_pcb_por_tamanio(void* pcb1, void* pcb2);
-bool comparar_pcb_por_rafaga(t_pcb* pcb1, t_pcb* pcb2);
+bool comparar_pcb_por_rafaga(void* pcb1, void* pcb2);
 void ordenar_cola_segun_pcp();
 void terminar_proceso(t_pcb* pcb);
 bool es_transicion_valida(EstadoProceso desde, EstadoProceso hacia);

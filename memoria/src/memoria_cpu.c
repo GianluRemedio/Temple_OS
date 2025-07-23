@@ -225,7 +225,7 @@ int escribir_memoria(int socket) {
     proceso->escrituras_memoria++;
     log_debug_seguro(memoria_logger,"ya extraje el pid(%d), direccion(%d) y datos(%s), voy a calcular el tamaño",pid, direccion_fisica, datos);
     log_warning(memoria_logger,"aumento escritura");
-    int tamanio = strlen(datos) + 1;  // incluye '\0'
+    int tamanio = strlen(datos);  
     if (direccion_fisica < 0 || direccion_fisica + tamanio > TAM_MEMORIA) {
         log_error_seguro(memoria_logger, "Acceso fuera de rango en escritura. PID %d", pid);
         return 0;

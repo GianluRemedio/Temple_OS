@@ -60,10 +60,14 @@ bool mover_pcb_seguro(t_pcb* pcb, EstadoProceso origen, EstadoProceso destino) {
     if (origen == EXEC) {
         temporal_stop(pcb->temporizador_rafaga);
         pcb->tiempo_real_rafaga = temporal_gettime(pcb->temporizador_rafaga);
-        log_debug_seguro(kernel_logger,"tiempo_real_rafaga de pid%d :%d", pcb->pid,pcb->tiempo_real_rafaga);
+        //log_debug_seguro(kernel_logger,"tiempo_real_rafaga de pid%d :%d", pcb->pid,pcb->tiempo_real_rafaga);
 
         if (destino != READY) {
+            pcb->fue_desalojado = false;
             pcb->estimacion_rafaga_anterior = siguiente_rafaga(pcb);
+        }
+        else{
+            pcb->fue_desalojado=true;
         }
     }
 
@@ -139,6 +143,7 @@ t_pcb* crear_pcb(int tamanio, char* nombre_archivo) {
     pcb->inicializado_en_memoria = false;
     pcb->en_suspension = false;
     pcb->en_syscall_bloqueante=false;
+    pcb->fue_desalojado=false;
     for (int i = 0; i < ESTADO_COUNT; i++) {
         pcb->metricas.tiempo_en_estado[i] = 0;
         pcb->metricas.veces_en_estado[i] = 0;
@@ -153,7 +158,7 @@ t_pcb* crear_pcb(int tamanio, char* nombre_archivo) {
     ordenar_cola_segun_plp(cola_new);
     pthread_mutex_unlock(&mutex_new);
     sem_post(&sem_procesos_en_new_o_suspended);
-/*     if(strcmp(ALGORITMO_INGRESO_A_READY,"PMCP")==0){ 
+/*     if(strcmp(ALGORITMO_INGRESO_A_READY,"PMCP")==0){
         pthread_mutex_lock(&mutex_estado_global);
         //se frena el planificador de largo plazo por el rechazo de memoria hasta que finalice un proceso
         plp_frenado_por_falta_memoria = true;
@@ -199,18 +204,18 @@ void ordenar_cola_segun_plp(t_list* lista) {
     if (strcmp(ALGORITMO_INGRESO_A_READY, "PMCP") == 0) {
         list_sort(lista, comparar_pcb_por_tamanio);
     }
-    log_debug_seguro(kernel_log_debug, "ordene la cola");
+    log_debug_seguro(kernel_logger, "ordene la cola");
     // FIFO no requiere ordenamiento
 }
 
 void ordenar_cola_segun_pcp() {
     if (strcmp(ALGORITMO_CORTO_PLAZO, "SJF") == 0 || strcmp(ALGORITMO_CORTO_PLAZO, "SRT") == 0) {
-        list_sort(cola_ready, (void*)comparar_pcb_por_rafaga);
+        list_sort(cola_ready, comparar_pcb_por_rafaga);
     }
     // FIFO no requiere ordenamiento
 }
 uint64_t siguiente_rafaga(t_pcb* pcb) {
-    if (pcb->tiempo_real_rafaga <= 0)
+    if (pcb->fue_desalojado||pcb->tiempo_real_rafaga <= 0)
         return pcb->estimacion_rafaga_anterior;
 
     return ALFA * pcb->tiempo_real_rafaga + (1 - ALFA) * pcb->estimacion_rafaga_anterior;
@@ -221,6 +226,8 @@ bool comparar_pcb_por_tamanio(void* a, void* b) {
     return pcb1->tamanio <= pcb2->tamanio;
 }
 
-bool comparar_pcb_por_rafaga(t_pcb* pcb1, t_pcb* pcb2) {
-    return siguiente_rafaga(pcb1) < siguiente_rafaga(pcb2);
+bool comparar_pcb_por_rafaga(void* a, void* b) {
+    t_pcb* pcb1 = (t_pcb*) a;
+	t_pcb* pcb2 = (t_pcb*) b;
+    return siguiente_rafaga(pcb1) <= siguiente_rafaga(pcb2);
 }

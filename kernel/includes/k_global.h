@@ -63,6 +63,7 @@ typedef struct {
     bool en_syscall_bloqueante;
 
     bool en_suspension;
+    bool fue_desalojado;
     pthread_mutex_t mutex_pcb;
 
 } t_pcb;
