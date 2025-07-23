@@ -5,15 +5,9 @@ void* ejecutar_proceso(void* argumentos){
     int pid = args[0];
     int pc = args[1];
     free(args);
-    pthread_mutex_lock(&mutex_contexto_proceso);
+    bool seguir = true;
 
-    pid_ejecutando=pid;
-    pthread_mutex_unlock(&mutex_contexto_proceso);
     while (true) {
-        pthread_mutex_lock(&mutex_contexto_proceso);
-        bool seguir = ejecutando_proceso;
-
-        pthread_mutex_unlock(&mutex_contexto_proceso);
         if (!seguir) break;
 
         log_info_seguro(cpu_logger, "## PID: %d - FETCH - Program Counter: %d", pid, pc);
@@ -25,9 +19,9 @@ void* ejecutar_proceso(void* argumentos){
         if (cod_op != FETCH_INSTRUCCION_RESPUESTA) {
             pthread_mutex_unlock(&mutex_hablar_con_memoria);
             log_error_seguro(cpu_logger, "Error al recibir la instrucción de Memoria. Código de operación: %d", cod_op);
-            pthread_mutex_lock(&mutex_contexto_proceso);
-            ejecutando_proceso = false;
-            pthread_mutex_unlock(&mutex_contexto_proceso);
+
+            seguir = false;
+
             break;
         }
 
@@ -35,9 +29,7 @@ void* ejecutar_proceso(void* argumentos){
         pthread_mutex_unlock(&mutex_hablar_con_memoria);
         if (!instruccion) {
             log_error_seguro(cpu_logger, "No se pudo recibir la instrucción.");
-            pthread_mutex_lock(&mutex_contexto_proceso);
-            ejecutando_proceso = false;
-            pthread_mutex_unlock(&mutex_contexto_proceso);
+            seguir = false;
             break;
         }
 
@@ -45,9 +37,7 @@ void* ejecutar_proceso(void* argumentos){
         if (!operacion) {
             log_error_seguro(cpu_logger, "No se pudo leer la operación.");
             free(instruccion);
-            pthread_mutex_lock(&mutex_contexto_proceso);
-            ejecutando_proceso = false;
-            pthread_mutex_unlock(&mutex_contexto_proceso);
+            seguir = false;
             break;
         }
 
@@ -61,17 +51,17 @@ void* ejecutar_proceso(void* argumentos){
             char* nuevo_pc_str = leer_palabra(instruccion, 1);
             if (nuevo_pc_str) {
                 int nuevo_pc = atoi(nuevo_pc_str);
+                log_info_seguro(cpu_logger, "## PID: %d - Ejecutando: %s - %d ", pid, operacion, nuevo_pc);
                 pc = nuevo_pc;
                 // log_info_seguro(cpu_logger, "Cambiando PC a %d", pc);
                 free(nuevo_pc_str);
             } else {
                 log_error_seguro(cpu_logger, "No se pudo leer el nuevo PC.");
             }
-            log_info_seguro(cpu_logger, "## PID: %d - Ejecutando: %s - %d ", pid, operacion, pc);
 
             free(operacion);
             free(instruccion);
-            checkear_interrupcion(pid, pc);
+            checkear_interrupcion(pid, pc, &seguir);
             continue;
 
         }
@@ -156,10 +146,10 @@ void* ejecutar_proceso(void* argumentos){
             enviar_syscall_dump_kernel(pid,pc+1);
             limpiar_cache_de_pid(pid);
             limpiar_tlb_de_pid(pid);
-            pthread_mutex_lock(&mutex_contexto_proceso);
-            pid_ejecutando=-1;
-            ejecutando_proceso = false;
-            pthread_mutex_unlock(&mutex_contexto_proceso);
+            //pthread_mutex_lock(&mutex_interrupcion);
+            seguir = false;
+            //interrupcion_actual.hay_interrupcion=false;
+            //pthread_mutex_unlock(&mutex_interrupcion);
             log_info_seguro(cpu_logger, "## PID: %d - Ejecutando: %s", pid, operacion);
         } else if (strcmp(operacion, "INIT_PROC") == 0) {
             char* nombre_archivo = leer_palabra(instruccion, 1);
@@ -167,6 +157,7 @@ void* ejecutar_proceso(void* argumentos){
             if (nombre_archivo && tamanio_str) {
                 int tamanio = atoi(tamanio_str);
                 enviar_syscall_iniciar_proceso_a_kernel(pid, nombre_archivo, tamanio);
+                log_info_seguro(cpu_logger, "## PID: %d - Ejecutando: %s - %s - %d", pid, operacion,nombre_archivo, tamanio);
             } else {
                 log_error_seguro(cpu_logger, "Error al leer parámetros de INIT_PROC.");
             }
@@ -178,14 +169,23 @@ void* ejecutar_proceso(void* argumentos){
             char* tiempo_str = leer_palabra(instruccion, 2);
             if (dispositivo && tiempo_str) {
                 int tiempo = atoi(tiempo_str);
-                //log_info_seguro(cpu_logger, "Esperando I/O en dispositivo %s durante %d ms", dispositivo, tiempo);
-                enviar_syscall_de_io_a_kernel(pid, pc+1, dispositivo, tiempo);
+                log_info_seguro(cpu_logger, "Esperando I/O en dispositivo %s durante %d ms", dispositivo, tiempo);
+
                 limpiar_cache_de_pid(pid);
                 limpiar_tlb_de_pid(pid);
-                pthread_mutex_lock(&mutex_contexto_proceso);
-                pid_ejecutando=-1;
-                ejecutando_proceso = false;
-                pthread_mutex_unlock(&mutex_contexto_proceso);
+                pthread_mutex_lock(&mutex_interrupcion);
+                seguir = false;
+                interrupcion_actual.hay_interrupcion=false;
+                interrupcion_actual.pid=-1;
+                interrupcion_actual.socket=-1;
+                pthread_mutex_unlock(&mutex_interrupcion);
+                enviar_syscall_de_io_a_kernel(pid, pc+1, dispositivo, tiempo);
+                log_info_seguro(cpu_logger, "## PID: %d - Ejecutando: %s - %s, %d", pid, operacion, dispositivo, tiempo);
+                free(operacion);
+                free(instruccion);
+                free(dispositivo);
+                free(tiempo_str);
+                break;
             } else {
                 log_error_seguro(cpu_logger, "Error al leer parámetros de IO.");
             }
@@ -193,15 +193,21 @@ void* ejecutar_proceso(void* argumentos){
             free(tiempo_str);
 
         } else if (strcmp(operacion, "EXIT") == 0) {
-            //log_info_seguro(cpu_logger, "Proceso %d finalizado.", pid);
+            log_debug_seguro(cpu_logger, "Proceso %d finalizado.", pid);
             limpiar_cache_de_pid(pid);
             limpiar_tlb_de_pid(pid);
+            pthread_mutex_lock(&mutex_interrupcion);
+            seguir = false;
+            interrupcion_actual.hay_interrupcion=false;
+            interrupcion_actual.pid=-1;
+            interrupcion_actual.socket=-1;
+            pthread_mutex_unlock(&mutex_interrupcion);
+            log_debug_seguro(cpu_logger,"termine de cambiar las cosas para frenar la ejecucion de pid y que no se produzca interrupcion");
             enviar_syscall_de_finalizacion_proceso_a_kernel(pid);
-            pthread_mutex_lock(&mutex_contexto_proceso);
-            pid_ejecutando=-1;
-            ejecutando_proceso = false;
-            pthread_mutex_unlock(&mutex_contexto_proceso);
             log_info_seguro(cpu_logger, "## PID: %d - Ejecutando: %s  ", pid, operacion);
+            free(operacion);
+            free(instruccion);
+            break;
         } else {
             log_error_seguro(cpu_logger, "Instrucción desconocida: %s", operacion);
         }
@@ -210,10 +216,8 @@ void* ejecutar_proceso(void* argumentos){
         free(instruccion);
         log_debug_seguro(cpu_logger,"aumento pc y checkeo interrupciones");
         pc++;
-        checkear_interrupcion(pid, pc);
-        pthread_mutex_lock(&mutex_contexto_proceso);
-        seguir = ejecutando_proceso;
-        pthread_mutex_unlock(&mutex_contexto_proceso);
+        checkear_interrupcion(pid, pc, &seguir);
+
 
         if (!seguir) break;
 
@@ -244,22 +248,25 @@ char* leer_palabra(char* instruccion, int palabra_numero) {
     string_array_destroy(partes); // Liberamos el array de strings
     return palabra;
 }
-void checkear_interrupcion(int pid, int pc) {
+void checkear_interrupcion(int pid, int pc, bool* seguir) {
     pthread_mutex_lock(&mutex_interrupcion);
-    pthread_mutex_lock(&mutex_contexto_proceso);
+
 
     if (interrupcion_actual.hay_interrupcion && interrupcion_actual.pid == pid) {
-        //log_info_seguro(cpu_logger, "## (%d) - Desalojado por interrupción", pid);
+        log_debug_seguro(cpu_logger, "## (%d) - Desalojado por interrupción", pid);
         enviar_respuesta_interrupcion(interrupcion_actual.socket, pid, pc);
         interrupcion_actual.hay_interrupcion = false;
-        ejecutando_proceso = false;
+        *seguir = false;
         limpiar_cache_de_pid(pid);
         limpiar_tlb_de_pid(pid);
         // pc = 0;
         // pid = -1;
     }
-
-    pthread_mutex_unlock(&mutex_contexto_proceso);
+    else{
+        interrupcion_actual.hay_interrupcion=false;
+        interrupcion_actual.socket = -1;
+        interrupcion_actual.pid = -1;
+    }
     pthread_mutex_unlock(&mutex_interrupcion);
 }
 

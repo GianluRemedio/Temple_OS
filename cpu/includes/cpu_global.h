@@ -49,7 +49,7 @@ extern int cl_interrupt_fd;
 
 extern char* nombre_cpu;
 // extern int program_counter;
-extern int pid_ejecutando;
+//extern int pid_ejecutando;
 
 extern bool ejecutando_proceso;
 extern pthread_mutex_t mutex_interrupcion;

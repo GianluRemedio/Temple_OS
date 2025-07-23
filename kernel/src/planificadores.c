@@ -98,7 +98,7 @@ void* planificador_corto_plazo(void* _) {
                 continue;
             }
 
-            if (strcmp(ALGORITMO_CORTO_PLAZO, "SRT") == 0) {
+            else if (strcmp(ALGORITMO_CORTO_PLAZO, "SRT") == 0) {
                 pthread_mutex_lock(&mutex_exec);
 
                 if (!list_is_empty(cola_exec)) {
@@ -106,9 +106,8 @@ void* planificador_corto_plazo(void* _) {
                    if (pcb_mas_lento && pcb->pid != pcb_mas_lento->pid && siguiente_rafaga(pcb) < tiempo_restante(pcb_mas_lento)) {
                         pthread_mutex_lock(&pcb_mas_lento->mutex_pcb);
                         bool en_syscall = pcb_mas_lento->en_syscall_bloqueante;
-                        pthread_mutex_unlock(&pcb_mas_lento->mutex_pcb);
                         if (en_syscall) {
-
+                            pthread_mutex_unlock(&pcb_mas_lento->mutex_pcb);
                             pthread_mutex_unlock(&mutex_exec);
                             pthread_mutex_unlock(&mutex_ready);
                             sem_post(&sem_procesos_en_ready);
@@ -124,23 +123,22 @@ void* planificador_corto_plazo(void* _) {
 
                         if (cpu_mas_lenta) {
                             enviar_interrupcion_a_cpu(cpu_mas_lenta->socket_interrupt, pcb_mas_lento->pid);
+                            pcb_mas_lento->esperando_respuesta_desalojo=true;
+                            pthread_mutex_unlock(&pcb_mas_lento->mutex_pcb);
                             log_info_seguro(kernel_logger, "## (%d) - Desalojado por algoritmo SJF/SRT", pcb_mas_lento->pid);
                             pthread_mutex_unlock(&mutex_lista_cpu);
                             pthread_mutex_unlock(&mutex_exec);
                             pthread_mutex_unlock(&mutex_ready);
+                            log_warning_seguro(kernel_logger,"esperando respuesta de desalojo para cpu");
                             sem_wait(&sem_desalojo_completado);
-
+                            log_warning_seguro(kernel_logger,"ya recibi respuesta de cpu");
                             // Reordenar la cola READY con las nuevas estimaciones
                             pthread_mutex_lock(&mutex_ready);
                             ordenar_cola_segun_pcp();
-                            pcb = list_get(cola_ready, 0);
-                            // log_warning_seguro(kernel_logger,
-                            //     "proceso que debe ser elegido para ejecutar ahora:%d, rafaga:%d",
-                            //     pcb->pid, siguiente_rafaga(pcb));
                             pthread_mutex_unlock(&mutex_ready);
                             continue;
                         }
-
+                        pthread_mutex_unlock(&pcb_mas_lento->mutex_pcb);
                         pthread_mutex_unlock(&mutex_lista_cpu);
                     }
                 }

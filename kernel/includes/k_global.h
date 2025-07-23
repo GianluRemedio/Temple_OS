@@ -61,10 +61,11 @@ typedef struct {
 
     bool inicializado_en_memoria;
     bool en_syscall_bloqueante;
-
+    bool esperando_respuesta_desalojo;
     bool en_suspension;
     bool fue_desalojado;
     pthread_mutex_t mutex_pcb;
+
 
 } t_pcb;
 typedef enum {

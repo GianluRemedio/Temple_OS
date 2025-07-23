@@ -149,7 +149,7 @@ t_pcb* crear_pcb(int tamanio, char* nombre_archivo) {
         pcb->metricas.veces_en_estado[i] = 0;
     }
     pcb->metricas.veces_en_estado[NEW] = 1;
-
+    pcb->esperando_respuesta_desalojo=false;
     pthread_mutex_init(&pcb->mutex_pcb, NULL);
 
     // Encolar manualmente en NEW
@@ -215,10 +215,13 @@ void ordenar_cola_segun_pcp() {
     // FIFO no requiere ordenamiento
 }
 uint64_t siguiente_rafaga(t_pcb* pcb) {
-    if (pcb->fue_desalojado||pcb->tiempo_real_rafaga <= 0)
+    if (pcb->fue_desalojado){
+        return pcb->estimacion_rafaga_anterior - pcb->tiempo_real_rafaga;
+    }
+    else if (pcb->tiempo_real_rafaga <= 0)
         return pcb->estimacion_rafaga_anterior;
 
-    return ALFA * pcb->tiempo_real_rafaga + (1 - ALFA) * pcb->estimacion_rafaga_anterior;
+    else return ALFA * pcb->tiempo_real_rafaga + (1 - ALFA) * pcb->estimacion_rafaga_anterior;
 }
 bool comparar_pcb_por_tamanio(void* a, void* b) {
 	t_pcb* pcb1 = (t_pcb*) a;

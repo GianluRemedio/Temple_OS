@@ -8,7 +8,7 @@ pthread_mutex_t mutex_tlb = PTHREAD_MUTEX_INITIALIZER;
 pthread_mutex_t mutex_cache = PTHREAD_MUTEX_INITIALIZER;
 
 
-bool es_entrada_tlb_del_pid(void* elemento) {
+/* bool es_entrada_tlb_del_pid(void* elemento) {
     entrada_tlb* e = (entrada_tlb*) elemento;
     pthread_mutex_lock(&mutex_contexto_proceso);
     bool respuesta= e->pid == pid_ejecutando;
@@ -22,7 +22,7 @@ bool es_entrada_cache_del_pid(void* elemento) {
     bool respuesta= e->pid == pid_ejecutando;
     pthread_mutex_unlock(&mutex_contexto_proceso);
     return respuesta;
-}
+} */
 // -------------------- TLB --------------------
 
 
@@ -59,7 +59,7 @@ int buscar_en_tlb(int pid, int pagina) {
     return -1;
 }
 
-
+//TODO: CAMBIAR TIMESTAMP DE PROCESOS PARA LA TLB PARA QUE SEA UN ENTERO Y NO UN STRING
 
 
 void agregar_a_tlb(int pid, int pagina, int marco) {
@@ -256,11 +256,21 @@ void destruir_entrada_cache(void* e) {
 void limpiar_tlb_de_pid(int pid) {
     if (tlb == NULL) return;
     pthread_mutex_lock(&mutex_tlb);
-    list_remove_and_destroy_by_condition(tlb, es_entrada_tlb_del_pid, destruir_entrada_tlb);
-    pthread_mutex_unlock(&mutex_tlb);
-    log_info_seguro(cpu_logger, "PID: %d - TLB limpiada", pid);
-}
 
+    for (int i = 0; i < list_size(tlb); ) {
+        entrada_tlb* entrada = list_get(tlb, i);
+        if (entrada->pid == pid) {
+            free(entrada->timestamp);
+            free(entrada);
+            list_remove(tlb, i);
+        }
+        else{
+            i++;
+        }
+    }
+    log_info_seguro(cpu_logger, "PID: %d - TLB limpiada", pid);
+    pthread_mutex_unlock(&mutex_tlb);
+}
 // void limpiar_cache_de_pid(int pid) {
 //     if (cache == NULL) return;
 //     pthread_mutex_lock(&mutex_cache);

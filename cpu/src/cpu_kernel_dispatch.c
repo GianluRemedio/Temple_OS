@@ -54,10 +54,6 @@ void recibir_proceso_de_kernel(int socket) {
     args[1] = pc_inicial;
 
 
-    pthread_mutex_lock(&mutex_contexto_proceso);
-    ejecutando_proceso = true;
-    pthread_mutex_unlock(&mutex_contexto_proceso);
-
     if (pthread_create(&hilo_ejecutar_proceso, NULL, ejecutar_proceso, args) != 0) {
         log_error_seguro(cpu_logger, "Error al crear el hilo de ejecución.");
         free(args);
@@ -119,5 +115,5 @@ void enviar_syscall_dump_kernel(int pid, int pc){
     enviar_paquete(paquete, cl_dispatch_fd);
     liberar_paquete(paquete);
 
-    log_info_seguro(cpu_logger, "Syscall de memory DUMP enviada al Kernel: PID=%d, PC=%d", pid, pc);
+    //log_info_seguro(cpu_logger, "Syscall de memory DUMP enviada al Kernel: PID=%d, PC=%d", pid, pc);
 }
