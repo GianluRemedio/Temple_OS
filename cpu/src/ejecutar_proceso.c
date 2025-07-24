@@ -146,10 +146,12 @@ void* ejecutar_proceso(void* argumentos){
             enviar_syscall_dump_kernel(pid,pc+1);
             limpiar_cache_de_pid(pid);
             limpiar_tlb_de_pid(pid);
-            //pthread_mutex_lock(&mutex_interrupcion);
+            pthread_mutex_lock(&mutex_interrupcion);
             seguir = false;
-            //interrupcion_actual.hay_interrupcion=false;
-            //pthread_mutex_unlock(&mutex_interrupcion);
+            interrupcion_actual.hay_interrupcion=false;
+            interrupcion_actual.pid=-1;
+            interrupcion_actual.socket=-1;
+            pthread_mutex_unlock(&mutex_interrupcion);
             log_info_seguro(cpu_logger, "## PID: %d - Ejecutando: %s", pid, operacion);
         } else if (strcmp(operacion, "INIT_PROC") == 0) {
             char* nombre_archivo = leer_palabra(instruccion, 1);
