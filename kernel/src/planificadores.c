@@ -65,12 +65,11 @@ void* planificador_largo_plazo(void* _) {
     return NULL;
 }
 
-
 void* planificador_corto_plazo(void* _) {
     while (1) {
         sem_wait(&sem_procesos_en_ready);
-
         pthread_mutex_lock(&mutex_ready);
+
         bool hay_procesos_en_ready = !list_is_empty(cola_ready);
         t_pcb* pcb = NULL;
 
@@ -81,82 +80,66 @@ void* planificador_corto_plazo(void* _) {
 
         if (pcb != NULL) {
             t_cpu* cpu_libre = obtener_cpu_libre();
-
             if (cpu_libre != NULL) {
-                // log_debug_seguro(kernel_logger, "hay cpu libre");
+                pthread_mutex_lock(&mutex_lista_cpu);  // 🔄 Mover antes que mutex_exec
                 pthread_mutex_lock(&mutex_exec);
-                // log_debug_seguro(kernel_logger, "pase mutex execute");
                 mover_pcb_seguro(pcb, READY, EXEC);
                 enviar_proceso_a_cpu(cpu_libre, pcb);
                 cpu_libre->ocupada = true;
                 cpu_libre->pid_en_ejecucion = pcb->pid;
                 pthread_mutex_unlock(&mutex_exec);
+                pthread_mutex_unlock(&mutex_lista_cpu);
                 pthread_mutex_unlock(&mutex_ready);
-
-                log_debug_seguro(kernel_logger, "## PID: %d - Asignado a CPU - nombre: %s",
-                                 pcb->pid, pcb->nombre_archivo_pseudocodigo);
+                log_debug_seguro(kernel_logger, "## PID: %d - Asignado a CPU - nombre: %s", pcb->pid, pcb->nombre_archivo_pseudocodigo);
                 continue;
-            }
-
-            else if (strcmp(ALGORITMO_CORTO_PLAZO, "SRT") == 0) {
+            } else if (strcmp(ALGORITMO_CORTO_PLAZO, "SRT") == 0) {
+                pthread_mutex_lock(&mutex_lista_cpu);  // 🔄 Mover antes que mutex_exec
                 pthread_mutex_lock(&mutex_exec);
-
                 if (!list_is_empty(cola_exec)) {
                     t_pcb* pcb_mas_lento = list_get_maximum(cola_exec, proceso_con_mayor_tiempo_restante);
-                   if (pcb_mas_lento && pcb->pid != pcb_mas_lento->pid && siguiente_rafaga(pcb) < tiempo_restante(pcb_mas_lento)) {
+                    if (pcb_mas_lento && pcb->pid != pcb_mas_lento->pid && siguiente_rafaga(pcb) < tiempo_restante(pcb_mas_lento)) {
                         pthread_mutex_lock(&pcb_mas_lento->mutex_pcb);
                         bool en_syscall = pcb_mas_lento->en_syscall_bloqueante;
                         if (en_syscall) {
                             pthread_mutex_unlock(&pcb_mas_lento->mutex_pcb);
                             pthread_mutex_unlock(&mutex_exec);
+                            pthread_mutex_unlock(&mutex_lista_cpu);
                             pthread_mutex_unlock(&mutex_ready);
                             sem_post(&sem_procesos_en_ready);
                             continue;
                         }
 
-                        // log_warning_seguro(kernel_logger,
-                        //     "siguiente rafaga de pcb con pid %d:%d, tiempo restante del pcb ejecutando:%d",
-                        //     pcb->pid, siguiente_rafaga(pcb), tiempo_restante(pcb_mas_lento));
-
-                        pthread_mutex_lock(&mutex_lista_cpu);
                         t_cpu* cpu_mas_lenta = buscar_cpu_por_pid(pcb_mas_lento->pid);
-
                         if (cpu_mas_lenta) {
                             enviar_interrupcion_a_cpu(cpu_mas_lenta->socket_interrupt, pcb_mas_lento->pid);
-                            pcb_mas_lento->esperando_respuesta_desalojo=true;
+                            pcb_mas_lento->esperando_respuesta_desalojo = true;
                             pthread_mutex_unlock(&pcb_mas_lento->mutex_pcb);
                             log_info_seguro(kernel_logger, "## (%d) - Desalojado por algoritmo SJF/SRT", pcb_mas_lento->pid);
-                            pthread_mutex_unlock(&mutex_lista_cpu);
                             pthread_mutex_unlock(&mutex_exec);
+                            pthread_mutex_unlock(&mutex_lista_cpu);
                             pthread_mutex_unlock(&mutex_ready);
-                            log_warning_seguro(kernel_logger,"esperando respuesta de desalojo para cpu");
+                            log_warning_seguro(kernel_logger, "esperando respuesta de desalojo para cpu");
                             sem_wait(&sem_desalojo_completado);
-                            log_warning_seguro(kernel_logger,"ya recibi respuesta de cpu");
-                            // Reordenar la cola READY con las nuevas estimaciones
+                            log_warning_seguro(kernel_logger, "ya recibi respuesta de cpu");
                             pthread_mutex_lock(&mutex_ready);
                             ordenar_cola_segun_pcp();
                             pthread_mutex_unlock(&mutex_ready);
                             continue;
                         }
                         pthread_mutex_unlock(&pcb_mas_lento->mutex_pcb);
-                        pthread_mutex_unlock(&mutex_lista_cpu);
                     }
                 }
-
                 pthread_mutex_unlock(&mutex_exec);
+                pthread_mutex_unlock(&mutex_lista_cpu);
             }
-
             pthread_mutex_unlock(&mutex_ready);
             sem_post(&sem_procesos_en_ready);
         } else {
             pthread_mutex_unlock(&mutex_ready);
         }
     }
-
     return NULL;
 }
-
-
 
 
 bool solicitar_inicio_proceso(t_pcb* pcb) {
