@@ -56,6 +56,11 @@ bool mover_pcb_seguro(t_pcb* pcb, EstadoProceso origen, EstadoProceso destino) {
     t_list* cola_destino = obtener_cola_por_estado(destino);
 
     pthread_mutex_lock(&pcb->mutex_pcb);
+    if (pcb->estado_actual != origen) {
+        pthread_mutex_unlock(&pcb->mutex_pcb);
+        log_warning_seguro(kernel_logger,"estado actual del pcb no coincide con supuesto origen del cual se quiere mover. ESTADO REAL: %s, SUPUESTO ORIGEN:%s, DESTINO:%s", estado_a_string(pcb->estado_actual),estado_a_string(origen), estado_a_string(destino));
+        return false;
+    }
 
     if (origen == EXEC) {
         temporal_stop(pcb->temporizador_rafaga);
@@ -93,7 +98,7 @@ bool mover_pcb_seguro(t_pcb* pcb, EstadoProceso origen, EstadoProceso destino) {
 
 
 
-
+    pthread_cond_broadcast(&pcb->cond_estado);
     pthread_mutex_unlock(&pcb->mutex_pcb);
 
     if (destino == READY)
@@ -105,9 +110,14 @@ bool mover_pcb_seguro(t_pcb* pcb, EstadoProceso origen, EstadoProceso destino) {
         sem_post(&sem_procesos_en_new_o_suspended);}
     if ( destino == SUSPENDED_READY){
         ordenar_cola_segun_plp(cola_suspended_ready);
-        sem_post(&sem_procesos_en_new_o_suspended);}
+        sem_post(&sem_procesos_en_new_o_suspended);
+        pthread_mutex_lock(&mutex_estado_global);
+        plp_frenado_por_falta_memoria = false;
+        pthread_mutex_unlock(&mutex_estado_global);
+    }
     log_info_seguro(kernel_logger, "## (%d) Pasa del estado %s al estado %s",
                     pcb->pid, estado_a_string(origen), estado_a_string(destino));
+
 
     return true;
 }
@@ -134,7 +144,7 @@ t_pcb* crear_pcb(int tamanio, char* nombre_archivo) {
     pcb->pc = 0;
     pcb->estado_actual = NEW;
     pcb->tamanio = tamanio;
-    pcb->nombre_io_en_bloqueo = NULL;
+
     pcb->tiempo_bloqueo = 0;
     pcb->temporizador_estado = temporal_create();
     temporal_stop(pcb->temporizador_rafaga = temporal_create());
@@ -157,7 +167,11 @@ t_pcb* crear_pcb(int tamanio, char* nombre_archivo) {
     list_add(cola_new, pcb);
     ordenar_cola_segun_plp(cola_new);
     pthread_mutex_unlock(&mutex_new);
+
+    pthread_cond_init(&pcb->cond_estado, NULL);
+
     sem_post(&sem_procesos_en_new_o_suspended);
+
 /*     if(strcmp(ALGORITMO_INGRESO_A_READY,"PMCP")==0){
         pthread_mutex_lock(&mutex_estado_global);
         //se frena el planificador de largo plazo por el rechazo de memoria hasta que finalice un proceso
@@ -194,7 +208,7 @@ void loggear_cambio_estado(t_pcb* pcb, EstadoProceso estado_anterior, EstadoProc
 void destruir_pcb(t_pcb* pcb) {
     if (pcb == NULL) return;
     if (pcb->nombre_archivo_pseudocodigo != NULL) free(pcb->nombre_archivo_pseudocodigo);
-    if (pcb->nombre_io_en_bloqueo != NULL) free(pcb->nombre_io_en_bloqueo);
+
     if (pcb->temporizador_estado != NULL) temporal_destroy(pcb->temporizador_estado);
     if (pcb->temporizador_rafaga != NULL) temporal_destroy(pcb->temporizador_rafaga);
     free(pcb);

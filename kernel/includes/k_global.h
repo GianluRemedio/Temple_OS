@@ -53,7 +53,6 @@ typedef struct {
     int tamanio;
     t_metricas metricas;
     t_temporal* temporizador_estado; // Para calcular tiempo en estado
-    char* nombre_io_en_bloqueo;              // Si está bloqueado por IO
     int tiempo_bloqueo;                      // Tiempo de bloqueo en ms
     uint64_t tiempo_real_rafaga;
     uint64_t estimacion_rafaga_anterior;
@@ -65,6 +64,7 @@ typedef struct {
     bool en_suspension;
     bool fue_desalojado;
     pthread_mutex_t mutex_pcb;
+    pthread_cond_t cond_estado;
 
 
 } t_pcb;

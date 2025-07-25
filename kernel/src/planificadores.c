@@ -93,7 +93,7 @@ void* planificador_corto_plazo(void* _) {
                 log_debug_seguro(kernel_logger, "## PID: %d - Asignado a CPU - nombre: %s", pcb->pid, pcb->nombre_archivo_pseudocodigo);
                 continue;
             } else if (strcmp(ALGORITMO_CORTO_PLAZO, "SRT") == 0) {
-                pthread_mutex_lock(&mutex_lista_cpu);  // 🔄 Mover antes que mutex_exec
+                pthread_mutex_lock(&mutex_lista_cpu);
                 pthread_mutex_lock(&mutex_exec);
                 if (!list_is_empty(cola_exec)) {
                     t_pcb* pcb_mas_lento = list_get_maximum(cola_exec, proceso_con_mayor_tiempo_restante);
@@ -118,9 +118,9 @@ void* planificador_corto_plazo(void* _) {
                             pthread_mutex_unlock(&mutex_exec);
                             pthread_mutex_unlock(&mutex_lista_cpu);
                             pthread_mutex_unlock(&mutex_ready);
-                            log_warning_seguro(kernel_logger, "esperando respuesta de desalojo para cpu");
+
                             sem_wait(&sem_desalojo_completado);
-                            log_warning_seguro(kernel_logger, "ya recibi respuesta de cpu");
+                           
                             pthread_mutex_lock(&mutex_ready);
                             ordenar_cola_segun_pcp();
                             pthread_mutex_unlock(&mutex_ready);
