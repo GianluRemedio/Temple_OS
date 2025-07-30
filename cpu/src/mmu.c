@@ -433,6 +433,7 @@ void actualizar_memoria_con_pagina_modificada(int pid, int pagina, char* conteni
     pid, direccion_fisica, contenido);
 
     }
+    liberar_buffer(buffer_respuesta_escritura_de_cache_memoria);
 }
 
 
@@ -459,6 +460,7 @@ void escribir_directamente_en_memoria(int pid, int direccion_logica, char* valor
 
     t_buffer* buffer_respuesta = recibir_buffer(socket_memoria_fd);
     int resultado = extraer_int(buffer_respuesta);
+    liberar_buffer(buffer_respuesta);
     if (resultado != 1) {
         log_info_seguro(cpu_logger, "No se pudo escribir directamente en memoria");
     } else {
