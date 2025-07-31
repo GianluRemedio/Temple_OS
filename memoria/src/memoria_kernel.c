@@ -102,7 +102,7 @@ t_proceso_memoria* crear_proceso_memoria(int pid, int tamanio, char* nombre_arch
     nuevo_proceso->escrituras_memoria = 0;
     nuevo_proceso->instrucciones_solicitadas = 0;
     nuevo_proceso->lecturas_memoria = 0;
-
+    nuevo_proceso->base_para_swap=-1;
     inicializar_tablas_paginacion(nuevo_proceso);
 
     int paginas_asignadas = 0;

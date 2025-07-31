@@ -86,6 +86,7 @@ void* ejecutar_proceso(void* argumentos){
                 }
                 else if (contenido) {
                     log_info_seguro(cpu_logger, "PID: %d - Cache Hit - Pagina: %d", pid, nro_pagina);
+                    usleep(RETARDO_CACHE*1000);
                     char* valor_leido = strndup(contenido + offset, tamanio);
                     //log_info_seguro(cpu_logger, "PID: %d - accion:  %s - Valor: %s", pid, operacion, );
                     //log_info_seguro(cpu_logger, "PID: %d - Valor leído: %s", pid, valor_leido);
@@ -122,6 +123,7 @@ void* ejecutar_proceso(void* argumentos){
                 }
                 else if (contenido) {
                     log_info_seguro(cpu_logger, "PID: %d - Cache Hit - Pagina: %d", pid, nro_pagina);
+                    usleep(RETARDO_CACHE*1000);
                     agregar_a_cache(pid, nro_pagina, valor, offset, longitud, true);
                 } else {
                     log_info_seguro(cpu_logger, "PID: %d - Cache Miss - Pagina: %d", pid, nro_pagina);

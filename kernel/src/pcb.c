@@ -108,13 +108,23 @@ bool mover_pcb_seguro(t_pcb* pcb, EstadoProceso origen, EstadoProceso destino) {
     if (destino == NEW){
         ordenar_cola_segun_plp(cola_new);
         sem_post(&sem_procesos_en_new_o_suspended);}
+        if(strcmp(ALGORITMO_INGRESO_A_READY,"PMCP")==0){
+        pthread_mutex_lock(&mutex_estado_global);
+        plp_frenado_por_falta_memoria = false;
+        pthread_cond_signal(&cond_estado_cambiado);
+        pthread_mutex_unlock(&mutex_estado_global);
+    }
     if ( destino == SUSPENDED_READY){
         ordenar_cola_segun_plp(cola_suspended_ready);
         sem_post(&sem_procesos_en_new_o_suspended);
+        if(strcmp(ALGORITMO_INGRESO_A_READY,"PMCP")==0){
         pthread_mutex_lock(&mutex_estado_global);
         plp_frenado_por_falta_memoria = false;
+        pthread_cond_signal(&cond_estado_cambiado);
         pthread_mutex_unlock(&mutex_estado_global);
     }
+    }
+
     log_info_seguro(kernel_logger, "## (%d) Pasa del estado %s al estado %s",
                     pcb->pid, estado_a_string(origen), estado_a_string(destino));
 

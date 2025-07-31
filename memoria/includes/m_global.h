@@ -40,8 +40,9 @@ typedef struct {
     int lecturas_memoria;
     int escrituras_memoria;
     char* nombre_archivo_pseudocodigo;
-    t_list* instrucciones;
 
+    t_list* instrucciones;
+    int base_para_swap;
 
 } t_proceso_memoria;
 
@@ -50,11 +51,11 @@ typedef struct {
     bool libre;
 } t_pagina;
 
-typedef struct {
-    int pid;
-    int offset;
-    int cantidad_paginas;
-} t_swap_index;
+// typedef struct {
+//     int pid;
+//     int offset;
+//     int cantidad_paginas;
+// } t_swap_index;
 
 typedef struct {
     int pid;
@@ -80,7 +81,7 @@ extern t_list* lista_procesos_memoria;
 extern t_list* lista_procesos_memoria_suspendidos;
 extern t_list* lista_cpus;
 extern t_pagina* tabla_paginas;
-extern t_list* lista_indices_swap;
+//extern t_list* lista_indices_swap;
 
 extern int paginas_libres;
 extern char* PUERTO_ESCUCHA;

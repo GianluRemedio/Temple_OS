@@ -165,6 +165,7 @@ void* esperar_enter_para_iniciar(void* _) {
                 if (strcmp(buffer, "\n") == 0) {
                     pthread_mutex_lock(&mutex_estado_global);
                     estado_STOP = false;
+                    pthread_cond_signal(&cond_estado_cambiado);
                     pthread_mutex_unlock(&mutex_estado_global);
                     break;
                 } else {

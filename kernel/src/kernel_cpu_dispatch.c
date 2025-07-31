@@ -106,8 +106,6 @@ void recibir_syscall_de_io(int socket) {
     log_info_seguro(kernel_logger, "## %d - Solicito syscall - IO ", pid);
     manejar_syscall_io(pid, program_counter, nombre_io, tiempo_bloqueo, socket);
 
-
-
 }
 
 
@@ -139,10 +137,12 @@ void recibir_syscall_memory_dump(int socket) {
     int pc = extraer_int(buffer);
     liberar_buffer(buffer);
 
+    pthread_mutex_lock(&mutex_blocked);
     pthread_mutex_lock(&mutex_exec);
     t_pcb* pcb = buscar_pcb_en_cola(cola_exec, pid);
     if (pcb == NULL) {
         pthread_mutex_unlock(&mutex_exec);
+        pthread_mutex_unlock(&mutex_blocked);
         log_error_seguro(kernel_logger, "Error al buscar PCB para memory dump");
         return;
     }
@@ -159,8 +159,22 @@ void recibir_syscall_memory_dump(int socket) {
     }
     pthread_mutex_unlock(&pcb->mutex_pcb);
 
-    bloquear_proceso(pid, DUMP);
+    log_info_seguro(kernel_logger, "## (%d) - Bloqueado por MEMORY DUMP", pcb->pid);
+    mover_pcb_seguro(pcb, pcb->estado_actual, BLOCKED);
+
     pthread_mutex_unlock(&mutex_exec);
+    pthread_mutex_unlock(&mutex_blocked);
+
+    pthread_mutex_lock(&mutex_lista_cpu);
+    t_cpu* cpu = buscar_cpu_por_pid(pid);
+        if (cpu != NULL) {
+            cpu->ocupada = false;
+            cpu->pid_en_ejecucion = -1;
+        } else {
+            log_error_seguro(kernel_logger, "## PID: %d - No se encontró la CPU que estaba ejecutando el proceso", pid);
+        }
+
+    pthread_mutex_unlock(&mutex_lista_cpu);
 
     //Validación adicional antes de solicitar el dump
     if (pcb != NULL) {

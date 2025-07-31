@@ -121,7 +121,7 @@ void enviar_procesos_en_espera_a_io(int socket, int pid, char* nombre_io) {
     pthread_mutex_lock(&mutex_suspended_ready);
     pthread_mutex_lock(&mutex_blocked);
     pthread_mutex_lock(&mutex_suspended_blocked);
-  
+
     t_pcb* pcb = buscar_pcb_en_cola(cola_blocked, pid);
     if (pcb == NULL)
         pcb = buscar_pcb_en_cola(cola_suspended_blocked, pid);
@@ -237,8 +237,8 @@ void terminar_proceso(t_pcb* pcb) {
             destruir_pcb(pcb);
             log_debug_seguro(kernel_logger,"destrui el proceso finalizado");
             pthread_mutex_lock(&mutex_estado_global);
-
             plp_frenado_por_falta_memoria = false;
+            pthread_cond_signal(&cond_estado_cambiado);
             pthread_mutex_unlock(&mutex_estado_global);
         } else {
             log_error_seguro(kernel_logger, "## PID: %d - Error al finalizar el proceso", pcb->pid);
@@ -251,44 +251,44 @@ void terminar_proceso(t_pcb* pcb) {
 }
 
 
-void bloquear_proceso(int pid, Motivo_bloqueo motivo) {
-    // Orden corregido: primero BLOCKED (5), luego LISTA_CPU (9)
-    pthread_mutex_lock(&mutex_blocked);
-    pthread_mutex_lock(&mutex_lista_cpu);
+// void bloquear_proceso(int pid, Motivo_bloqueo motivo) {
+//     // Orden corregido: primero BLOCKED (5), luego LISTA_CPU (9)
+//     pthread_mutex_lock(&mutex_blocked);
+//     pthread_mutex_lock(&mutex_lista_cpu);
 
-    t_pcb* pcb = buscar_pcb_en_cola(cola_exec, pid);
-    if (pcb == NULL) {
-        pthread_mutex_unlock(&mutex_lista_cpu);
-        pthread_mutex_unlock(&mutex_blocked);
-        log_error_seguro(kernel_logger, "## PID: %d - No se encontró el PCB", pid);
-        return;
-    }
+//     t_pcb* pcb = buscar_pcb_en_cola(cola_exec, pid);
+//     if (pcb == NULL) {
+//         pthread_mutex_unlock(&mutex_lista_cpu);
+//         pthread_mutex_unlock(&mutex_blocked);
+//         log_error_seguro(kernel_logger, "## PID: %d - No se encontró el PCB", pid);
+//         return;
+//     }
 
-    mover_pcb_seguro(pcb, pcb->estado_actual, BLOCKED);
+//     mover_pcb_seguro(pcb, pcb->estado_actual, BLOCKED);
 
-    t_cpu* cpu = buscar_cpu_por_pid(pid);
-    if (cpu != NULL) {
-        cpu->ocupada = false;
-        cpu->pid_en_ejecucion = -1;
-    } else {
-        log_error_seguro(kernel_logger, "## PID: %d - No se encontró la CPU que estaba ejecutando el proceso", pid);
-    }
+//     t_cpu* cpu = buscar_cpu_por_pid(pid);
+//     if (cpu != NULL) {
+//         cpu->ocupada = false;
+//         cpu->pid_en_ejecucion = -1;
+//     } else {
+//         log_error_seguro(kernel_logger, "## PID: %d - No se encontró la CPU que estaba ejecutando el proceso", pid);
+//     }
 
-    pthread_mutex_unlock(&mutex_lista_cpu);
-    pthread_mutex_unlock(&mutex_blocked);
+//     pthread_mutex_unlock(&mutex_lista_cpu);
+//     pthread_mutex_unlock(&mutex_blocked);
 
-    if (motivo == DUMP) {
-        log_info_seguro(kernel_logger, "## (%d) - Bloqueado por MEMORY DUMP", pcb->pid);
-    }
+//     if (motivo == DUMP) {
+//         log_info_seguro(kernel_logger, "## (%d) - Bloqueado por MEMORY DUMP", pcb->pid);
+//     }
 
-    if(motivo != DUMP)
-    {pthread_t hilo;
-    if (pthread_create(&hilo, NULL, (void*)pasar_de_blocked_a_suspended_blocked, (void*)pcb) == 0) {
-        pthread_detach(hilo);
-    } else {
-        log_error_seguro(kernel_log_debug, "## PID: %d - Error al crear hilo de suspensión", pid);
-    }}
-}
+//     if(motivo != DUMP)
+//     {pthread_t hilo;
+//     if (pthread_create(&hilo, NULL, (void*)pasar_de_blocked_a_suspended_blocked, (void*)pcb) == 0) {
+//         pthread_detach(hilo);
+//     } else {
+//         log_error_seguro(kernel_log_debug, "## PID: %d - Error al crear hilo de suspensión", pid);
+//     }}
+// }
 
 void pasar_de_blocked_a_suspended_blocked(t_pcb* pcb) {
     struct timespec ts;
@@ -366,6 +366,7 @@ void pasar_de_blocked_a_suspended_blocked(t_pcb* pcb) {
 
     pthread_mutex_lock(&mutex_estado_global);
     plp_frenado_por_falta_memoria = false;
+    pthread_cond_signal(&cond_estado_cambiado);
     pthread_mutex_unlock(&mutex_estado_global);
 }
 
@@ -381,10 +382,7 @@ t_cpu* buscar_cpu_por_pid(int pid) {
 
     if (cpu_encontrada != NULL) {
         return cpu_encontrada;
-    } else {
-        log_warning_seguro(kernel_logger, "No se encontró CPU para PID %d", pid);
     }
-
     return NULL;
 }
 

@@ -1,17 +1,13 @@
 #include "../includes/planificadores.h"
 
 void* planificador_largo_plazo(void* _) {
+
     while (1) {
-        bool continuar = false;
-
         pthread_mutex_lock(&mutex_estado_global);
-        continuar = (!estado_STOP && !plp_frenado_por_falta_memoria);
-        pthread_mutex_unlock(&mutex_estado_global);
-
-        if (!continuar) {
-            usleep(1000);
-            continue;
+        while (estado_STOP || plp_frenado_por_falta_memoria) {
+                pthread_cond_wait(&cond_estado_cambiado, &mutex_estado_global);
         }
+        pthread_mutex_unlock(&mutex_estado_global);
 
         sem_wait(&sem_procesos_en_new_o_suspended);
 
@@ -120,7 +116,7 @@ void* planificador_corto_plazo(void* _) {
                             pthread_mutex_unlock(&mutex_ready);
 
                             sem_wait(&sem_desalojo_completado);
-                           
+
                             pthread_mutex_lock(&mutex_ready);
                             ordenar_cola_segun_pcp();
                             pthread_mutex_unlock(&mutex_ready);

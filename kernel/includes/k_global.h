@@ -169,6 +169,7 @@ extern pthread_mutex_t mutex_exit;
 
 extern pthread_mutex_t mutex_lista_io;
 extern pthread_mutex_t mutex_estado_global;
+extern pthread_cond_t cond_estado_cambiado;
 extern pthread_mutex_t mutex_lista_cpu;
 
 // semaforo para esperar respuesta de interrupcion de cpu

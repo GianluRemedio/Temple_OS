@@ -50,7 +50,7 @@ pthread_mutex_t mutex_lista_io = PTHREAD_MUTEX_INITIALIZER;
 pthread_mutex_t mutex_lista_cpu = PTHREAD_MUTEX_INITIALIZER;
 pthread_mutex_t mutex_estado_global = PTHREAD_MUTEX_INITIALIZER;
 pthread_mutex_t mutex_exit = PTHREAD_MUTEX_INITIALIZER;
-
+pthread_cond_t cond_estado_cambiado = PTHREAD_COND_INITIALIZER;
 
 sem_t sem_procesos_en_ready;
 sem_t sem_procesos_en_new_o_suspended;
@@ -101,7 +101,7 @@ void emparejar_cpu_por_nombre(char* nombre, int socket, bool es_dispatch) {
             char* ruta_log = string_from_format("./%s.log", nombre);
             cpu->logger_cpu = log_create(ruta_log, nombre, 1, LOG_LEVEL_INFO);
             free(ruta_log);
-
+            
             pthread_mutex_lock(&mutex_lista_cpu);
             list_add(lista_cpu, cpu);
             pthread_mutex_unlock(&mutex_lista_cpu);

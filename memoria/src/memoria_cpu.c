@@ -225,7 +225,7 @@ int escribir_memoria(int socket) {
     proceso->escrituras_memoria++;
     log_debug_seguro(memoria_logger,"ya extraje el pid(%d), direccion(%d) y datos(%s), voy a calcular el tamaño",pid, direccion_fisica, datos);
     log_warning(memoria_logger,"aumento escritura");
-    int tamanio = strlen(datos);  
+    int tamanio = strlen(datos);
     if (direccion_fisica < 0 || direccion_fisica + tamanio > TAM_MEMORIA) {
         log_error_seguro(memoria_logger, "Acceso fuera de rango en escritura. PID %d", pid);
         return 0;
@@ -270,6 +270,7 @@ void manejar_solicitud_marco(int socket) {
         int idx = entradas[nivel];
         if (!tabla_actual || !tabla_actual->entradas || idx < 0 || idx >= list_size(tabla_actual->entradas)) {
             enviar_marco(-1, socket);
+            log_error_seguro(memoria_logger,"fallo dentro de primer if para buscar marco. idx=%d, entradas=%d",idx, list_size(tabla_actual->entradas));
             pthread_mutex_unlock(&mutex_tabla_paginas);
             free(entradas);
             return;
@@ -278,6 +279,7 @@ void manejar_solicitud_marco(int socket) {
         t_entrada_tabla* entrada = list_get(tabla_actual->entradas, idx);
         if (!entrada || !entrada->presente || !entrada->referencia.siguiente_tabla) {
             enviar_marco(-1, socket);
+            log_error_seguro(memoria_logger,"no existe entrada, no esta presente o no tiene referencia a siguiente tabla");
             pthread_mutex_unlock(&mutex_tabla_paginas);
             free(entradas);
             return;
@@ -289,6 +291,7 @@ void manejar_solicitud_marco(int socket) {
     int idx_final = entradas[niveles - 1];
     if (!tabla_actual || !tabla_actual->entradas || idx_final < 0 || idx_final >= list_size(tabla_actual->entradas)) {
         enviar_marco(-1, socket);
+        log_error_seguro(memoria_logger,"error en esta parte");
         pthread_mutex_unlock(&mutex_tabla_paginas);
         free(entradas);
         return;
@@ -296,6 +299,7 @@ void manejar_solicitud_marco(int socket) {
 
     t_entrada_tabla* entrada_final = list_get(tabla_actual->entradas, idx_final);
     if (!entrada_final || !entrada_final->presente || !entrada_final->es_ultimo_nivel) {
+        log_error_seguro(memoria_logger,"fallo en la entrada final");
         enviar_marco(-1, socket);
         pthread_mutex_unlock(&mutex_tabla_paginas);
         free(entradas);
