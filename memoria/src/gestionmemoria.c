@@ -282,10 +282,11 @@ int swap_in(int pid) {
         log_warning_seguro(memoria_logger, "swap_in: Proceso %d no válido", pid);
         return 0;
     }
-    if(proceso->tamanio==0){
-        log_debug_seguro(memoria_logger, "swap_out: Proceso %d con tamanio 0", pid);
+    if (proceso->tamanio == 0) {
+        log_debug_seguro(memoria_logger, "swap_in: Proceso %d con tamaño 0", pid);
         return 1;
     }
+
     pthread_mutex_lock(&mutex_swapfile);
 
     FILE* archivo_swap = fopen(PATH_SWAPFILE, "rb");
@@ -351,26 +352,26 @@ int swap_in(int pid) {
         return 0;
     }
 
-    FILE* archivo_final = fopen(PATH_SWAPFILE, "wb");
-    archivo_temp = fopen("swap_temp.bin", "rb");
-    char buffer[4096];
-    size_t leidos;
-    while ((leidos = fread(buffer, 1, sizeof(buffer), archivo_temp)) > 0) {
-        fwrite(buffer, 1, leidos, archivo_final);
+    // Reemplazo atómico del archivo swap
+    if (remove(PATH_SWAPFILE) != 0) {
+        log_error_seguro(memoria_logger, "swap_in: Error al eliminar swap.bin");
+        pthread_mutex_unlock(&mutex_swapfile);
+        return 0;
     }
 
-    fclose(archivo_temp);
-    fclose(archivo_final);
-    remove("swap_temp.bin");
+    if (rename("swap_temp.bin", PATH_SWAPFILE) != 0) {
+        log_error_seguro(memoria_logger, "swap_in: Error al renombrar archivo temporal");
+        pthread_mutex_unlock(&mutex_swapfile);
+        return 0;
+    }
+
     pthread_mutex_unlock(&mutex_swapfile);
 
     proceso->cant_swap_in++;
-
     log_info_seguro(memoria_logger, "swap_in: Proceso %d restaurado con éxito desde swap", pid);
-    //log_contenido_swap();
-
     return 1;
 }
+
 
 void liberar_recursos(){
     list_destroy_and_destroy_elements(lista_procesos_memoria, free);
@@ -401,7 +402,7 @@ void realizar_memory_dump(int socket) {
 
     int pid = extraer_int(buffer);
     liberar_buffer(buffer);
-
+    log_info_seguro(memoria_logger, "## PID: %d - Memory Dump solicitado", pid);
     char path_archivo[256];
     time_t ahora = time(NULL);
     struct tm* tiempo = localtime(&ahora);
@@ -432,7 +433,8 @@ void realizar_memory_dump(int socket) {
             if (entrada && entrada->presente && entrada->es_ultimo_nivel) {
                 int marco = entrada->referencia.marco;
                 if (marco >= 0 && marco < TAM_MEMORIA / TAM_PAGINA) {
-                    void* contenido = memoria_usuario + (marco * TAM_PAGINA);
+                    void* contenido = (char*)memoria_usuario + (marco * TAM_PAGINA);
+                    //log_warning_seguro(memoria_logger,"pid %d: contenido de pagina:%s",proceso->pid, contenido);
                     fwrite(contenido, TAM_PAGINA, 1, archivo);
                 }
             } else if (entrada && entrada->referencia.siguiente_tabla) {
@@ -445,7 +447,6 @@ void realizar_memory_dump(int socket) {
 
     pthread_mutex_unlock(&mutex_memoria_usuario);
     pthread_mutex_unlock(&mutex_tabla_paginas);
-
     fclose(archivo);
     enviar_respuesta_memory_dump(1, socket);
 }

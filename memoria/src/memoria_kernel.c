@@ -179,6 +179,7 @@ t_list* obtener_instrucciones_proceso(char* nombre_archivo_pseudocodigo) {
 void suspender_proceso(int socket_kernel) {
     t_buffer* buffer = recibir_buffer(socket_kernel);
     int pid = extraer_int(buffer);
+    log_info_seguro(memoria_logger,"## PID: %d, < Swap OUT >", pid);
     liberar_buffer(buffer);
 
     int respuesta = swap_out(pid);
@@ -190,7 +191,7 @@ void des_suspender_proceso(int socket_kernel) {
     t_buffer* buffer = recibir_buffer(socket_kernel);
     int pid = extraer_int(buffer);
     liberar_buffer(buffer);
-
+    log_info_seguro(memoria_logger,"## PID: %d, < Swap IN >", pid);
     log_debug_seguro(memoria_logger,"todavia no pase el mutex para swapear");
 
     t_proceso_memoria* proceso = buscar_proceso_por_pid(pid);

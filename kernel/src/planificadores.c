@@ -77,7 +77,7 @@ void* planificador_corto_plazo(void* _) {
         if (pcb != NULL) {
             t_cpu* cpu_libre = obtener_cpu_libre();
             if (cpu_libre != NULL) {
-                pthread_mutex_lock(&mutex_lista_cpu);  // 🔄 Mover antes que mutex_exec
+                pthread_mutex_lock(&mutex_lista_cpu);
                 pthread_mutex_lock(&mutex_exec);
                 mover_pcb_seguro(pcb, READY, EXEC);
                 enviar_proceso_a_cpu(cpu_libre, pcb);

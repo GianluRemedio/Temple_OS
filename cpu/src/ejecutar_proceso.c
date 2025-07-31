@@ -145,9 +145,9 @@ void* ejecutar_proceso(void* argumentos){
         }
 
          else if (strcmp(operacion, "DUMP_MEMORY") == 0) {
-            enviar_syscall_dump_kernel(pid,pc+1);
             limpiar_cache_de_pid(pid);
             limpiar_tlb_de_pid(pid);
+            enviar_syscall_dump_kernel(pid,pc+1);
             pthread_mutex_lock(&mutex_interrupcion);
             seguir = false;
             interrupcion_actual.hay_interrupcion=false;
@@ -258,11 +258,11 @@ void checkear_interrupcion(int pid, int pc, bool* seguir) {
 
     if (interrupcion_actual.hay_interrupcion && interrupcion_actual.pid == pid) {
         log_debug_seguro(cpu_logger, "## (%d) - Desalojado por interrupción", pid);
-        enviar_respuesta_interrupcion(interrupcion_actual.socket, pid, pc);
         interrupcion_actual.hay_interrupcion = false;
         *seguir = false;
         limpiar_cache_de_pid(pid);
         limpiar_tlb_de_pid(pid);
+        enviar_respuesta_interrupcion(interrupcion_actual.socket, pid, pc);
         // pc = 0;
         // pid = -1;
     }
