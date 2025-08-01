@@ -98,13 +98,22 @@ bool mover_pcb_seguro(t_pcb* pcb, EstadoProceso origen, EstadoProceso destino) {
 
 
 
+    if (pcb->estado_actual == BLOCKED && pcb->en_suspension) {
     pthread_cond_broadcast(&pcb->cond_estado);
+    }
+
     pthread_mutex_unlock(&pcb->mutex_pcb);
 
     if (destino == READY)
        { ordenar_cola_segun_pcp();
-        sem_post(&sem_procesos_en_ready);}
 
+        if(strcmp(ALGORITMO_CORTO_PLAZO,"SRT")==0) sem_post(&sem_espera_srt);
+        sem_post(&sem_procesos_en_ready);
+
+    }
+    if(strcmp(ALGORITMO_CORTO_PLAZO,"SRT")==0 && origen==EXEC && (destino==EXIT || destino==BLOCKED)){
+        sem_post(&sem_espera_srt);
+    }
     if (destino == NEW){
         ordenar_cola_segun_plp(cola_new);
         sem_post(&sem_procesos_en_new_o_suspended);}
@@ -181,13 +190,6 @@ t_pcb* crear_pcb(int tamanio, char* nombre_archivo) {
     pthread_cond_init(&pcb->cond_estado, NULL);
 
     sem_post(&sem_procesos_en_new_o_suspended);
-
-/*     if(strcmp(ALGORITMO_INGRESO_A_READY,"PMCP")==0){
-        pthread_mutex_lock(&mutex_estado_global);
-        //se frena el planificador de largo plazo por el rechazo de memoria hasta que finalice un proceso
-        plp_frenado_por_falta_memoria = true;
-        pthread_mutex_unlock(&mutex_estado_global);
-    } */
     log_info_seguro(kernel_logger, "(%d) Se crea el proceso - Estado: NEW", pcb->pid);
     return pcb;
 }

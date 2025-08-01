@@ -1,16 +1,6 @@
 #ifndef CPU_GLOBAL_H_
 #define CPU_GLOBAL_H_
-
-#include "iniciar_cpu.h"
 #include <../../utils/includes/utils.h>
-#include <commons/log.h>
-
-#include <stdio.h>
-#include <stdlib.h>
-#include <commons/string.h>
-#include <commons/config.h>
-#include <string.h>
-#include <pthread.h>
 
 typedef struct {
     bool hay_interrupcion;
@@ -48,18 +38,15 @@ extern int cl_dispatch_fd;
 extern int cl_interrupt_fd;
 
 extern char* nombre_cpu;
-// extern int program_counter;
-//extern int pid_ejecutando;
 
 extern bool ejecutando_proceso;
+extern bool hilo_ejecutar_activo;
+
 extern pthread_mutex_t mutex_interrupcion;
 extern pthread_mutex_t mutex_hablar_con_memoria;
 extern pthread_mutex_t mutex_contexto_proceso;
-
-extern pthread_t hilo_ejecutar_proceso;
-extern bool hilo_ejecutar_activo;
 extern pthread_mutex_t mutex_hilo_ejecutar;
-
+extern pthread_t hilo_ejecutar_proceso;
 
 extern t_list* tlb;
 extern t_list* cache;

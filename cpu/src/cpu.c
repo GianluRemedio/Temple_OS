@@ -43,20 +43,6 @@ int main(int argc, char* argv[]) {
 
     //Liberar recursos
     liberar_recursos();
-    //Atender los mensajes de memoria
-
-
-    // pthread_t hilo_memoria;
-    // pthread_create(&hilo_memoria,NULL,(void*)atender_cpu_memoria,NULL);
-    // pthread_join(hilo_memoria,NULL);
-
-    // Esperar mensajes, por ahora no hace más que conectarse.
-   /*  // Limpieza
-    close(socket_memoria_fd);
-    close(socket_kernel_dispatch_fd);
-    close(socket_kernel_interrupt_fd);
-    config_destroy(config);
-    log_destroy(logger); */
 
     return 0;
 }
@@ -64,6 +50,11 @@ int main(int argc, char* argv[]) {
 void liberar_recursos(){
     config_destroy(cpu_config);
     log_destroy(cpu_logger);
-    log_destroy(cpu_logger);
+    list_destroy_and_destroy_elements(tlb, free);
+    list_destroy_and_destroy_elements(cache, (void*) destruir_entrada_cache);
+    pthread_mutex_destroy(&mutex_hablar_con_memoria);
+    pthread_mutex_destroy(&mutex_contexto_proceso);
+    pthread_mutex_destroy(&mutex_interrupcion);
+    pthread_mutex_destroy(&mutex_hilo_ejecutar);
 }
 

@@ -9,7 +9,6 @@ void iniciar_memoria() {
     pthread_mutex_init(&mutex_lista_procesos, NULL);
     pthread_mutex_init(&mutex_lista_indices_swap, NULL);
     pthread_mutex_init(&mutex_swap_offset, NULL);
-    paginas_totales_en_swap = 0;
     pthread_mutex_init(&mutex_swapfile, NULL);
     pthread_mutex_init(&mutex_lista_cpus, NULL);
 

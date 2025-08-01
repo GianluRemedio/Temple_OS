@@ -179,6 +179,9 @@ extern sem_t sem_desalojo_completado;
 //semaforos para evitar que el plp se ejecute si no hay procesos en ready o new
 extern sem_t sem_procesos_en_ready;
 extern sem_t sem_procesos_en_new_o_suspended;
+extern sem_t sem_cpu_libre;
+extern sem_t sem_espera_srt;
+
 //
 
 

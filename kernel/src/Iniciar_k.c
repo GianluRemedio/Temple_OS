@@ -19,6 +19,8 @@ void iniciar_kernel(){
     sem_init(&sem_procesos_en_ready, 0, 0);
     sem_init(&sem_procesos_en_new_o_suspended, 0, 0);
     sem_init(&sem_desalojo_completado, 0, 0);
+    sem_init(&sem_cpu_libre, 0, 0);
+    sem_init(&sem_espera_srt, 0, 0);
 }
 
 void iniciar_config(){
@@ -60,7 +62,8 @@ void iniciar_config(){
     TIEMPO_SUSPENSION = config_get_int_value(kernel_config, "TIEMPO_SUSPENSION");
     LOG_LEVEL = config_get_string_value(kernel_config, "LOG_LEVEL");
     ESTIMACION_INICIAL=config_get_int_value(kernel_config, "ESTIMACION_INICIAL");
-    if(IP_MEMORIA == NULL || PUERTO_MEMORIA == NULL || PUERTO_ESCUCHA_DISPATCH == NULL || PUERTO_ESCUCHA_INTERRUPT == NULL || PUERTO_ESCUCHA_IO == NULL || ALGORITMO_INGRESO_A_READY == NULL || ALGORITMO_CORTO_PLAZO == NULL || ALFA == 0 || TIEMPO_SUSPENSION == 0 || LOG_LEVEL == NULL || ESTIMACION_INICIAL==0){
+    if(IP_MEMORIA == NULL || PUERTO_MEMORIA == NULL || PUERTO_ESCUCHA_DISPATCH == NULL || PUERTO_ESCUCHA_INTERRUPT == NULL || PUERTO_ESCUCHA_IO == NULL ||
+        ALGORITMO_INGRESO_A_READY == NULL || ALGORITMO_CORTO_PLAZO == NULL || ALFA == 0 || TIEMPO_SUSPENSION == 0 || LOG_LEVEL == NULL || ESTIMACION_INICIAL==0){
         printf("Error al intentar cargar el config.");
         exit(EXIT_FAILURE);}
 

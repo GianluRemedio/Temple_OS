@@ -55,6 +55,8 @@ pthread_cond_t cond_estado_cambiado = PTHREAD_COND_INITIALIZER;
 sem_t sem_procesos_en_ready;
 sem_t sem_procesos_en_new_o_suspended;
 sem_t sem_desalojo_completado;
+sem_t sem_cpu_libre;
+sem_t sem_espera_srt;
 
 char* nombre_global_temporal;
 
@@ -101,7 +103,7 @@ void emparejar_cpu_por_nombre(char* nombre, int socket, bool es_dispatch) {
             char* ruta_log = string_from_format("./%s.log", nombre);
             cpu->logger_cpu = log_create(ruta_log, nombre, 1, LOG_LEVEL_INFO);
             free(ruta_log);
-            
+
             pthread_mutex_lock(&mutex_lista_cpu);
             list_add(lista_cpu, cpu);
             pthread_mutex_unlock(&mutex_lista_cpu);
@@ -126,6 +128,7 @@ t_cpu* crear_cpu(int socket_dispatch, int socket_interrupt) {
     cpu->nombre_cpu = NULL;
     cpu->pid_en_ejecucion = -1;
     cpu->ocupada = false;
+    sem_post(&sem_cpu_libre);
     return cpu;
 }
 

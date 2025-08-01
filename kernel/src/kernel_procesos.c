@@ -81,6 +81,7 @@ void manejar_syscall_io(int pid, int program_counter, char* nombre_io, int tiemp
     if (cpu_ejecutando_proceso != NULL) {
         cpu_ejecutando_proceso->pid_en_ejecucion = -1;
         cpu_ejecutando_proceso->ocupada = false;
+        sem_post(&sem_cpu_libre);
     } else {
         log_error_seguro(kernel_logger, "no se encontró CPU para marcar como desocupada durante syscall de IO");
     }
@@ -211,6 +212,7 @@ void terminar_proceso(t_pcb* pcb) {
             if (cpu != NULL) {
                 cpu->ocupada = false;
                 cpu->pid_en_ejecucion = -1;
+                sem_post(&sem_cpu_libre);
             }
             pthread_mutex_unlock(&mutex_lista_cpu);
 
@@ -249,47 +251,6 @@ void terminar_proceso(t_pcb* pcb) {
 
     close(memoria_fd);
 }
-
-
-// void bloquear_proceso(int pid, Motivo_bloqueo motivo) {
-//     // Orden corregido: primero BLOCKED (5), luego LISTA_CPU (9)
-//     pthread_mutex_lock(&mutex_blocked);
-//     pthread_mutex_lock(&mutex_lista_cpu);
-
-//     t_pcb* pcb = buscar_pcb_en_cola(cola_exec, pid);
-//     if (pcb == NULL) {
-//         pthread_mutex_unlock(&mutex_lista_cpu);
-//         pthread_mutex_unlock(&mutex_blocked);
-//         log_error_seguro(kernel_logger, "## PID: %d - No se encontró el PCB", pid);
-//         return;
-//     }
-
-//     mover_pcb_seguro(pcb, pcb->estado_actual, BLOCKED);
-
-//     t_cpu* cpu = buscar_cpu_por_pid(pid);
-//     if (cpu != NULL) {
-//         cpu->ocupada = false;
-//         cpu->pid_en_ejecucion = -1;
-//     } else {
-//         log_error_seguro(kernel_logger, "## PID: %d - No se encontró la CPU que estaba ejecutando el proceso", pid);
-//     }
-
-//     pthread_mutex_unlock(&mutex_lista_cpu);
-//     pthread_mutex_unlock(&mutex_blocked);
-
-//     if (motivo == DUMP) {
-//         log_info_seguro(kernel_logger, "## (%d) - Bloqueado por MEMORY DUMP", pcb->pid);
-//     }
-
-//     if(motivo != DUMP)
-//     {pthread_t hilo;
-//     if (pthread_create(&hilo, NULL, (void*)pasar_de_blocked_a_suspended_blocked, (void*)pcb) == 0) {
-//         pthread_detach(hilo);
-//     } else {
-//         log_error_seguro(kernel_log_debug, "## PID: %d - Error al crear hilo de suspensión", pid);
-//     }}
-// }
-
 void pasar_de_blocked_a_suspended_blocked(t_pcb* pcb) {
     struct timespec ts;
     clock_gettime(CLOCK_REALTIME, &ts);
@@ -300,29 +261,30 @@ void pasar_de_blocked_a_suspended_blocked(t_pcb* pcb) {
         ts.tv_nsec -= 1000000000;
     }
 
-
-
+    // Espera con timeout mientras el proceso esté en BLOCKED
     pthread_mutex_lock(&pcb->mutex_pcb);
+    pcb->en_suspension = true;
     while (pcb->estado_actual == BLOCKED) {
         int res = pthread_cond_timedwait(&pcb->cond_estado, &pcb->mutex_pcb, &ts);
         if (res == ETIMEDOUT) break;
     }
     pthread_mutex_unlock(&pcb->mutex_pcb);
+
+    // Ahora tomamos mutex_blocked para evaluar y actuar con seguridad
     pthread_mutex_lock(&mutex_blocked);
     pthread_mutex_lock(&pcb->mutex_pcb);
-    bool sigue_en_blocked = (pcb->estado_actual == BLOCKED);
-    if (!sigue_en_blocked) {
+
+    if (pcb->estado_actual != BLOCKED) {
         pcb->en_suspension = false;
         pthread_mutex_unlock(&pcb->mutex_pcb);
         pthread_mutex_unlock(&mutex_blocked);
         return;
     }
 
-    pcb->en_suspension = true;
+    pthread_mutex_unlock(&pcb->mutex_pcb);
 
     log_debug_seguro(kernel_logger, "iniciando suspension de pid:%d", pcb->pid);
 
-    pthread_mutex_unlock(&pcb->mutex_pcb);
     int memoria_fd = crear_conexion_cliente(IP_MEMORIA, PUERTO_MEMORIA);
     if (memoria_fd == -1) {
         log_error_seguro(kernel_logger, "No se pudo conectar a Memoria para suspender el proceso");
@@ -358,7 +320,10 @@ void pasar_de_blocked_a_suspended_blocked(t_pcb* pcb) {
         return;
     }
 
-
+    // Confirmado por Memoria: ahora sí movemos el proceso
+    pthread_mutex_lock(&pcb->mutex_pcb);
+    pcb->en_suspension = false;
+    pthread_mutex_unlock(&pcb->mutex_pcb);
     pthread_mutex_lock(&mutex_suspended_blocked);
     mover_pcb_seguro(pcb, BLOCKED, SUSPENDED_BLOCKED);
     pthread_mutex_unlock(&mutex_suspended_blocked);
@@ -369,7 +334,6 @@ void pasar_de_blocked_a_suspended_blocked(t_pcb* pcb) {
     pthread_cond_signal(&cond_estado_cambiado);
     pthread_mutex_unlock(&mutex_estado_global);
 }
-
 
 
 t_cpu* buscar_cpu_por_pid(int pid) {

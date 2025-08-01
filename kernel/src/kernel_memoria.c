@@ -1,27 +1,5 @@
 #include "../includes/kernel_memoria.h"
 
-
-//!! atender_kernel_memoria() ES NECESARIA DEBIDO A QUE LA CONEXION CON MEMORIA ES EFIMERA, LO DEJO POR SI ACASO
-// void atender_kernel_memoria(){
-// 	bool salida = 1;
-// 	while (salida) {
-// 		int cod_op = recibir_operacion(memoria_fd);
-// 		switch (cod_op) {
-// 		case CONFIRMAR_INICIALIZACION:
-// 			recibir_confirmacion_inicializacion(memoria_fd);
-// 			break;
-// 		case -1:
-// 			log_error(kernel_logger, "DESCONEXION DE MEMORIA.");
-// 			salida = 0;
-// 		//  exit(EXIT_FAILURE);
-// 			break;
-// 		default:
-// 			log_warning(kernel_logger,"Operacion desconocida. No quieras meter la pata");
-// 			break;
-// 		}
-// 	}
-// }
-
 void pedido_de_inicializacion_de_proceso(t_pcb* pcb, int memoria_fd) {
 	t_buffer* buffer = crear_buffer();
 
@@ -90,11 +68,3 @@ void recibir_confirmacion_inicializacion(int socket_memoria, t_pcb* pcb) {
     liberar_buffer(buffer);
 
 }
-//!!WARNING: esta funcion no se usa
-// void handshake_memoria(){
-// 	t_buffer* buffer = crear_buffer();
-// 	t_paquete* paquete = crear_paquete_con_codigo_de_operacion(HANDSHAKE_K_M, buffer);
-// 	enviar_paquete(paquete, memoria_fd);
-// 	liberar_paquete(paquete);
-// 	log_info(kernel_logger, "Se envió el handshake a Memoria.");
-// }

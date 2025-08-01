@@ -62,13 +62,17 @@ void iniciar_config(){
 
 }
 void iniciar_loggers(){
-    cpu_logger = log_create(string_from_format("./%s.log", nombre_cpu), nombre_cpu, 1, log_level_from_string(LOG_LEVEL));
+    char* path_log = string_from_format("./%s.log", nombre_cpu);
+    cpu_logger = log_create(string_from_format(path_log, nombre_cpu), nombre_cpu, 1, log_level_from_string(LOG_LEVEL));
+    free(path_log);
     if (cpu_logger == NULL){
         perror("No se pudo crear o encontrar el archivo. (log CPU)");
         exit(EXIT_FAILURE);
     }
-     cpu_debug_logger = log_create(string_from_format("./%s.log", nombre_cpu), nombre_cpu, 1, LOG_LEVEL_INFO);
-    if (cpu_debug_logger == NULL){
+    char* path_debug_log = string_from_format("./%s.log", nombre_cpu);
+     cpu_debug_logger = log_create(string_from_format(path_debug_log, nombre_cpu), nombre_cpu, 1, LOG_LEVEL_INFO);
+    free(path_debug_log);
+     if (cpu_debug_logger == NULL){
         perror("No se pudo crear o encontrar el archivo. (log debug CPU)");
         exit(EXIT_FAILURE);
     }
@@ -77,29 +81,4 @@ void iniciar_loggers(){
 
 
 
-
-/* int conectar_a_servidor(char* ip, int puerto, char* nombre) {
-    struct sockaddr_in direccion;
-    direccion.sin_family = AF_INET;
-    direccion.sin_addr.s_addr = inet_addr(ip);
-    direccion.sin_port = htons(puerto);
-
-    int socket_cliente = socket(AF_INET, SOCK_STREAM, 0);
-    if (connect(socket_cliente, (void*)&direccion, sizeof(direccion)) != 0) {
-        log_error(logger, "No se pudo conectar con %s", nombre);
-        return -1;
-    }
-
-    log_info(logger, "Conectado a %s (socket: %d)", nombre, socket_cliente);
-    return socket_cliente;
-}
-int get_log_level_from_string(const char* level) {
-    if (strcmp(level, "TRACE") == 0) return LOG_LEVEL_TRACE;
-    if (strcmp(level, "DEBUG") == 0) return LOG_LEVEL_DEBUG;
-    if (strcmp(level, "INFO") == 0) return LOG_LEVEL_INFO;
-    if (strcmp(level, "WARNING") == 0) return LOG_LEVEL_WARNING;
-    if (strcmp(level, "ERROR") == 0) return LOG_LEVEL_ERROR;
-    return LOG_LEVEL_INFO;
-}
- */
 

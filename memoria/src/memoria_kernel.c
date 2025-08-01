@@ -144,10 +144,6 @@ void enviarRespuestaFinalizacionProceso(int respuesta, int socket_kernel) {
 
 t_list* obtener_instrucciones_proceso(char* nombre_archivo_pseudocodigo) {
     t_list* instrucciones = list_create();
-    //nombre_archivo_pseudocodigo = string_from_format("%s.txt", nombre_archivo_pseudocodigo);
-    //esto es para pruebas, en realidad hay que usar para la ruta la variable
-    // char* ruta_completa = string_from_format("../utils/scripts/%s", nombre_archivo_pseudocodigo);
-    // printf("Ruta construida: %s\n", ruta_completa);
 
     char* ruta_completa = string_from_format("%s%s",PATH_INSTRUCCIONES, nombre_archivo_pseudocodigo);
     FILE* archivo = fopen(ruta_completa, "r");
