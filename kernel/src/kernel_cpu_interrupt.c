@@ -26,21 +26,6 @@ void* atender_kernel_cpu_interrupt(void* arg){
 
 return NULL;
 }
-/*
-
-void mostrar_cpus_registradas() {
-    log_info_seguro(kernel_logger, "------ CPUs Registradas ------");
-
-    for (int i = 0; i < list_size(lista_cpu); i++) {
-        t_cpu* cpu = list_get(lista_cpu, i);
-        log_info_seguro(kernel_logger, "CPU %d: Nombre=%s | Dispatch FD=%d | Interrupt FD=%d",
-                 i + 1, cpu->nombre_cpu ? cpu->nombre_cpu : "(NULL)",
-                 cpu->socket_dispatch, cpu->socket_interrupt);
-    }
-
-    log_info_seguro(kernel_logger, "------------------------------");
-}
-*/
 void recibir_nombre_interrupt(int socket) {
     t_buffer* buffer = recibir_buffer(socket);
     if (!buffer) return;

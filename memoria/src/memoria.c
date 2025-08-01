@@ -3,9 +3,7 @@
 int main(int argc, char* argv[]) {
     //INICIAR MEMORIA
     iniciar_memoria();
-   /*  //INICIAR SERVIDOR KERNEL
-    puerto_escucha_kernel_fd = iniciar_servidor(PUERTO_ESCUCHA, memoria_logger); */
-    //INICIAR SERVIDOR CPU
+  //INICIAR SERVIDOR KERNEL
     puerto_escucha_fd= iniciar_servidor(PUERTO_ESCUCHA, memoria_logger);
 
     pthread_t hilo;

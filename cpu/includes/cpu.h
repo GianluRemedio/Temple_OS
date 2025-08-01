@@ -6,7 +6,8 @@
 #include "cpu_kernel_dispatch.h"
 #include "cpu_kernel_interrupt.h"
 #include "cpu_memoria.h"
-
+#include "ejecutar_proceso.h"
+#include "mmu.h"
 
 char* IP_MEMORIA;
 char* PUERTO_MEMORIA;
@@ -36,8 +37,7 @@ int cl_dispatch_fd;
 int cl_interrupt_fd;
 
 char* nombre_cpu;
-// int program_counter;
-//int pid_ejecutando;
+
 pthread_mutex_t mutex_hablar_con_memoria;
 pthread_mutex_t mutex_contexto_proceso;
 t_interrupcion interrupcion_actual;

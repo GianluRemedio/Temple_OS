@@ -240,7 +240,7 @@ void* ejecutar_proceso(void* argumentos){
     pthread_mutex_unlock(&mutex_hilo_ejecutar);
 
     return NULL;
-
+free(args);  
 }
 
 
@@ -293,6 +293,14 @@ void leer_memoria(int direccion_fisica, int tamanio, int nro_pagina, int pid){
     if (cod_op == RESPUESTA_LECTURA) {
         t_buffer* respuesta = recibir_buffer(socket_memoria_fd);
         char* valor_leido = extraer_string(respuesta); // debe ser de tamaño TAM_PAGINA
+
+    if (valor_leido == NULL || memchr(valor_leido, '\0', TAM_PAGINA) == NULL) {
+    log_error_seguro(cpu_logger, "Valor leído inválido o sin terminador nulo");
+    liberar_buffer(respuesta);
+    free(valor_leido); // solo si no es NULL
+    return;
+    }
+
         log_info_seguro(cpu_logger, "PID: %d - accion: LEER - Dirección Física: %d - valor: %s", pid, direccion_fisica, valor_leido);
         if (ENTRADAS_CACHE > 0 || cache != NULL) {
             agregar_a_cache(pid, nro_pagina, valor_leido, 0, TAM_PAGINA, false);

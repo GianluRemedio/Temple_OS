@@ -36,14 +36,6 @@ void recibir_interrupcion_desalojo(int socket) {
     pthread_mutex_lock(&mutex_interrupcion);
 
 
-    // if (pid != pid_ejecutando) {
-    //     pthread_mutex_unlock(&mutex_contexto_proceso);
-    //     pthread_mutex_unlock(&mutex_interrupcion);
-    //     log_error_seguro(cpu_logger, "El PID a desalojar no es el que se está ejecutando. pid ejecutando:%d, pid a interrumpir:%d", pid_ejecutando,pid);
-    //     liberar_buffer(buffer);
-    //     return;
-    // }
-
     interrupcion_actual.hay_interrupcion = true;
     interrupcion_actual.socket = socket;
     interrupcion_actual.pid = pid;
