@@ -51,12 +51,6 @@ typedef struct {
     bool libre;
 } t_pagina;
 
-// typedef struct {
-//     int pid;
-//     int offset;
-//     int cantidad_paginas;
-// } t_swap_index;
-
 typedef struct {
     int pid;
     t_list* instrucciones;
@@ -81,7 +75,6 @@ extern t_list* lista_procesos_memoria;
 extern t_list* lista_procesos_memoria_suspendidos;
 extern t_list* lista_cpus;
 extern t_pagina* tabla_paginas;
-//extern t_list* lista_indices_swap;
 
 extern int paginas_libres;
 extern char* PUERTO_ESCUCHA;
@@ -100,7 +93,6 @@ extern int cl_cpu_fd;
 extern int cl_kernel_fd;
 
 extern void* memoria_usuario;
-extern int paginas_totales_en_swap;
 extern pthread_mutex_t mutex_swap_offset;
 
 extern pthread_mutex_t mutex_tabla_paginas;

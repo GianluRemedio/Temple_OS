@@ -8,13 +8,17 @@
 #include <netdb.h>
 #include <commons/log.h>
 #include <commons/collections/list.h>
-#include <string.h>
 #include <assert.h>
 #include <../includes/codigo_operacion.h>
-
 #include <stdarg.h>
-#include <commons/log.h>
 #include <pthread.h>
+#include <commons/temporal.h>
+#include <stdbool.h>
+#include <commons/string.h>
+#include <commons/config.h>
+#include <string.h>
+#include <limits.h>
+#include <libgen.h>
 /**
 * @brief Imprime un saludo por consola
 * @param quien Módulo desde donde se llama a la función
