@@ -50,6 +50,11 @@ int main(int argc, char* argv[]) {
 void liberar_recursos(){
     config_destroy(cpu_config);
     log_destroy(cpu_logger);
-    log_destroy(cpu_logger);
+    list_destroy_and_destroy_elements(tlb, free);
+    list_destroy_and_destroy_elements(cache, (void*) destruir_entrada_cache); 
+    pthread_mutex_destroy(&mutex_hablar_con_memoria);
+    pthread_mutex_destroy(&mutex_contexto_proceso);
+    pthread_mutex_destroy(&mutex_interrupcion);
+    pthread_mutex_destroy(&mutex_hilo_ejecutar);
 }
 

@@ -121,6 +121,21 @@ void agregar_a_cache(int pid, int pagina, char* nuevo_contenido, int offset, int
         return;
     }
 
+    if (nuevo_contenido == NULL) {
+        log_debug_seguro(cpu_logger, " nuevo_contenido es NULL");
+        return;
+    }
+    
+    if (offset < 0 || longitud < 0 || offset + longitud > TAM_PAGINA) {
+        log_debug_seguro(cpu_logger, "acceso fuera de los límites de la página. Offset: %d, Longitud: %d", offset, longitud);
+        return;
+    }
+
+    if (strlen(nuevo_contenido) < longitud) {
+        log_debug_seguro(cpu_logger, "nuevo_contenido es más corto que la longitud esperada. strlen: %zu, longitud: %d", strlen(nuevo_contenido), longitud);
+        return;
+    }
+
     pthread_mutex_lock(&mutex_cache);
 
     // Buscar si ya existe la entrada
@@ -138,9 +153,23 @@ void agregar_a_cache(int pid, int pagina, char* nuevo_contenido, int offset, int
 
     // Crear nueva entrada
     entrada_cache* nueva = malloc(sizeof(entrada_cache));
+
+    if (nueva == NULL) {
+    log_debug_seguro(cpu_logger, "no se pudo reservar memoria para nueva entrada de caché");
+    pthread_mutex_unlock(&mutex_cache);
+    return;
+    }
+
     nueva->pid = pid;
     nueva->pagina = pagina;
     nueva->contenido = calloc(1, TAM_PAGINA);
+    if (nueva->contenido == NULL) {
+    log_debug_seguro(cpu_logger, "no se pudo reservar memoria para contenido de caché");
+    free(nueva);
+    pthread_mutex_unlock(&mutex_cache);
+    return;
+    }
+
     memcpy(nueva->contenido + offset, nuevo_contenido, longitud);
     nueva->bit_uso = true;
     nueva->bit_modificado = modificado;
@@ -195,12 +224,13 @@ void agregar_a_cache(int pid, int pagina, char* nuevo_contenido, int offset, int
         }
 
         entrada_cache* victima = list_get(cache, reemplazo);
+        if(victima != NULL){
         if (victima->bit_modificado) {
             actualizar_memoria_con_pagina_modificada(victima->pid, victima->pagina, victima->contenido);
         }
-
-        free(victima->contenido);
+        if(victima->contenido != NULL) free(victima->contenido);
         free(victima);
+        }
         list_replace(cache, reemplazo, nueva);
         log_info_seguro(cpu_logger, "Cache - Reemplazada entrada en posición %d con PID=%d, Pagina=%d", reemplazo, pid, pagina);
         puntero_clock = (reemplazo + 1) % size;
@@ -368,16 +398,30 @@ int traducir_direccion_logica(int direccion_logica, int pid) {
 // -------------------- Actualización de memoria --------------------
 
 void actualizar_memoria_con_pagina_modificada(int pid, int pagina, char* contenido) {
+    if (contenido == NULL) {
+        log_debug_seguro(cpu_logger, "contenido NULL al intentar escribir en memoria");
+        return;
+        }
     int direccion_logica = pagina * TAM_PAGINA;
     int direccion_fisica = traducir_direccion_logica(direccion_logica, pid);
+    char* contenido_seguro = strndup(contenido, TAM_PAGINA);
+
+    if (contenido_seguro == NULL) {
+    log_debug_seguro(cpu_logger, "no se pudo duplicar el contenido para escritura segura");
+    return;
+    }
+
     if (direccion_fisica != -1) {
         t_buffer* buffer = crear_buffer();
         agregar_int_a_buffer(buffer, pid);
         agregar_int_a_buffer(buffer, direccion_fisica);
-        agregar_string_a_buffer(buffer, contenido);
+
+        agregar_string_a_buffer(buffer, contenido_seguro);
+        
         t_paquete* paquete = crear_paquete_con_codigo_de_operacion(ESCRIBIR_MEMORIA, buffer);
         enviar_paquete(paquete, socket_memoria_fd);
         liberar_paquete(paquete);
+        liberar_buffer(buffer);
 
       log_info_seguro(cpu_logger, "PID: %d - Memory Update - Página: %d - Frame: %d",
                pid, pagina, direccion_fisica / TAM_PAGINA);
@@ -397,22 +441,29 @@ void actualizar_memoria_con_pagina_modificada(int pid, int pagina, char* conteni
     else{
 
     log_info_seguro(cpu_logger, "PID: %d - Acción: ESCRIBIR - Dirección Física: %d - Valor: %s",
-    pid, direccion_fisica, contenido);
+    pid, direccion_fisica, contenido_seguro);
 
     }
+    free(contenido_seguro);
+    liberar_buffer(buffer_respuesta_escritura_de_cache_memoria);
 }
 
 
 void escribir_directamente_en_memoria(int pid, int direccion_logica, char* valor) {
+    if (valor == NULL) {
+        log_debug_seguro(cpu_logger, "valor NULL al intentar escribir directamente en memoria");
+        return;
+    }
     int direccion_fisica = traducir_direccion_logica(direccion_logica, pid);
     if (direccion_fisica == -1) {
         log_error_seguro(cpu_logger, "No se pudo traducir dirección lógica %d", direccion_logica);
         return;
     }
+    char* valor_seguro = strndup(valor, TAM_PAGINA);
     t_buffer* buffer = crear_buffer();
     agregar_int_a_buffer(buffer, pid);
     agregar_int_a_buffer(buffer, direccion_fisica);
-    agregar_string_a_buffer(buffer, valor);
+    agregar_string_a_buffer(buffer, valor_seguro);
 
     t_paquete* paquete = crear_paquete_con_codigo_de_operacion(ESCRIBIR_MEMORIA, buffer);
     enviar_paquete(paquete, socket_memoria_fd);
@@ -426,10 +477,12 @@ void escribir_directamente_en_memoria(int pid, int direccion_logica, char* valor
 
     t_buffer* buffer_respuesta = recibir_buffer(socket_memoria_fd);
     int resultado = extraer_int(buffer_respuesta);
+    liberar_buffer(buffer_respuesta);
     if (resultado != 1) {
         log_info_seguro(cpu_logger, "No se pudo escribir directamente en memoria");
     } else {
         log_info_seguro(cpu_logger, "PID: %d - Acción: ESCRIBIR - Dirección Física: %d - Valor: %s",
-                        pid, direccion_fisica, valor);
+                        pid, direccion_fisica, valor_seguro);
     }
+     free(valor_seguro);  
 }

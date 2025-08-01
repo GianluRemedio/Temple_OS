@@ -292,7 +292,9 @@ void manejar_desconexion_io(int socket, char* nombre_io_corresp) {
         }
 
         list_destroy(procesos_a_finalizar);
-        free(io);
+        free(io->nombre_io);
+        list_destroy(io->lista_procesos_esperando_io);
+        list_destroy(io->lista_instancias_io);
     } else {
         pthread_mutex_unlock(&io->mutex_io);
         pthread_mutex_unlock(&mutex_lista_io);
