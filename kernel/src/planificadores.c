@@ -101,6 +101,7 @@ void* planificador_corto_plazo(void* _) {
                             pthread_mutex_unlock(&mutex_exec);
                             pthread_mutex_unlock(&mutex_lista_cpu);
                             pthread_mutex_unlock(&mutex_ready);
+                            sem_wait(&sem_espera_srt);  // Esperar nuevo proceso que pueda provocar desalojo
                             sem_post(&sem_procesos_en_ready);
                             continue;
                         }
@@ -127,15 +128,26 @@ void* planificador_corto_plazo(void* _) {
                 }
                 pthread_mutex_unlock(&mutex_exec);
                 pthread_mutex_unlock(&mutex_lista_cpu);
+
+                // No se pudo desalojar
+                pthread_mutex_unlock(&mutex_ready);
+                sem_wait(&sem_espera_srt);  // Esperar nuevo proceso que pueda provocar desalojo
+                sem_post(&sem_procesos_en_ready);
+                continue;
+            } else {
+                // FIFO o SJF sin CPU libre
+                pthread_mutex_unlock(&mutex_ready);
+                sem_wait(&sem_cpu_libre);
+                sem_post(&sem_procesos_en_ready);
+                continue;
             }
-            pthread_mutex_unlock(&mutex_ready);
-            sem_post(&sem_procesos_en_ready);
         } else {
             pthread_mutex_unlock(&mutex_ready);
         }
     }
     return NULL;
 }
+
 
 
 bool solicitar_inicio_proceso(t_pcb* pcb) {

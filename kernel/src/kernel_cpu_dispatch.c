@@ -155,7 +155,7 @@ void recibir_syscall_memory_dump(int socket) {
     pcb->en_syscall_bloqueante = true;
     if (pcb->esperando_respuesta_desalojo) {
         pcb->esperando_respuesta_desalojo = false;
-     sem_post(&sem_desalojo_completado);
+        sem_post(&sem_desalojo_completado);
     }
     pthread_mutex_unlock(&pcb->mutex_pcb);
 
@@ -170,6 +170,7 @@ void recibir_syscall_memory_dump(int socket) {
         if (cpu != NULL) {
             cpu->ocupada = false;
             cpu->pid_en_ejecucion = -1;
+            sem_post(&sem_cpu_libre);
         } else {
             log_error_seguro(kernel_logger, "## PID: %d - No se encontró la CPU que estaba ejecutando el proceso", pid);
         }

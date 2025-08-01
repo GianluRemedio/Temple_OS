@@ -45,19 +45,6 @@ int main(int argc, char* argv[]) {
     liberar_recursos();
     //Atender los mensajes de memoria
 
-
-    // pthread_t hilo_memoria;
-    // pthread_create(&hilo_memoria,NULL,(void*)atender_cpu_memoria,NULL);
-    // pthread_join(hilo_memoria,NULL);
-
-    // Esperar mensajes, por ahora no hace más que conectarse.
-   /*  // Limpieza
-    close(socket_memoria_fd);
-    close(socket_kernel_dispatch_fd);
-    close(socket_kernel_interrupt_fd);
-    config_destroy(config);
-    log_destroy(logger); */
-
     return 0;
 }
 

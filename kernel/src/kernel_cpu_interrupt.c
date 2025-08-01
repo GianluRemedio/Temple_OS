@@ -107,6 +107,7 @@ void recibir_respuesta_de_interrupcion(int socket) {
     if (cpu) {
         cpu->ocupada = false;
         cpu->pid_en_ejecucion = -1;
+        sem_post(&sem_cpu_libre);
     } else {
         log_error_seguro(kernel_logger, "CPU no encontrada para liberar por desalojo");
     }

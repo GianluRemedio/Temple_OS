@@ -98,13 +98,22 @@ bool mover_pcb_seguro(t_pcb* pcb, EstadoProceso origen, EstadoProceso destino) {
 
 
 
+    if (pcb->estado_actual == BLOCKED && pcb->en_suspension) {
     pthread_cond_broadcast(&pcb->cond_estado);
+    }
+
     pthread_mutex_unlock(&pcb->mutex_pcb);
 
     if (destino == READY)
        { ordenar_cola_segun_pcp();
-        sem_post(&sem_procesos_en_ready);}
 
+        if(strcmp(ALGORITMO_CORTO_PLAZO,"SRT")==0) sem_post(&sem_espera_srt);
+        sem_post(&sem_procesos_en_ready);
+
+    }
+    if(strcmp(ALGORITMO_CORTO_PLAZO,"SRT")==0 && origen==EXEC && (destino==EXIT || destino==BLOCKED)){
+        sem_post(&sem_espera_srt);
+    }
     if (destino == NEW){
         ordenar_cola_segun_plp(cola_new);
         sem_post(&sem_procesos_en_new_o_suspended);}

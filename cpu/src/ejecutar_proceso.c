@@ -87,7 +87,12 @@ void* ejecutar_proceso(void* argumentos){
                 else if (contenido) {
                     log_info_seguro(cpu_logger, "PID: %d - Cache Hit - Pagina: %d", pid, nro_pagina);
                     usleep(RETARDO_CACHE*1000);
+                    if (offset + tamanio > TAM_PAGINA) {
+                        log_error_seguro(cpu_logger, "Lectura fuera de los límites de la página: offset=%d, tamanio=%d, TAM_PAGINA=%d", offset, tamanio, TAM_PAGINA);
+                        tamanio = TAM_PAGINA - offset;
+                    }
                     char* valor_leido = strndup(contenido + offset, tamanio);
+
                     //log_info_seguro(cpu_logger, "PID: %d - accion:  %s - Valor: %s", pid, operacion, );
                     //log_info_seguro(cpu_logger, "PID: %d - Valor leído: %s", pid, valor_leido);
                     free(valor_leido);
@@ -116,12 +121,12 @@ void* ejecutar_proceso(void* argumentos){
                 int offset = direccion_logica % TAM_PAGINA;
                 int longitud = strlen(valor);
                 log_info_seguro(cpu_logger, "## PID: %d - Ejecutando: %s - %d - %s  ", pid, operacion, direccion_logica, valor);
-                char* contenido = buscar_en_cache(pid, nro_pagina);
-
+                char* contenido;
                 if (ENTRADAS_CACHE == 0 || cache == NULL) {
                     escribir_directamente_en_memoria(pid, direccion_logica, valor);
                 }
-                else if (contenido) {
+
+                else if ((contenido = buscar_en_cache(pid, nro_pagina))!=NULL) {
                     log_info_seguro(cpu_logger, "PID: %d - Cache Hit - Pagina: %d", pid, nro_pagina);
                     usleep(RETARDO_CACHE*1000);
                     agregar_a_cache(pid, nro_pagina, valor, offset, longitud, true);
@@ -219,6 +224,7 @@ void* ejecutar_proceso(void* argumentos){
         free(operacion);
         free(instruccion);
         log_debug_seguro(cpu_logger,"aumento pc y checkeo interrupciones");
+        //TODO: VER SI EN REALIDAD HAY QUE HACER PRIMERO CHECKEAR INTERRUPCION PASANDOLE PC+1 Y DESPUES HACER EL PC++, O SI DEJARLO ASI
         pc++;
         checkear_interrupcion(pid, pc, &seguir);
 
@@ -263,8 +269,6 @@ void checkear_interrupcion(int pid, int pc, bool* seguir) {
         limpiar_cache_de_pid(pid);
         limpiar_tlb_de_pid(pid);
         enviar_respuesta_interrupcion(interrupcion_actual.socket, pid, pc);
-        // pc = 0;
-        // pid = -1;
     }
     else{
         interrupcion_actual.hay_interrupcion=false;
