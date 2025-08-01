@@ -1,5 +1,6 @@
 #include "../includes/cpu.h"
 pthread_mutex_t mutex_interrupcion = PTHREAD_MUTEX_INITIALIZER;
+pthread_mutex_t mutex_hablar_con_memoria = PTHREAD_MUTEX_INITIALIZER;
 t_interrupcion interrupcion_actual = { .hay_interrupcion = false, .socket = -1, .pid = -1 };
 
 int main(int argc, char* argv[]) {
@@ -17,11 +18,16 @@ int main(int argc, char* argv[]) {
     cl_dispatch_fd = crear_conexion_cliente(IP_KERNEL, PUERTO_ESCUCHA_DISPATCH);
     // UNIRSE A KERNEL INTERRUPT
     cl_interrupt_fd = crear_conexion_cliente(IP_KERNEL, PUERTO_ESCUCHA_INTERRUPT);
-    log_info(cpu_debug_logger, "CPU iniciada");
+    if (cl_dispatch_fd == -1 || cl_interrupt_fd == -1) {
+    log_error_seguro(cpu_logger, "Error al conectar con el kernel.");
+    return EXIT_FAILURE;
+    }
+
+    log_info_seguro(cpu_logger, "CPU iniciada");
     enviar_nombre_a_memoria();
     recibir_variables_para_traduccion_de_direcciones();
     if(ENTRADAS_POR_TABLA==-1 || TAM_PAGINA==-1|| CANTIDAD_NIVELES==-1){
-        log_error(cpu_debug_logger, "Error, no se completaron las variables para la traduccion de direcciones");
+        log_error_seguro(cpu_logger, "Error, no se completaron las variables para la traduccion de direcciones");
         return -1;
     }
     enviar_nombre_a_kernel_dispatch();
@@ -58,6 +64,6 @@ int main(int argc, char* argv[]) {
 void liberar_recursos(){
     config_destroy(cpu_config);
     log_destroy(cpu_logger);
-    log_destroy(cpu_debug_logger);
+    log_destroy(cpu_logger);
 }
 

@@ -1,136 +1,135 @@
 #include "../includes/planificadores.h"
 
 void* planificador_largo_plazo(void* _) {
+
     while (1) {
-        if (!estado_STOP && !plp_frenado_por_falta_memoria) {
-            sem_wait(&sem_procesos_en_new_o_suspended);
+        pthread_mutex_lock(&mutex_estado_global);
+        while (estado_STOP || plp_frenado_por_falta_memoria) {
+                pthread_cond_wait(&cond_estado_cambiado, &mutex_estado_global);
+        }
+        pthread_mutex_unlock(&mutex_estado_global);
 
-            // Revisar SUSPENDED_READY
-            pthread_mutex_lock(&mutex_suspended_ready);
-            log_debug(kernel_log_debug, "procesos en suspended ready: %d", list_size(cola_suspended_ready));
-            bool hay_suspendidos = !list_is_empty(cola_suspended_ready);
-            if (hay_suspendidos) {
-                ordenar_cola_segun_plp(cola_suspended_ready);
-                log_debug(kernel_log_debug,"cola suspended ordenada");
-                t_pcb* pcb = list_get(cola_suspended_ready, 0);
-                //pthread_mutex_unlock(&mutex_suspended_ready); // liberar antes de iniciar proceso
-                if (solicitar_swap_in(pcb)) {
-                    log_debug(kernel_log_debug,"aprobo swapin");
-                    //OJO: liberar el mutex antes de cambiar estado, ya que cambiar_estado usa mutexes internos
-                    pthread_mutex_lock(&mutex_ready);
-                    cambiar_estado(pcb, READY);
-                    pthread_mutex_unlock(&mutex_ready);
-                    pthread_mutex_unlock(&mutex_suspended_ready);
+        sem_wait(&sem_procesos_en_new_o_suspended);
 
-                }
-                else {
-                    sem_post(&sem_procesos_en_new_o_suspended);
-                    pthread_mutex_unlock(&mutex_suspended_ready);
-                }
-                continue; // ya procesamos uno, volvemos a esperar
-            }
-            else {
-                pthread_mutex_unlock(&mutex_suspended_ready);
-            }
-            // Revisar NEW
-            pthread_mutex_lock(&mutex_new);
-            log_debug(kernel_log_debug, "procesos en new: %d", list_size(cola_new));
-            bool hay_new = !list_is_empty(cola_new);
-            if (hay_new) {
-                ordenar_cola_segun_plp(cola_new);
-                t_pcb* pcb = list_get(cola_new, 0);
-                //pthread_mutex_unlock(&mutex_new); // liberar antes de iniciar proceso
-                if (solicitar_inicio_proceso(pcb)) {
-                    //OJO: liberar el mutex antes de cambiar estado, ya que cambiar_estado usa mutexes internos
-                    pthread_mutex_lock(&mutex_ready);
-                    cambiar_estado(pcb, READY);
-                    pthread_mutex_unlock(&mutex_new);
-                    pthread_mutex_unlock(&mutex_ready);
-                }
-                else {
-                    sem_post(&sem_procesos_en_new_o_suspended);
-                    pthread_mutex_unlock(&mutex_new);
+        // 1. Intentar con SUSPENDED_READY
+        pthread_mutex_lock(&mutex_ready);
+        pthread_mutex_lock(&mutex_suspended_ready);
 
-                }
+        if (!list_is_empty(cola_suspended_ready)) {
+            log_debug_seguro(kernel_logger,"hay procesos en suspended ready para planificar");
+            ordenar_cola_segun_plp(cola_suspended_ready);
+            t_pcb* pcb = list_get(cola_suspended_ready, 0);
+            log_debug_seguro(kernel_logger,"se ordena la cola sus.ready y se elige el primero");
+            if (pcb && solicitar_swap_in(pcb)) {
+                log_debug_seguro(kernel_logger,"memoria confirmo swap in");
+                mover_pcb_seguro(pcb,SUSPENDED_READY,READY);
+                sem_post(&sem_procesos_en_ready);
+                log_debug_seguro(kernel_logger,"marco que hay procesos en ready");
             } else {
-                pthread_mutex_unlock(&mutex_new);
+                sem_post(&sem_procesos_en_new_o_suspended);
+            }
+
+            pthread_mutex_unlock(&mutex_suspended_ready);
+            pthread_mutex_unlock(&mutex_ready);
+            log_debug_seguro(kernel_logger,"libero mutex y hago continue");
+            continue;
+        }
+
+        pthread_mutex_unlock(&mutex_suspended_ready);
+        pthread_mutex_unlock(&mutex_ready);
+        // 2. Intentar con NEW
+        pthread_mutex_lock(&mutex_ready);
+        pthread_mutex_lock(&mutex_new);
+
+        if (!list_is_empty(cola_new)) {
+            ordenar_cola_segun_plp(cola_new);
+            t_pcb* pcb = list_get(cola_new, 0);
+
+            if (pcb && solicitar_inicio_proceso(pcb)) {
+                mover_pcb_seguro(pcb,NEW,READY);
+                log_debug_seguro(kernel_logger,"pase el proceso a ready e hice el post");
+                sem_post(&sem_procesos_en_ready);
+            } else {
+                sem_post(&sem_procesos_en_new_o_suspended);
             }
         }
-        else if(plp_frenado_por_falta_memoria){
-            log_debug(kernel_log_debug, "plp frenado por falta de memoria");
-        }
+
+        pthread_mutex_unlock(&mutex_new);
+        pthread_mutex_unlock(&mutex_ready);
     }
+
     return NULL;
 }
-
-
 
 void* planificador_corto_plazo(void* _) {
     while (1) {
         sem_wait(&sem_procesos_en_ready);
-
         pthread_mutex_lock(&mutex_ready);
+
         bool hay_procesos_en_ready = !list_is_empty(cola_ready);
         t_pcb* pcb = NULL;
 
         if (hay_procesos_en_ready) {
-            ordenar_cola_segun_pcp(cola_ready);
-            pcb = list_get(cola_ready, 0); // no lo desencolamos aún, cambiar_estado se encarga
+            ordenar_cola_segun_pcp();
+            pcb = list_get(cola_ready, 0);
         }
 
         if (pcb != NULL) {
             t_cpu* cpu_libre = obtener_cpu_libre();
-
             if (cpu_libre != NULL) {
+                pthread_mutex_lock(&mutex_lista_cpu);
                 pthread_mutex_lock(&mutex_exec);
-                cambiar_estado(pcb, EXEC);
+                mover_pcb_seguro(pcb, READY, EXEC);
                 enviar_proceso_a_cpu(cpu_libre, pcb);
                 cpu_libre->ocupada = true;
                 cpu_libre->pid_en_ejecucion = pcb->pid;
                 pthread_mutex_unlock(&mutex_exec);
+                pthread_mutex_unlock(&mutex_lista_cpu);
                 pthread_mutex_unlock(&mutex_ready);
-
-                log_debug(kernel_log_debug, "## PID: %d - Asignado a CPU - nombre: %s", pcb->pid, pcb->nombre_archivo_pseudocodigo);
-            }
-
-            else if (strcmp(ALGORITMO_CORTO_PLAZO, "SRT") == 0) {
+                log_debug_seguro(kernel_logger, "## PID: %d - Asignado a CPU - nombre: %s", pcb->pid, pcb->nombre_archivo_pseudocodigo);
+                continue;
+            } else if (strcmp(ALGORITMO_CORTO_PLAZO, "SRT") == 0) {
+                pthread_mutex_lock(&mutex_lista_cpu);
                 pthread_mutex_lock(&mutex_exec);
-
                 if (!list_is_empty(cola_exec)) {
                     t_pcb* pcb_mas_lento = list_get_maximum(cola_exec, proceso_con_mayor_tiempo_restante);
+                    if (pcb_mas_lento && pcb->pid != pcb_mas_lento->pid && siguiente_rafaga(pcb) < tiempo_restante(pcb_mas_lento)) {
+                        pthread_mutex_lock(&pcb_mas_lento->mutex_pcb);
+                        bool en_syscall = pcb_mas_lento->en_syscall_bloqueante;
+                        if (en_syscall) {
+                            pthread_mutex_unlock(&pcb_mas_lento->mutex_pcb);
+                            pthread_mutex_unlock(&mutex_exec);
+                            pthread_mutex_unlock(&mutex_lista_cpu);
+                            pthread_mutex_unlock(&mutex_ready);
+                            sem_post(&sem_procesos_en_ready);
+                            continue;
+                        }
 
-                    if (pcb_mas_lento && siguiente_rafaga(pcb) < tiempo_restante(pcb_mas_lento)) {
                         t_cpu* cpu_mas_lenta = buscar_cpu_por_pid(pcb_mas_lento->pid);
                         if (cpu_mas_lenta) {
-                            //TODO:ver si tengo que bloquear proceso hasta que me responda la interrupcion
                             enviar_interrupcion_a_cpu(cpu_mas_lenta->socket_interrupt, pcb_mas_lento->pid);
-                            log_info(kernel_logger, "## (%d) - Desalojado por algoritmo SJF/SRT", pcb_mas_lento->pid);
-
+                            pcb_mas_lento->esperando_respuesta_desalojo = true;
+                            pthread_mutex_unlock(&pcb_mas_lento->mutex_pcb);
+                            log_info_seguro(kernel_logger, "## (%d) - Desalojado por algoritmo SJF/SRT", pcb_mas_lento->pid);
                             pthread_mutex_unlock(&mutex_exec);
+                            pthread_mutex_unlock(&mutex_lista_cpu);
                             pthread_mutex_unlock(&mutex_ready);
 
                             sem_wait(&sem_desalojo_completado);
-                        } else {
-                            pthread_mutex_unlock(&mutex_exec);
-                            pthread_mutex_unlock(&mutex_ready);
-                            sem_post(&sem_procesos_en_ready);
-                        }
-                    } else {
-                        pthread_mutex_unlock(&mutex_exec);
-                        pthread_mutex_unlock(&mutex_ready);
-                        sem_post(&sem_procesos_en_ready);
-                    }
-                } else {
-                    pthread_mutex_unlock(&mutex_exec);
-                    pthread_mutex_unlock(&mutex_ready);
-                    sem_post(&sem_procesos_en_ready);
-                }
-            }
 
-            else {
-                pthread_mutex_unlock(&mutex_ready);
-                sem_post(&sem_procesos_en_ready);
+                            pthread_mutex_lock(&mutex_ready);
+                            ordenar_cola_segun_pcp();
+                            pthread_mutex_unlock(&mutex_ready);
+                            continue;
+                        }
+                        pthread_mutex_unlock(&pcb_mas_lento->mutex_pcb);
+                    }
+                }
+                pthread_mutex_unlock(&mutex_exec);
+                pthread_mutex_unlock(&mutex_lista_cpu);
             }
+            pthread_mutex_unlock(&mutex_ready);
+            sem_post(&sem_procesos_en_ready);
         } else {
             pthread_mutex_unlock(&mutex_ready);
         }
@@ -139,17 +138,13 @@ void* planificador_corto_plazo(void* _) {
 }
 
 
-
-
-
-
 bool solicitar_inicio_proceso(t_pcb* pcb) {
 
 
     int memoria_fd = crear_conexion_cliente(IP_MEMORIA, PUERTO_MEMORIA);
     if (memoria_fd == -1) {
-        log_error(kernel_logger, "No se pudo conectar a Memoria");
-       
+        log_error_seguro(kernel_logger, "No se pudo conectar a Memoria");
+
         return false;
     }
 
@@ -160,28 +155,28 @@ bool solicitar_inicio_proceso(t_pcb* pcb) {
     if (cod_op == CONFIRMAR_INICIALIZACION) {
         recibir_confirmacion_inicializacion(memoria_fd, pcb);
         close(memoria_fd);
-        
+
         return pcb->inicializado_en_memoria;
     }
 
-    log_error(kernel_logger, "Memoria rechazó el proceso PID %d", pcb->pid);
+    log_error_seguro(kernel_logger, "Memoria rechazó el proceso PID %d", pcb->pid);
     close(memoria_fd);
-  
+
 
     return false;
 }
 
 bool solicitar_swap_in(t_pcb* pcb) {
 
-  
+
 
     int memoria_fd = crear_conexion_cliente(IP_MEMORIA, PUERTO_MEMORIA);
     if (memoria_fd == -1) {
-        log_error(kernel_logger, "No se pudo conectar a Memoria");
-        
+        log_error_seguro(kernel_logger, "No se pudo conectar a Memoria");
+
         return false;
     }
-    log_debug(kernel_log_debug, "voy a solicitar swap in");
+    log_debug_seguro(kernel_logger, "voy a solicitar swap in");
     pedido_de_swap_in(pcb, memoria_fd);
 
     int cod_op = recibir_operacion(memoria_fd);
@@ -189,13 +184,13 @@ bool solicitar_swap_in(t_pcb* pcb) {
     if (cod_op == CONFIRMAR_DES_SUSPENCION) {
         recibir_confirmacion_inicializacion(memoria_fd, pcb);
         close(memoria_fd);
-       
+
         return pcb->inicializado_en_memoria;
     }
 
-    log_error(kernel_logger, "Memoria rechazó el proceso PID %d", pcb->pid);
+    log_error_seguro(kernel_logger, "Memoria rechazó el proceso PID %d", pcb->pid);
     close(memoria_fd);
-   
+
 
     return false;
 }
@@ -203,13 +198,19 @@ bool solicitar_swap_in(t_pcb* pcb) {
 
 
 t_cpu* obtener_cpu_libre() {
+    pthread_mutex_lock(&mutex_lista_cpu);
+    t_cpu* cpu_libre = NULL;
+
     for (int i = 0; i < list_size(lista_cpu); i++) {
         t_cpu* cpu = list_get(lista_cpu, i);
         if (!cpu->ocupada && cpu->socket_dispatch != -1) {
-            return cpu;
+            cpu_libre = cpu;
+            break;
         }
     }
-    return NULL;
+
+    pthread_mutex_unlock(&mutex_lista_cpu);
+    return cpu_libre;
 }
 
 

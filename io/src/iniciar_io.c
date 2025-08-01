@@ -2,21 +2,39 @@
 void iniciar_io(){
     iniciar_config();
     iniciar_logger();
-    imprimir_logger();
 }
 
 
 void iniciar_config(){
-    io_config = config_create("../io.config");
-    if(io_config == NULL){
-        io_config = config_create("./io.config");
-        if(io_config == NULL){
-            perror("No se pudo cargar el archivo de configuracion");
-            exit(EXIT_FAILURE);
-        }
-}
-    
-    
+    char exe_path[PATH_MAX];
+    ssize_t len = readlink("/proc/self/exe", exe_path, sizeof(exe_path) - 1);
+    if (len == -1) {
+        perror("No se pudo obtener la ruta del ejecutable");
+        exit(EXIT_FAILURE);
+    }
+    exe_path[len] = '\0';
+
+    // Obtener el directorio del ejecutable
+    char* dir = dirname(exe_path);
+
+    // Intentar con ./io.config
+    char config_path[PATH_MAX];
+    snprintf(config_path, sizeof(config_path), "%s/io.config", dir);
+    io_config = config_create(config_path);
+
+    // Si no está, intentar con ../io.config
+    if (io_config == NULL) {
+        snprintf(config_path, sizeof(config_path), "%s/../io.config", dir);
+        io_config = config_create(config_path);
+    }
+
+    if (io_config == NULL) {
+        perror("No se pudo cargar el archivo de configuración");
+        exit(EXIT_FAILURE);
+    }
+
+
+
     IP_KERNEL = config_get_string_value(io_config , "IP_KERNEL");
     PUERTO_KERNEL =config_get_string_value(io_config , "PUERTO_KERNEL");
     LOG_LEVEL = config_get_string_value(io_config , "LOG_LEVEL");
@@ -36,8 +54,5 @@ void iniciar_logger(){
         perror("Log Nulo. No se pudo crear o encontrar el archivo");
         exit(EXIT_FAILURE);
     }
-}
-void imprimir_logger(){
-    log_info(io_logger, "IP_KERNEL: %s", IP_KERNEL);
 }
 

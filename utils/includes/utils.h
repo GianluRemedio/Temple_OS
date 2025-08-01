@@ -12,6 +12,9 @@
 #include <assert.h>
 #include <../includes/codigo_operacion.h>
 
+#include <stdarg.h>
+#include <commons/log.h>
+#include <pthread.h>
 /**
 * @brief Imprime un saludo por consola
 * @param quien Módulo desde donde se llama a la función
@@ -29,6 +32,15 @@ typedef struct {
 	uint32_t codigo_operacion;
 	t_buffer* buffer;
 } t_paquete;
+
+
+extern pthread_mutex_t mutex_log;
+
+void log_info_seguro(t_log* logger, const char* formato, ...);
+void log_debug_seguro(t_log* logger, const char* formato, ...);
+void log_error_seguro(t_log* logger, const char* formato, ...);
+void log_warning_seguro(t_log* logger, const char* formato, ...);
+
 
 
 int crear_conexion_cliente(char *ip, char* puerto);

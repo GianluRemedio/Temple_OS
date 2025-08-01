@@ -1,5 +1,5 @@
 #include "../includes/kernel_cpu_interrupt.h"
-
+#include "../includes/planificadores.h"
 void* atender_kernel_cpu_interrupt(void* arg){
     int fd_interrupt = *(int*)arg;
     free(arg);
@@ -14,59 +14,46 @@ void* atender_kernel_cpu_interrupt(void* arg){
             recibir_respuesta_de_interrupcion(fd_interrupt);
             break;
 		case -1:
-			log_error(kernel_logger, "DESCONEXION CPU - INTERRUPT.");
+			log_error_seguro(kernel_logger, "DESCONEXION CPU - INTERRUPT.");
 			salida = 0;
 		//  exit(EXIT_FAILURE);
 			break;
 		default:
-			log_warning(kernel_logger,"Operacion desconocida. No quieras meter la pata");
+			log_warning_seguro(kernel_logger,"Operacion desconocida. No quieras meter la pata");
 			break;
 		}
 	}
 
 return NULL;
 }
+/*
+
 void mostrar_cpus_registradas() {
-    log_info(kernel_logger, "------ CPUs Registradas ------");
+    log_info_seguro(kernel_logger, "------ CPUs Registradas ------");
 
     for (int i = 0; i < list_size(lista_cpu); i++) {
         t_cpu* cpu = list_get(lista_cpu, i);
-        log_info(kernel_logger, "CPU %d: Nombre=%s | Dispatch FD=%d | Interrupt FD=%d",
+        log_info_seguro(kernel_logger, "CPU %d: Nombre=%s | Dispatch FD=%d | Interrupt FD=%d",
                  i + 1, cpu->nombre_cpu ? cpu->nombre_cpu : "(NULL)",
                  cpu->socket_dispatch, cpu->socket_interrupt);
     }
 
-    log_info(kernel_logger, "------------------------------");
+    log_info_seguro(kernel_logger, "------------------------------");
 }
+*/
 void recibir_nombre_interrupt(int socket) {
     t_buffer* buffer = recibir_buffer(socket);
-    if (buffer == NULL) {
-        log_error(kernel_logger, "Error al recibir buffer con nombre de CPU.");
-        return;
-    }
+    if (!buffer) return;
+    //mostrar_cpus_registradas();
+    char* nombre = extraer_string(buffer);
+    log_debug_seguro(kernel_logger,"recibi nombre de un interrupt");
+    emparejar_cpu_por_nombre(nombre, socket, false);
 
-    char* nombre_interrupt = extraer_string(buffer);
-
-    // Buscar la CPU correspondiente por socket
-    bool fd_correspondiente(void* ptr) {
-        t_cpu* cpu = (t_cpu*) ptr;
-        return cpu->socket_interrupt == socket;
-    }
-
-    t_cpu* cpu_encontrado = list_find(lista_cpu, fd_correspondiente);
-    if (cpu_encontrado != NULL) {
-        if (cpu_encontrado->nombre_cpu) {
-            free(cpu_encontrado->nombre_cpu); // Evitar memory leak
-        }
-        cpu_encontrado->nombre_cpu = strdup(nombre_interrupt);
-    } else {
-        log_warning(kernel_logger, "No se encontró una CPU con socket %d", socket);
-    }
-
-    free(nombre_interrupt);
+    free(nombre);
     liberar_buffer(buffer);
-    mostrar_cpus_registradas();
 }
+
+
 
 void enviar_interrupcion_a_cpu(int socket, int pid) {
     t_buffer* buffer = crear_buffer();
@@ -81,35 +68,50 @@ void recibir_respuesta_de_interrupcion(int socket) {
     int pid = extraer_int(buffer);
     int pc = extraer_int(buffer);
 
+    pthread_mutex_lock(&mutex_ready);
     pthread_mutex_lock(&mutex_exec);
+
     t_pcb* pcb = buscar_pcb_en_cola(cola_exec, pid);
     if (pcb == NULL) {
-        log_error(kernel_logger, "PCB no encontrado en EXEC para actualizar PC por desalojo");
         pthread_mutex_unlock(&mutex_exec);
+        pthread_mutex_unlock(&mutex_ready);
+        log_info_seguro(kernel_logger, "PCB no encontrado en EXEC para actualizar PC por desalojo, es posible que ya pasara a BLOCKED");
+        sem_post(&sem_desalojo_completado);  // Evita bloqueo del planificador
         liberar_buffer(buffer);
         return;
     }
 
+    pthread_mutex_lock(&pcb->mutex_pcb);
+    bool en_syscall = pcb->en_syscall_bloqueante;
+
+    if (en_syscall) {
+        pthread_mutex_unlock(&pcb->mutex_pcb);
+        log_debug_seguro(kernel_logger, "PID %d está en syscall bloqueante, no se mueve a READY", pid);
+        pthread_mutex_unlock(&mutex_exec);
+        pthread_mutex_unlock(&mutex_ready);
+        sem_post(&sem_desalojo_completado);
+        liberar_buffer(buffer);
+        return;
+    }
+    pcb->esperando_respuesta_desalojo=false;
     pcb->pc = pc;
+    pthread_mutex_unlock(&pcb->mutex_pcb);
+    log_debug_seguro(kernel_logger, "PID %d tiempo restante:%d", pcb->pid, tiempo_restante(pcb));
+    mover_pcb_seguro(pcb, pcb->estado_actual, READY);
 
-    // Cambiar estado de EXEC a READY (requiere ambos mutexes)
-    pthread_mutex_lock(&mutex_ready);
-    cambiar_estado(pcb, READY);
-    pthread_mutex_unlock(&mutex_ready);
     pthread_mutex_unlock(&mutex_exec);
+    pthread_mutex_unlock(&mutex_ready);
 
-    sem_post(&sem_procesos_en_ready);
-
-    // Liberar CPU
+    pthread_mutex_lock(&mutex_lista_cpu);
     t_cpu* cpu = buscar_cpu_por_pid(pid);
-    if (cpu == NULL) {
-        log_error(kernel_logger, "CPU no encontrada para liberar por desalojo");
-    } else {
+    if (cpu) {
         cpu->ocupada = false;
         cpu->pid_en_ejecucion = -1;
+    } else {
+        log_error_seguro(kernel_logger, "CPU no encontrada para liberar por desalojo");
     }
+    pthread_mutex_unlock(&mutex_lista_cpu);
 
     sem_post(&sem_desalojo_completado);
     liberar_buffer(buffer);
 }
-

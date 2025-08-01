@@ -3,6 +3,8 @@
 
 //mensaje de control
 #define DESCONEXION -1
+#define FETCH_INSTRUCCION_RESPUESTA 101
+#define RESPUESTA_ESCRITURA 405
 typedef enum
 {
 	ENVIAR_NOMBRE_DE_IO_A_KERNEL,//[char* nombre_io]
@@ -26,8 +28,11 @@ typedef enum
     LEER_MEMORIA,
     RESPUESTA_LECTURA,
     ESCRIBIR_MEMORIA,
+    //RESPUESTA_ESCRITURA,
+    RESPUESTA_ESCRITURA_OK,
+    RESPUESTA_ESCRITURA_ERROR,
     FETCH_INSTRUCCION,
-    FETCH_INSTRUCCION_RESPUESTA,
+    //FETCH_INSTRUCCION_RESPUESTA,
     OBTENER_MARCO_PAGINA,
     HANDSHAKE_C_M,
     VARIABLES_PARA_CALCULO_DIRECCIONES,//[int cantidad_niveles,int entradas_por_tabla, int tam_pagina]
@@ -41,7 +46,11 @@ typedef enum
     // Mensajes de control
     SYSCALL_IO, // [int pid, int program_counter, int tiempo_bloqueo, char* nombre_io]
     SYSCALL_INIT_PROC, // [int pid, char* nombre_archivo, int tamanio]
+    SYSCALL_DUMP_MEMORY,
     OPERACION_DESCONOCIDA,
 
 }op_code;
+
+
+
 #endif

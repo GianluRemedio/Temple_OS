@@ -5,7 +5,7 @@
 
 
 void atender_cpu_memoria();
-void fetch_instruccion();
+void fetch_instruccion(int pid, int pc);
 char* recibir_instruccion();
 void enviar_nombre_a_memoria();
 void recibir_variables_para_traduccion_de_direcciones();

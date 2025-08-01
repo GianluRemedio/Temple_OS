@@ -11,4 +11,5 @@ void enviar_proceso_a_cpu(t_cpu* cpu, t_pcb* pcb);
 void recibir_syscall_de_finalizar_proceso(int socket);
 void recibir_syscall_de_io(int socket);
 void recibir_syscall_init_proc(int socket);
+void recibir_syscall_memory_dump(int socket);
 #endif

@@ -27,8 +27,6 @@ void enviar_nombre_a_kernel() {
     t_paquete* paquete = crear_paquete_con_codigo_de_operacion(ENVIAR_NOMBRE_DE_IO_A_KERNEL, buffer);
     enviar_paquete(paquete, cl_io_fd);
     liberar_paquete(paquete);
-
-    log_info(io_log_debug, "Nombre del IO enviado al Kernel: %s", nombre_io);
 }
 
 void recibir_bloqueo(int socket) {
