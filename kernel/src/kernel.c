@@ -16,10 +16,6 @@ int main(int argc, char* argv[]) {
     //crear proceso inicial
     crear_pcb(tamanio_proceso, nombre_archivo);
 
-    //*ATENCION crear procesos de prueba
-    // crear_pcb(600, "srt_short");
-    // crear_pcb(200, "proceso2");
-    // crear_pcb(300, "proceso3");
 
 
     // Iniciar servidores
@@ -73,10 +69,6 @@ void* escuchar_conexiones_io(void* _) {
         int socket_io = esperar_cliente(escucha_io_fd, kernel_logger);
         if (socket_io != -1) {
 
-            // t_io* nuevo_io = crear_io(socket_io);
-            // anadir_io(nuevo_io);
-
-            // Lanzar hilo para atender a este IO
             pthread_t hilo_io;
             int* fd_io = malloc(sizeof(int));
 

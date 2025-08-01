@@ -249,47 +249,6 @@ void terminar_proceso(t_pcb* pcb) {
 
     close(memoria_fd);
 }
-
-
-// void bloquear_proceso(int pid, Motivo_bloqueo motivo) {
-//     // Orden corregido: primero BLOCKED (5), luego LISTA_CPU (9)
-//     pthread_mutex_lock(&mutex_blocked);
-//     pthread_mutex_lock(&mutex_lista_cpu);
-
-//     t_pcb* pcb = buscar_pcb_en_cola(cola_exec, pid);
-//     if (pcb == NULL) {
-//         pthread_mutex_unlock(&mutex_lista_cpu);
-//         pthread_mutex_unlock(&mutex_blocked);
-//         log_error_seguro(kernel_logger, "## PID: %d - No se encontró el PCB", pid);
-//         return;
-//     }
-
-//     mover_pcb_seguro(pcb, pcb->estado_actual, BLOCKED);
-
-//     t_cpu* cpu = buscar_cpu_por_pid(pid);
-//     if (cpu != NULL) {
-//         cpu->ocupada = false;
-//         cpu->pid_en_ejecucion = -1;
-//     } else {
-//         log_error_seguro(kernel_logger, "## PID: %d - No se encontró la CPU que estaba ejecutando el proceso", pid);
-//     }
-
-//     pthread_mutex_unlock(&mutex_lista_cpu);
-//     pthread_mutex_unlock(&mutex_blocked);
-
-//     if (motivo == DUMP) {
-//         log_info_seguro(kernel_logger, "## (%d) - Bloqueado por MEMORY DUMP", pcb->pid);
-//     }
-
-//     if(motivo != DUMP)
-//     {pthread_t hilo;
-//     if (pthread_create(&hilo, NULL, (void*)pasar_de_blocked_a_suspended_blocked, (void*)pcb) == 0) {
-//         pthread_detach(hilo);
-//     } else {
-//         log_error_seguro(kernel_log_debug, "## PID: %d - Error al crear hilo de suspensión", pid);
-//     }}
-// }
-
 void pasar_de_blocked_a_suspended_blocked(t_pcb* pcb) {
     struct timespec ts;
     clock_gettime(CLOCK_REALTIME, &ts);

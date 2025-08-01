@@ -8,21 +8,6 @@ pthread_mutex_t mutex_tlb = PTHREAD_MUTEX_INITIALIZER;
 pthread_mutex_t mutex_cache = PTHREAD_MUTEX_INITIALIZER;
 
 
-/* bool es_entrada_tlb_del_pid(void* elemento) {
-    entrada_tlb* e = (entrada_tlb*) elemento;
-    pthread_mutex_lock(&mutex_contexto_proceso);
-    bool respuesta= e->pid == pid_ejecutando;
-    pthread_mutex_unlock(&mutex_contexto_proceso);
-    return respuesta;
-}
-
-bool es_entrada_cache_del_pid(void* elemento) {
-    entrada_cache* e = (entrada_cache*) elemento;
-    pthread_mutex_lock(&mutex_contexto_proceso);
-    bool respuesta= e->pid == pid_ejecutando;
-    pthread_mutex_unlock(&mutex_contexto_proceso);
-    return respuesta;
-} */
 // -------------------- TLB --------------------
 
 
@@ -36,13 +21,7 @@ int buscar_en_tlb(int pid, int pagina) {
     if (ENTRADAS_TLB == 0 || tlb == NULL) return -1;
 
     pthread_mutex_lock(&mutex_tlb);
-    /*
-    log_info_seguro(cpu_logger, "Contenido actual de la TLB:");
-    for (int i = 0; i < list_size(tlb); i++) {
-        entrada_tlb* e = list_get(tlb, i);
-        log_info_seguro(cpu_logger, "TLB[%d] -> PID: %d, Pagina: %d, Marco: %d, Timestamp: %s", i, e->pid, e->pagina, e->marco, e->timestamp);
-    }
-    */
+
 
     for (int i = 0; i < list_size(tlb); i++) {
         entrada_tlb* entrada = list_get(tlb, i);
@@ -271,19 +250,7 @@ void limpiar_tlb_de_pid(int pid) {
     log_info_seguro(cpu_logger, "PID: %d - TLB limpiada", pid);
     pthread_mutex_unlock(&mutex_tlb);
 }
-// void limpiar_cache_de_pid(int pid) {
-//     if (cache == NULL) return;
-//     pthread_mutex_lock(&mutex_cache);
-//     for (int i = 0; i < list_size(cache); i++) {
-//         entrada_cache* entrada = list_get(cache, i);
-//         if (entrada->pid == pid && entrada->bit_modificado) {
-//             actualizar_memoria_con_pagina_modificada(entrada->pid, entrada->pagina, entrada->contenido);
-//         }
-//     }
-//     list_remove_and_destroy_by_condition(cache, es_entrada_cache_del_pid, destruir_entrada_cache);
-//     pthread_mutex_unlock(&mutex_cache);
-//     log_info(cpu_logger, "PID: %d - Caché limpiada", pid);
-// }
+
 
 void limpiar_cache_de_pid(int pid) {
     if (cache == NULL) return;

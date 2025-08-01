@@ -1,15 +1,5 @@
 #include <../includes/gestionmemoria.h>
 
-// (tamanio % TAM_PAGINA != 0 ? 1 : 0); que hace eso?
-//
-//tamanio % TAM_PAGINA calcula el residuo cuando tamanio se divide por TAM_PAGINA.
-//Si el residuo no es 0, significa que el proceso no ocupa un número exacto de páginas.
-//Entonces, ? 1 : 0 agrega una página adicional para cubrir los datos restantes.
-//Ejemplo: Supongamos que TAM_PAGINA = 64 y queremos asignar tamanio = 130 bytes.
-//130 / 64 = 2 páginas completas.
-//130 % 64 = 2 bytes sobrantes.
-//Como sobra espacio, necesitamos una tercera página.
-// Por eso esta expresión garantiza que siempre reservas la cantidad correcta de páginas.
 t_proceso_memoria* buscar_proceso_por_pid(int pid) {
     bool buscar_proceso(void* ptr) {
         t_proceso_memoria* proceso = (t_proceso_memoria*) ptr;
@@ -45,19 +35,6 @@ bool hay_espacio_suficiente(int tamanio) {
     return false;
 }
 
-
-float porcentaje_memoria_ocupada() {
-    int paginas_ocupadas = 0;
-    int total_paginas = TAM_MEMORIA / TAM_PAGINA;
-
-    for (int i = 0; i < total_paginas; i++) {
-        if (!tabla_paginas[i].libre) {
-            paginas_ocupadas++;
-        }
-    }
-
-    return (float) paginas_ocupadas / total_paginas * 100;
-}
 
 
 int calcular_paginas_necesarias(int tamanio_proceso) {
@@ -141,19 +118,6 @@ void liberar_proceso_memoria(t_proceso_memoria* proceso, int cod_op) {
 int obtener_tamanio_proceso(t_proceso_memoria* proceso) {
     return proceso->paginas * TAM_PAGINA;
 }
-/*
-void mostrar_barra_memoria() {
-    int total_barras = 20;
-    float porcentaje = porcentaje_memoria_ocupada();
-    int barras_ocupadas = (porcentaje / 100.0) * total_barras;
-
-    printf("Memoria: [");
-    for (int i = 0; i < total_barras; i++) {
-        printf(i < barras_ocupadas ? "█" : "-");
-    }
-    printf("] %.2f%% ocupada\n", porcentaje);
-}
-*/
 
 
 void recibir_finalizacion_proceso(int socket_kernel) {
