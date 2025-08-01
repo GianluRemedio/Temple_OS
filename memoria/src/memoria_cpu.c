@@ -108,8 +108,6 @@ void obtener_instruccion(int socket_cpu){
     //log_info_seguro(memoria_logger,"codigo operacion de que envie instruccion:%d", FETCH_INSTRUCCION_RESPUESTA);
     liberar_paquete(paquete);
 
-    liberar_buffer(buffer);
-
     free(instruccion);
 }
 
@@ -242,8 +240,8 @@ int escribir_memoria(int socket) {
     t_paquete* paquete_respuesta=crear_paquete_con_codigo_de_operacion(RESPUESTA_ESCRITURA, buffer_respuesta);
     enviar_paquete(paquete_respuesta, socket);
     log_debug_seguro(memoria_logger,"Confirmacion de escritura enviada");
-    liberar_buffer(buffer);
-    free(datos);
+    //liberar_buffer(buffer);
+    //free(datos);
     liberar_paquete(paquete_respuesta);
     return 1;
 }

@@ -240,7 +240,7 @@ void* ejecutar_proceso(void* argumentos){
     pthread_mutex_unlock(&mutex_hilo_ejecutar);
 
     return NULL;
-free(args);  
+free(args);
 }
 
 
@@ -278,7 +278,6 @@ void checkear_interrupcion(int pid, int pc, bool* seguir) {
     pthread_mutex_unlock(&mutex_interrupcion);
 }
 
-
 void leer_memoria(int direccion_fisica, int tamanio, int nro_pagina, int pid){
     t_buffer* buffer = crear_buffer();
     agregar_int_a_buffer(buffer, pid);
@@ -292,18 +291,39 @@ void leer_memoria(int direccion_fisica, int tamanio, int nro_pagina, int pid){
     int cod_op = recibir_operacion(socket_memoria_fd);
     if (cod_op == RESPUESTA_LECTURA) {
         t_buffer* respuesta = recibir_buffer(socket_memoria_fd);
-        char* valor_leido = extraer_string(respuesta); // debe ser de tamaño TAM_PAGINA
+        if (!respuesta) {
+            log_error_seguro(cpu_logger, "Error al recibir buffer de lectura.");
+            return;
+        }
 
-    if (valor_leido == NULL || memchr(valor_leido, '\0', TAM_PAGINA) == NULL) {
-    log_error_seguro(cpu_logger, "Valor leído inválido o sin terminador nulo");
-    liberar_buffer(respuesta);
-    free(valor_leido); // solo si no es NULL
-    return;
-    }
+        char* valor_leido = extraer_string(respuesta); // debe ser de tamaño TAM_PAGINA
+        liberar_buffer(respuesta);
+        if (valor_leido == NULL) {
+            log_error_seguro(cpu_logger, "Valor leído es NULL");
+            liberar_buffer(respuesta);
+            return;
+        }
+
+        if (memchr(valor_leido, '\0', tamanio) == NULL) {
+            log_debug_seguro(cpu_logger, "Valor leído sin terminador nulo, se agregará manualmente");
+
+            // Asegurate de tener espacio para agregar el '\0'
+            char* nuevo_valor = realloc(valor_leido, tamanio + 1);
+            if (nuevo_valor == NULL) {
+                log_error_seguro(cpu_logger, "Fallo al realocar memoria para agregar terminador nulo");
+                liberar_buffer(respuesta);
+                free(valor_leido);
+                return;
+            }
+
+            nuevo_valor[tamanio] = '\0';
+            valor_leido = nuevo_valor;
+        }
+
 
         log_info_seguro(cpu_logger, "PID: %d - accion: LEER - Dirección Física: %d - valor: %s", pid, direccion_fisica, valor_leido);
         if (ENTRADAS_CACHE > 0 || cache != NULL) {
-            agregar_a_cache(pid, nro_pagina, valor_leido, 0, TAM_PAGINA, false);
+            agregar_a_cache(pid, nro_pagina, valor_leido, 0, strlen(valor_leido), false);
             log_info_seguro(cpu_logger, "PID: %d - Cache Add - Pagina: %d", pid, nro_pagina);
         }
 
@@ -311,7 +331,6 @@ void leer_memoria(int direccion_fisica, int tamanio, int nro_pagina, int pid){
 
         //log_info_seguro(cpu_logger, "PID: %d - Valor leído: %s", pid, valor_leido);
 
-        liberar_buffer(respuesta);
         free(valor_leido);
     } else {
         log_error_seguro(cpu_logger, "Error al recibir respuesta de lectura.");

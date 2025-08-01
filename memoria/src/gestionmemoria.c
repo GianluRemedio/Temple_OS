@@ -220,9 +220,13 @@ int swap_out(int pid) {
                 void* origen = (char*)memoria_usuario + marco * TAM_PAGINA;
                 fwrite(origen, TAM_PAGINA, 1, archivo_swap);
 
-                char preview[17] = {0};
-                memcpy(preview, origen, TAM_PAGINA < 16 ? TAM_PAGINA : 16);
-                log_debug_seguro(memoria_logger, "swap_out: PID %d - Página en marco %d - Primeros bytes: %.16s", pid, marco, preview);
+
+                char preview[TAM_PAGINA + 1];
+                memset(preview, 0, TAM_PAGINA + 1);
+                memcpy(preview, origen, TAM_PAGINA);
+                log_warning_seguro(memoria_logger, "swap_out: PID %d - Página en marco %d - Contenido: \"%s\"", pid, marco, preview);
+
+
             } else if (!entrada->es_ultimo_nivel && entrada->referencia.siguiente_tabla) {
                 escribir_paginas(entrada->referencia.siguiente_tabla);
             }
@@ -285,9 +289,13 @@ int swap_in(int pid) {
                         void* destino = (char*)memoria_usuario + marco * TAM_PAGINA;
                         fread(destino, TAM_PAGINA, 1, archivo_swap);
 
-                        char preview[17] = {0};
-                        memcpy(preview, destino, TAM_PAGINA < 16 ? TAM_PAGINA : 16);
-                        log_debug_seguro(memoria_logger, "swap_in: PID %d - Página restaurada en marco %d - Primeros bytes: %.16s", pid, marco, preview);
+                        char preview[TAM_PAGINA + 1];
+                        memset(preview, 0, TAM_PAGINA + 1);
+                        memcpy(preview, destino, TAM_PAGINA);
+                        log_warning_seguro(memoria_logger, "swap_in: PID %d - Página restaurada en marco %d - Contenido: \"%s\"", pid, marco, preview);
+
+
+
                     } else if (!entrada->es_ultimo_nivel && entrada->referencia.siguiente_tabla) {
                         restaurar_paginas(entrada->referencia.siguiente_tabla);
                     }

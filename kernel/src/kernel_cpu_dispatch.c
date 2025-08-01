@@ -105,7 +105,7 @@ void recibir_syscall_de_io(int socket) {
 
     log_info_seguro(kernel_logger, "## %d - Solicito syscall - IO ", pid);
     manejar_syscall_io(pid, program_counter, nombre_io, tiempo_bloqueo, socket);
-    free(nombre_io);
+    //free(nombre_io);
 }
 
 
@@ -123,7 +123,7 @@ void recibir_syscall_init_proc(int socket) {
 
     log_info_seguro(kernel_logger, "## %d - Solicito syscall - INIT_PROC ", pid);
     crear_pcb(tamanio, nombre_archivo);
-    free(nombre_archivo);
+    //free(nombre_archivo);
 }
 
 
