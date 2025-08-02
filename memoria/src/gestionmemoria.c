@@ -51,6 +51,8 @@ void liberar_tablas_y_marcos(t_tabla_paginas* tabla) {
             if (marco >= 0 && marco < TAM_MEMORIA / TAM_PAGINA) {
                 tabla_paginas[marco].libre = true;
                 paginas_libres++;
+                void* inicio_marco = memoria_usuario + (marco * TAM_PAGINA);
+                memset(inicio_marco, 0, TAM_PAGINA);
             }
         }
         if (!entrada->es_ultimo_nivel && entrada->presente) {
@@ -72,6 +74,8 @@ void liberar_marcos(t_tabla_paginas* tabla) {
             if (marco >= 0 && marco < TAM_MEMORIA / TAM_PAGINA) {
                 tabla_paginas[marco].libre = true;
                 paginas_libres++;
+                void* inicio_marco = memoria_usuario + (marco * TAM_PAGINA);
+                memset(inicio_marco, 0, TAM_PAGINA);
             }
             entrada->presente = false;
             entrada->referencia.marco = -1;
@@ -92,9 +96,13 @@ void liberar_proceso_memoria(t_proceso_memoria* proceso, int cod_op) {
     if (proceso->tabla_raiz != NULL) {
         pthread_mutex_lock(&mutex_tabla_paginas);
         if (cod_op == FINALIZAR_PROCESO) {
+            pthread_mutex_lock(&mutex_memoria_usuario);
             liberar_tablas_y_marcos(proceso->tabla_raiz);
+            pthread_mutex_unlock(&mutex_memoria_usuario);
         } else {
+            pthread_mutex_lock(&mutex_memoria_usuario);
             liberar_marcos(proceso->tabla_raiz);
+            pthread_mutex_unlock(&mutex_memoria_usuario);
         }
         pthread_mutex_unlock(&mutex_tabla_paginas);
     }
