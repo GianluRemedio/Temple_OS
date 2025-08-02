@@ -55,7 +55,7 @@ void agregar_a_tlb(int pid, int pagina, int marco) {
 
     if (list_size(tlb) < ENTRADAS_TLB) {
         list_add(tlb, nueva);
-        log_info_seguro(cpu_logger, "TLB - Agregada entrada: PID=%d, Pagina=%d, Marco=%d", pid, pagina, marco);
+        log_debug_seguro(cpu_logger, "TLB - Agregada entrada: PID=%d, Pagina=%d, Marco=%d", pid, pagina, marco);
     } else {
         int index_victima = 0;
         if (string_equals_ignore_case(REEMPLAZO_TLB, "LRU")) {
@@ -73,11 +73,11 @@ void agregar_a_tlb(int pid, int pagina, int marco) {
         }
 
         entrada_tlb* victima = list_remove(tlb, index_victima);
-        log_info_seguro(cpu_logger, "TLB - Reemplazo: PID=%d, Pagina=%d, Marco=%d", victima->pid, victima->pagina, victima->marco);
+        log_debug_seguro(cpu_logger, "TLB - Reemplazo: PID=%d, Pagina=%d, Marco=%d", victima->pid, victima->pagina, victima->marco);
         free(victima->timestamp);
         free(victima);
         list_add(tlb, nueva);
-        log_info_seguro(cpu_logger, "TLB - Agregada entrada: PID=%d, Pagina=%d, Marco=%d", pid, pagina, marco);
+        log_debug_seguro(cpu_logger, "TLB - Agregada entrada: PID=%d, Pagina=%d, Marco=%d", pid, pagina, marco);
     }
 
     pthread_mutex_unlock(&mutex_tlb);
@@ -179,7 +179,7 @@ void agregar_a_cache(int pid, int pagina, char* nuevo_contenido, int offset, int
 
     if (list_size(cache) < ENTRADAS_CACHE) {
         list_add(cache, nueva);
-        log_info_seguro(cpu_logger, "Cache - Agregada nueva entrada: PID=%d, Pagina=%d, contenido:%s", pid, pagina, nueva->contenido);
+        log_debug_seguro(cpu_logger, "Cache - Agregada nueva entrada: PID=%d, Pagina=%d, contenido:%s", pid, pagina, nueva->contenido);
     } else {
         int reemplazo = -1;
         int size = list_size(cache);
@@ -233,7 +233,7 @@ void agregar_a_cache(int pid, int pagina, char* nuevo_contenido, int offset, int
             list_replace(cache, reemplazo, nueva);
             puntero_clock = (reemplazo + 1) % size;
 
-            log_info_seguro(cpu_logger, "Cache - Reemplazada entrada en posición %d, contenido anterior:%s con PID=%d, Pagina=%d, Nuevo Contenido:%s",
+            log_debug_seguro(cpu_logger, "Cache - Reemplazada entrada en posición %d, contenido anterior:%s con PID=%d, Pagina=%d, Nuevo Contenido:%s",
                             reemplazo, victima->contenido, pid, pagina, nueva->contenido);
 
             free(victima->contenido);
@@ -282,7 +282,7 @@ void limpiar_tlb_de_pid(int pid) {
             i++;
         }
     }
-    log_info_seguro(cpu_logger, "PID: %d - TLB limpiada", pid);
+    log_debug_seguro(cpu_logger, "PID: %d - TLB limpiada", pid);
     pthread_mutex_unlock(&mutex_tlb);
 }
 
@@ -313,7 +313,7 @@ void limpiar_cache_de_pid(int pid) {
         }
     }
     pthread_mutex_unlock(&mutex_cache);
-    log_info_seguro(cpu_logger, "PID: %d - Caché limpiada", pid);
+    log_debug_seguro(cpu_logger, "PID: %d - Caché limpiada", pid);
 }
 
 
@@ -494,7 +494,7 @@ void escribir_directamente_en_memoria(int pid, int direccion_logica, char* valor
     int resultado = extraer_int(buffer_respuesta);
     liberar_buffer(buffer_respuesta);
     if (resultado != 1) {
-        log_info_seguro(cpu_logger, "No se pudo escribir directamente en memoria");
+        log_debug_seguro(cpu_logger, "No se pudo escribir directamente en memoria");
     } else {
         log_info_seguro(cpu_logger, "PID: %d - Acción: ESCRIBIR - Dirección Física: %d - Valor: %s",
                         pid, direccion_fisica, valor);

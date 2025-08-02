@@ -108,7 +108,7 @@ t_proceso_memoria* crear_proceso_memoria(int pid, int tamanio, char* nombre_arch
     int paginas_asignadas = 0;
 
     pthread_mutex_lock(&mutex_tabla_paginas);
-    asignar_marcos_a_proceso(nuevo_proceso->tabla_raiz, &paginas_asignadas, nuevo_proceso->paginas);
+    asignar_marcos_a_proceso(nuevo_proceso->tabla_raiz, &paginas_asignadas, nuevo_proceso->paginas, nuevo_proceso);
     bool exito = (paginas_asignadas >= nuevo_proceso->paginas);
     pthread_mutex_unlock(&mutex_tabla_paginas);
 
@@ -121,7 +121,7 @@ t_proceso_memoria* crear_proceso_memoria(int pid, int tamanio, char* nombre_arch
     pthread_mutex_lock(&mutex_lista_procesos);
     list_add(lista_procesos_memoria, nuevo_proceso);
     pthread_mutex_unlock(&mutex_lista_procesos);
-    log_info(memoria_logger,"## PID: %d - Proceso Creado - Tamanio: %d", pid, tamanio);
+    log_info_seguro(memoria_logger,"## PID: %d - Proceso Creado - Tamaño: %d", pid, tamanio);
     return nuevo_proceso;
 }
 
@@ -175,7 +175,7 @@ t_list* obtener_instrucciones_proceso(char* nombre_archivo_pseudocodigo) {
 void suspender_proceso(int socket_kernel) {
     t_buffer* buffer = recibir_buffer(socket_kernel);
     int pid = extraer_int(buffer);
-    log_info_seguro(memoria_logger,"## PID: %d, < Swap OUT >", pid);
+    log_debug_seguro(memoria_logger,"## PID: %d, < Swap OUT >", pid);
     liberar_buffer(buffer);
 
     int respuesta = swap_out(pid);
@@ -187,7 +187,7 @@ void des_suspender_proceso(int socket_kernel) {
     t_buffer* buffer = recibir_buffer(socket_kernel);
     int pid = extraer_int(buffer);
     liberar_buffer(buffer);
-    log_info_seguro(memoria_logger,"## PID: %d, < Swap IN >", pid);
+    log_debug_seguro(memoria_logger,"## PID: %d, < Swap IN >", pid);
     log_debug_seguro(memoria_logger,"todavia no pase el mutex para swapear");
 
     t_proceso_memoria* proceso = buscar_proceso_por_pid(pid);
@@ -201,7 +201,7 @@ void des_suspender_proceso(int socket_kernel) {
     }
 
     if (proceso->paginas > paginas_libres) {
-        log_info_seguro(memoria_logger, "no hay suficientes paginas libres para inicializar proceso %d", pid);
+        log_debug_seguro(memoria_logger, "no hay suficientes paginas libres para inicializar proceso %d", pid);
         confirmar_des_suspension(0, pid, socket_kernel); // 0 = fracaso
         return;
     }

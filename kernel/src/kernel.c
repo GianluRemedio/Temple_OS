@@ -136,7 +136,7 @@ void* esperar_enter_para_iniciar(void* _) {
 
         if (!continuar) break;
 
-        log_info_seguro(kernel_logger,"\rPresione ENTER para empezar el planificador de largo plazo...\n");
+        log_debug_seguro(kernel_logger,"\rPresione ENTER para empezar el planificador de largo plazo...\n");
         fflush(stdout);
 
         fd_set set;
@@ -161,7 +161,7 @@ void* esperar_enter_para_iniciar(void* _) {
                     pthread_mutex_unlock(&mutex_estado_global);
                     break;
                 } else {
-                    log_info_seguro(kernel_logger,"\nEntrada no válida. Presione solo ENTER para continuar.\n");
+                    log_debug_seguro(kernel_logger,"\nEntrada no válida. Presione solo ENTER para continuar.\n");
                 }
             }
         }

@@ -115,7 +115,7 @@ void inicializar_tablas_paginacion_con_sub_tabla(t_proceso_memoria* proceso) {
     tabla_raiz->entradas = list_create();
     proceso->tabla_raiz = tabla_raiz;
 
-    log_info_seguro(memoria_logger, "Inicializando tablas multinivel para PID %d", proceso->pid);
+    log_debug_seguro(memoria_logger, "Inicializando tablas multinivel para PID %d", proceso->pid);
 
     for (int i = 0; i < ENTRADAS_POR_TABLA; i++) {
         t_entrada_tabla* entrada = malloc(sizeof(t_entrada_tabla));
@@ -249,5 +249,5 @@ void inicializar_tablas_paginacion(t_proceso_memoria* proceso) {
         crear_ruta_para_pagina(tabla_raiz, i);
     }
 
-    log_info_seguro(memoria_logger, "Tablas de paginación inicializadas con %d niveles.", CANTIDAD_NIVELES);
+    log_debug_seguro(memoria_logger, "Tablas de paginación inicializadas con %d niveles.", CANTIDAD_NIVELES);
 }

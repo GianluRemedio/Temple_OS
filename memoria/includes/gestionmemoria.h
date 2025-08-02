@@ -7,7 +7,7 @@ t_proceso_memoria* buscar_proceso_por_pid(int pid);
 bool hay_espacio_suficiente(int tamanio);
 int calcular_paginas_necesarias(int tamanio_proceso);
 void liberar_proceso_memoria(t_proceso_memoria* proceso, int cod_op);
-void liberar_marcos(t_tabla_paginas* tabla);
+void liberar_marcos(t_tabla_paginas* tabla,t_proceso_memoria* proceso);
 int obtener_tamanio_proceso(t_proceso_memoria* proceso);
 void recibir_finalizacion_proceso(int socket_kernel);
 void sumar_acceso_tablas(t_proceso_memoria* proceso);
@@ -16,5 +16,5 @@ int swap_in(int pid);
 int swap_out(int pid);
 void realizar_memory_dump(int socket);
 void enviar_respuesta_memory_dump(int respuesta, int socket);
-void asignar_marcos_a_proceso(t_tabla_paginas* tabla, int* paginas_asignadas, int paginas_necesarias);
+void asignar_marcos_a_proceso(t_tabla_paginas* tabla, int* paginas_asignadas, int paginas_necesarias, t_proceso_memoria* proceso);
 #endif

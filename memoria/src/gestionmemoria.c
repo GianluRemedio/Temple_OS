@@ -41,11 +41,12 @@ int calcular_paginas_necesarias(int tamanio_proceso) {
     return (tamanio_proceso + TAM_PAGINA - 1) / TAM_PAGINA;
 }
 
-void liberar_tablas_y_marcos(t_tabla_paginas* tabla) {
+void liberar_tablas_y_marcos(t_tabla_paginas* tabla, t_proceso_memoria* proceso) {
 
     log_debug_seguro(memoria_logger,"pase mutex para liberar tablas y marcos de proceso");
     for (int i = 0; i < list_size(tabla->entradas); i++) {
         t_entrada_tabla* entrada = list_get(tabla->entradas, i);
+        sumar_acceso_tablas(proceso);
         if (entrada->es_ultimo_nivel && entrada->presente) {
             int marco = entrada->referencia.marco;
             if (marco >= 0 && marco < TAM_MEMORIA / TAM_PAGINA) {
@@ -56,7 +57,7 @@ void liberar_tablas_y_marcos(t_tabla_paginas* tabla) {
             }
         }
         if (!entrada->es_ultimo_nivel && entrada->presente) {
-            liberar_tablas_y_marcos(entrada->referencia.siguiente_tabla);
+            liberar_tablas_y_marcos(entrada->referencia.siguiente_tabla, proceso);
         }
         free(entrada);
     }
@@ -65,10 +66,11 @@ void liberar_tablas_y_marcos(t_tabla_paginas* tabla) {
 
 }
 
-void liberar_marcos(t_tabla_paginas* tabla) {
+void liberar_marcos(t_tabla_paginas* tabla, t_proceso_memoria* proceso) {
 
     for (int i = 0; i < list_size(tabla->entradas); i++) {
         t_entrada_tabla* entrada = list_get(tabla->entradas, i);
+        sumar_acceso_tablas(proceso);
         if (entrada->es_ultimo_nivel && entrada->presente) {
             int marco = entrada->referencia.marco;
             if (marco >= 0 && marco < TAM_MEMORIA / TAM_PAGINA) {
@@ -81,7 +83,7 @@ void liberar_marcos(t_tabla_paginas* tabla) {
             entrada->referencia.marco = -1;
         }
         if (!entrada->es_ultimo_nivel && entrada->referencia.siguiente_tabla) {
-            liberar_marcos(entrada->referencia.siguiente_tabla);
+            liberar_marcos(entrada->referencia.siguiente_tabla,proceso);
         }
     }
 
@@ -97,11 +99,11 @@ void liberar_proceso_memoria(t_proceso_memoria* proceso, int cod_op) {
         pthread_mutex_lock(&mutex_tabla_paginas);
         if (cod_op == FINALIZAR_PROCESO) {
             pthread_mutex_lock(&mutex_memoria_usuario);
-            liberar_tablas_y_marcos(proceso->tabla_raiz);
+            liberar_tablas_y_marcos(proceso->tabla_raiz, proceso);
             pthread_mutex_unlock(&mutex_memoria_usuario);
         } else {
             pthread_mutex_lock(&mutex_memoria_usuario);
-            liberar_marcos(proceso->tabla_raiz);
+            liberar_marcos(proceso->tabla_raiz, proceso);
             pthread_mutex_unlock(&mutex_memoria_usuario);
         }
         pthread_mutex_unlock(&mutex_tabla_paginas);
@@ -115,9 +117,9 @@ void liberar_proceso_memoria(t_proceso_memoria* proceso, int cod_op) {
         list_remove_by_condition(lista_procesos_memoria, coincide);
         pthread_mutex_unlock(&mutex_lista_procesos);
 
-        list_destroy_and_destroy_elements(proceso->instrucciones, free);
-        free(proceso->nombre_archivo_pseudocodigo);
-        free(proceso);
+        // list_destroy_and_destroy_elements(proceso->instrucciones, free);
+        // free(proceso->nombre_archivo_pseudocodigo);
+        // free(proceso);
     }
 }
 
@@ -148,14 +150,16 @@ void recibir_finalizacion_proceso(int socket_kernel) {
         return;
     }
 
+    liberar_proceso_memoria(proceso, FINALIZAR_PROCESO);
     log_info_seguro(memoria_logger,
         "## PID: %d - Proceso Destruido - Métricas - Acc.T.Pag: %d; Inst.Sol.: %d; SWAP: %d; Mem.Prin.: %d; Lec.Mem.: %d; Esc.Mem.: %d",
         proceso->pid, proceso->accesos_tablas, proceso->instrucciones_solicitadas,
         proceso->cant_swap_out, proceso->cant_swap_in,
         proceso->lecturas_memoria, proceso->escrituras_memoria);
 
-    liberar_proceso_memoria(proceso, FINALIZAR_PROCESO);
-
+    list_destroy_and_destroy_elements(proceso->instrucciones, free);
+    free(proceso->nombre_archivo_pseudocodigo);
+    free(proceso);
     int respuesta = 1;
     enviarRespuestaFinalizacionProceso(respuesta, socket_kernel);
 }
@@ -173,11 +177,11 @@ void log_contenido_swap() {
         return;
     }
 
-    log_info_seguro(memoria_logger, "Contenido actual de swap.bin:");
+    log_debug_seguro(memoria_logger, "Contenido actual de swap.bin:");
     int pid, paginas;
     while (fread(&pid, sizeof(int), 1, archivo) == 1 &&
            fread(&paginas, sizeof(int), 1, archivo) == 1) {
-        log_info_seguro(memoria_logger, "  PID: %d - Páginas: %d", pid, paginas);
+        log_debug_seguro(memoria_logger, "  PID: %d - Páginas: %d", pid, paginas);
         if (paginas <= 0 || paginas > 10) {
             log_error_seguro(memoria_logger, "Entrada inválida en swap.bin: PID %d - Páginas %d", pid, paginas);
             break;
@@ -236,7 +240,7 @@ int swap_out(int pid) {
                 char preview[TAM_PAGINA + 1];
                 memset(preview, 0, TAM_PAGINA + 1);
                 memcpy(preview, origen, TAM_PAGINA);
-                log_warning_seguro(memoria_logger, "swap_out: PID %d - Página en marco %d - Contenido: \"%s\"", pid, marco, preview);
+                //log_warning_seguro(memoria_logger, "swap_out: PID %d - Página en marco %d - Contenido: \"%s\"", pid, marco, preview);
 
 
             } else if (!entrada->es_ultimo_nivel && entrada->referencia.siguiente_tabla) {
@@ -250,7 +254,7 @@ int swap_out(int pid) {
     fclose(archivo_swap);
     pthread_mutex_unlock(&mutex_swapfile);
     proceso->cant_swap_out++;
-    log_info_seguro(memoria_logger, "swap_out: Proceso %d swappeado con éxito", pid);
+    log_debug_seguro(memoria_logger, "swap_out: Proceso %d swappeado con éxito", pid);
     //log_contenido_swap();
 
     return 1;
@@ -305,7 +309,7 @@ int swap_in(int pid) {
                         char preview[TAM_PAGINA + 1];
                         memset(preview, 0, TAM_PAGINA + 1);
                         memcpy(preview, destino, TAM_PAGINA);
-                        log_warning_seguro(memoria_logger, "swap_in: PID %d - Página restaurada en marco %d - Contenido: \"%s\"", pid, marco, preview);
+                       // log_warning_seguro(memoria_logger, "swap_in: PID %d - Página restaurada en marco %d - Contenido: \"%s\"", pid, marco, preview);
 
 
 
@@ -353,7 +357,7 @@ int swap_in(int pid) {
     pthread_mutex_unlock(&mutex_swapfile);
 
     proceso->cant_swap_in++;
-    log_info_seguro(memoria_logger, "swap_in: Proceso %d restaurado con éxito desde swap", pid);
+    log_debug_seguro(memoria_logger, "swap_in: Proceso %d restaurado con éxito desde swap", pid);
     return 1;
 }
 
@@ -425,9 +429,10 @@ void realizar_memory_dump(int socket) {
     pthread_mutex_lock(&mutex_tabla_paginas);
     pthread_mutex_lock(&mutex_memoria_usuario);
 
-    void escribir_paginas(t_tabla_paginas* tabla) {
+    void escribir_paginas(t_tabla_paginas* tabla, t_proceso_memoria* proceso) {
         for (int i = 0; i < list_size(tabla->entradas); i++) {
             t_entrada_tabla* entrada = list_get(tabla->entradas, i);
+            sumar_acceso_tablas(proceso);
             if (entrada && entrada->presente && entrada->es_ultimo_nivel) {
                 int marco = entrada->referencia.marco;
                 if (marco >= 0 && marco < TAM_MEMORIA / TAM_PAGINA) {
@@ -436,12 +441,12 @@ void realizar_memory_dump(int socket) {
                     fwrite(contenido, TAM_PAGINA, 1, archivo);
                 }
             } else if (entrada && entrada->referencia.siguiente_tabla) {
-                escribir_paginas(entrada->referencia.siguiente_tabla);
+                escribir_paginas(entrada->referencia.siguiente_tabla,proceso);
             }
         }
     }
 
-    escribir_paginas(proceso->tabla_raiz);
+    escribir_paginas(proceso->tabla_raiz,proceso);
 
     pthread_mutex_unlock(&mutex_memoria_usuario);
     pthread_mutex_unlock(&mutex_tabla_paginas);
@@ -460,10 +465,11 @@ void enviar_respuesta_memory_dump(int resultado, int socket) {
     enviar_paquete(paquete, socket);
     liberar_paquete(paquete);
 }
-void asignar_marcos_a_proceso(t_tabla_paginas* tabla, int* paginas_asignadas, int paginas_necesarias) {
+void asignar_marcos_a_proceso(t_tabla_paginas* tabla, int* paginas_asignadas, int paginas_necesarias, t_proceso_memoria* proceso) {
 
     for (int i = 0; i < list_size(tabla->entradas); i++) {
         t_entrada_tabla* entrada = list_get(tabla->entradas, i);
+        sumar_acceso_tablas(proceso);
         if (entrada->es_ultimo_nivel) {
             if (!entrada->presente && *paginas_asignadas < paginas_necesarias) {
                 for (int j = 0; j < TAM_MEMORIA / TAM_PAGINA; j++) {
@@ -478,7 +484,7 @@ void asignar_marcos_a_proceso(t_tabla_paginas* tabla, int* paginas_asignadas, in
                 }
             }
         } else if (entrada->presente && entrada->referencia.siguiente_tabla != NULL) {
-            asignar_marcos_a_proceso(entrada->referencia.siguiente_tabla, paginas_asignadas, paginas_necesarias);
+            asignar_marcos_a_proceso(entrada->referencia.siguiente_tabla, paginas_asignadas, paginas_necesarias, proceso);
         }
         if (*paginas_asignadas >= paginas_necesarias) break;
     }
