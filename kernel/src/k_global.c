@@ -108,7 +108,7 @@ void emparejar_cpu_por_nombre(char* nombre, int socket, bool es_dispatch) {
             list_add(lista_cpu, cpu);
             pthread_mutex_unlock(&mutex_lista_cpu);
 
-            log_info_seguro(kernel_logger, "CPU '%s' emparejada correctamente (Dispatch FD=%d, Interrupt FD=%d)",
+            log_debug_seguro(kernel_logger, "CPU '%s' emparejada correctamente (Dispatch FD=%d, Interrupt FD=%d)",
                      nombre, cpu->socket_dispatch, cpu->socket_interrupt);
 
             list_remove_element(lista_cpu_pendientes, existente);

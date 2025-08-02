@@ -10,15 +10,15 @@ void manejar_ctrl_c(int sig) {
 }
 
 int main(int argc, char* argv[]) {
-    
+
     if (argc < 2) {
         fprintf(stderr, "Uso: %s <nombre_cpu>\n", argv[0]);
         return EXIT_FAILURE;
     }
     nombre_cpu = argv[1];
     inicializar_cpu();
-    signal(SIGINT, manejar_ctrl_c);  
-    
+    signal(SIGINT, manejar_ctrl_c);
+
     //UNIRSE A MEMORIA
     socket_memoria_fd = crear_conexion_cliente(IP_MEMORIA, PUERTO_MEMORIA);
     //UNIRSE A KERNEL DISPATCH
@@ -30,7 +30,7 @@ int main(int argc, char* argv[]) {
     return EXIT_FAILURE;
     }
 
-    log_info_seguro(cpu_logger, "CPU iniciada");
+    log_debug_seguro(cpu_logger, "CPU iniciada");
     enviar_nombre_a_memoria();
     recibir_variables_para_traduccion_de_direcciones();
     if(ENTRADAS_POR_TABLA==-1 || TAM_PAGINA==-1|| CANTIDAD_NIVELES==-1){
@@ -49,7 +49,7 @@ int main(int argc, char* argv[]) {
     pthread_join(hilo_kernel_interrupt, NULL);
 
     //Liberar recursos
-    
+
 
     return 0;
 }

@@ -27,7 +27,7 @@ void manejar_syscall_io(int pid, int program_counter, char* nombre_io, int tiemp
     pthread_mutex_lock(&mutex_lista_io);
     t_io* io = buscar_io_por_nombre(nombre_io);
     if (io == NULL) {
-        log_info_seguro(kernel_logger, "## PID: %d - IO %s no encontrado, proceso pasa a EXIT", pid, nombre_io);
+        log_debug_seguro(kernel_logger, "## PID: %d - IO %s no encontrado, proceso pasa a EXIT", pid, nombre_io);
         pthread_mutex_unlock(&mutex_lista_io);
         pthread_mutex_lock(&mutex_blocked);
         pthread_mutex_lock(&mutex_exec);
@@ -63,7 +63,7 @@ void manejar_syscall_io(int pid, int program_counter, char* nombre_io, int tiemp
     }
     pcb->pc = program_counter;
     pthread_mutex_unlock(&pcb->mutex_pcb);
-
+    log_info_seguro(kernel_logger,"## (%d) - Bloqueado por IO: %s", pcb->pid,io->nombre_io);
     mover_pcb_seguro(pcb, EXEC, BLOCKED);
 
     pcb->tiempo_bloqueo = tiempo;
@@ -152,7 +152,7 @@ void enviar_procesos_en_espera_a_io(int socket, int pid, char* nombre_io) {
 
     if (pcb->estado_actual == BLOCKED) {
         mover_pcb_seguro(pcb, BLOCKED, READY);
-        log_debug_seguro(kernel_logger, "## (%d) finalizó IO y pasa a READY", pid);
+        log_info_seguro(kernel_logger, "## (%d) finalizó IO y pasa a READY", pid);
     } else if (pcb->estado_actual == SUSPENDED_BLOCKED) {
         mover_pcb_seguro(pcb,  SUSPENDED_BLOCKED, SUSPENDED_READY);
         log_debug_seguro(kernel_logger, "## (%d) finalizó IO y pasa a SUSPENDED_READY", pid);
@@ -170,7 +170,7 @@ void enviar_procesos_en_espera_a_io(int socket, int pid, char* nombre_io) {
             instancia->bloqueado = true;
             instancia->proceso_bloqueado = siguiente_pcb;
         }
-        log_info_seguro(kernel_logger, "## (%d) - Bloqueado por IO: %s", pid, nombre_io);
+        //log_info_seguro(kernel_logger, "## (%d) - Bloqueado por IO: %s", pid, nombre_io);
     }
 
     pthread_mutex_unlock(&mutex_suspended_blocked);
@@ -397,10 +397,10 @@ void solicitar_dump_a_memoria(t_pcb* pcb) {
     }
 
     if (respuesta == 1) {
-        log_info_seguro(kernel_logger, "exito al hacer dump, desbloquando pid:%d", pcb->pid);
+        log_debug_seguro(kernel_logger, "exito al hacer dump, desbloquando pid:%d", pcb->pid);
         desbloquear_proceso(pcb->pid);
     } else {
-        log_info_seguro(kernel_logger, "fallo al hacer dump, finalizando pid:%d", pcb->pid);
+        log_debug_seguro(kernel_logger, "fallo al hacer dump, finalizando pid:%d", pcb->pid);
         terminar_proceso(pcb);
     }
 
@@ -439,12 +439,12 @@ void desbloquear_proceso(int pid) {
     if (pcb->estado_actual == BLOCKED) {
         pthread_mutex_unlock(&pcb->mutex_pcb);
         mover_pcb_seguro(pcb, pcb->estado_actual, READY);
-        log_info_seguro(kernel_logger, "## PID: %d - Proceso desbloqueado y movido a READY", pcb->pid);
+        log_debug_seguro(kernel_logger, "## PID: %d - Proceso desbloqueado y movido a READY", pcb->pid);
         sem_post(&sem_procesos_en_ready);
     } else if (pcb->estado_actual == SUSPENDED_BLOCKED) {
         pthread_mutex_unlock(&pcb->mutex_pcb);
         mover_pcb_seguro(pcb, pcb->estado_actual, SUSPENDED_READY);
-        log_info_seguro(kernel_logger, "## PID: %d - Proceso desbloqueado y movido a SUSPENDED_READY", pcb->pid);
+        log_debug_seguro(kernel_logger, "## PID: %d - Proceso desbloqueado y movido a SUSPENDED_READY", pcb->pid);
     } else {
         // 🔧 Corrección: evitar unlock si no fue bloqueado
         if (pthread_mutex_trylock(&pcb->mutex_pcb) == 0) {

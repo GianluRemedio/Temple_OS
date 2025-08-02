@@ -1,7 +1,7 @@
 #include "../includes/memoria.h"
 
 void manejar_sigint(int sig) {
-    log_info_seguro(memoria_logger, "Terminando por Ctrl+C...");
+    log_debug_seguro(memoria_logger, "Terminando por Ctrl+C...");
     liberar_recursos();
     exit(0);
 }

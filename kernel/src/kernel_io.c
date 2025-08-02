@@ -239,7 +239,7 @@ t_instancia_io* buscar_instancia_io_por_socket(int socket, t_list* lista_de_inst
 
 
 void manejar_desconexion_io(int socket, char* nombre_io_corresp) {
-    log_error_seguro(kernel_logger, "IO desconectado.");
+    log_debug_seguro(kernel_logger, "IO desconectado.");
     if (nombre_io_corresp == NULL) {
         log_error_seguro(kernel_logger, "Fallo al tratar de utilizar nombre del io");
         return;
@@ -266,7 +266,7 @@ void manejar_desconexion_io(int socket, char* nombre_io_corresp) {
     if (instancia->proceso_bloqueado != NULL) {
         t_pcb* pcb = instancia->proceso_bloqueado;
         instancia->proceso_bloqueado = NULL;
-        log_info_seguro(kernel_logger, "## (%d) - Finaliza el proceso por desconexión de IO (en ejecución)", pcb->pid);
+        log_debug_seguro(kernel_logger, "## (%d) - Finaliza el proceso por desconexión de IO (en ejecución)", pcb->pid);
         terminar_proceso(pcb);
     }
 
@@ -287,7 +287,7 @@ void manejar_desconexion_io(int socket, char* nombre_io_corresp) {
 
         for (int i = 0; i < list_size(procesos_a_finalizar); i++) {
             t_pcb* pcb = list_get(procesos_a_finalizar, i);
-            log_info_seguro(kernel_logger, "## (%d) - Finaliza el proceso por desconexión de IO (esperando)", pcb->pid);
+            log_debug_seguro(kernel_logger, "## (%d) - Finaliza el proceso por desconexión de IO (esperando)", pcb->pid);
             terminar_proceso(pcb);
         }
 

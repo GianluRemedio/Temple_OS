@@ -177,7 +177,7 @@ void* ejecutar_proceso(void* argumentos){
             char* tiempo_str = leer_palabra(instruccion, 2);
             if (dispositivo && tiempo_str) {
                 int tiempo = atoi(tiempo_str);
-                log_info_seguro(cpu_logger, "Esperando I/O en dispositivo %s durante %d ms", dispositivo, tiempo);
+                log_debug_seguro(cpu_logger, "Esperando I/O en dispositivo %s durante %d ms", dispositivo, tiempo);
 
                 limpiar_cache_de_pid(pid);
                 limpiar_tlb_de_pid(pid);
