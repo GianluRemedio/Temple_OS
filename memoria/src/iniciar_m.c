@@ -4,7 +4,6 @@ void iniciar_memoria() {
     lista_procesos_memoria = list_create();
     lista_cpus = list_create();
     lista_hilos=list_create();
-    //lista_indices_swap = list_create();
     pthread_mutex_init(&mutex_tabla_paginas, NULL);
     pthread_mutex_init(&mutex_memoria_usuario, NULL);
     pthread_mutex_init(&mutex_lista_procesos, NULL);
