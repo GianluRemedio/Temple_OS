@@ -73,8 +73,7 @@ void* ejecutar_proceso(void* argumentos){
                 int tamanio = atoi(tamanio_str);
                 int nro_pagina = direccion_logica / TAM_PAGINA;
                 int offset = direccion_logica % TAM_PAGINA;
-
-                char* contenido = buscar_en_cache(pid, nro_pagina);
+                char* contenido;
                 log_info_seguro(cpu_logger, "## PID: %d - Ejecutando: %s - %d - %d ", pid, operacion, direccion_logica, tamanio);
                 if (ENTRADAS_CACHE == 0 || cache == NULL) {
                      int direccion_fisica = traducir_direccion_logica(direccion_logica, pid);
@@ -84,7 +83,7 @@ void* ejecutar_proceso(void* argumentos){
                         log_error_seguro(cpu_logger, "No se pudo traducir la dirección lógica %d", direccion_logica);
                     }
                 }
-                else if (contenido) {
+                else if ((contenido = buscar_en_cache(pid, nro_pagina))!=NULL) {
                     log_info_seguro(cpu_logger, "PID: %d - Cache Hit - Pagina: %d", pid, nro_pagina);
                     usleep(RETARDO_CACHE*1000);
                     if (offset + tamanio > TAM_PAGINA) {
@@ -322,7 +321,7 @@ void leer_memoria(int direccion_fisica, int tamanio, int nro_pagina, int pid){
 
 
         log_info_seguro(cpu_logger, "PID: %d - accion: LEER - Dirección Física: %d - valor: %s", pid, direccion_fisica, valor_leido);
-        if (ENTRADAS_CACHE > 0 || cache != NULL) {
+        if (ENTRADAS_CACHE > 0 && cache != NULL) {
             agregar_a_cache(pid, nro_pagina, valor_leido, 0, strlen(valor_leido), false);
             log_info_seguro(cpu_logger, "PID: %d - Cache Add - Pagina: %d", pid, nro_pagina);
         }

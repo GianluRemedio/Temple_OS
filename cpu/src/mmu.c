@@ -268,7 +268,7 @@ void destruir_entrada_cache(void* e) {
 }
 
 void limpiar_tlb_de_pid(int pid) {
-    if (tlb == NULL) return;
+    if (tlb == NULL||ENTRADAS_CACHE<=0) return;
     pthread_mutex_lock(&mutex_tlb);
 
     for (int i = 0; i < list_size(tlb); ) {
@@ -287,7 +287,7 @@ void limpiar_tlb_de_pid(int pid) {
 }
 
 void limpiar_cache_de_pid(int pid) {
-    if (cache == NULL) return;
+    if (cache == NULL||ENTRADAS_CACHE<=0) return;
 
     pthread_mutex_lock(&mutex_cache);
     for (int i = 0; i < list_size(cache); ) {
@@ -388,14 +388,18 @@ int traducir_direccion_logica(int direccion_logica, int pid) {
     if (marco != -1) {
         log_info_seguro(cpu_logger, "PID: %d - TLB HIT - Pagina: %d", pid, nro_pagina);
     } else {
+        if(ENTRADAS_TLB!=0){
         log_info_seguro(cpu_logger, "PID: %d - TLB MISS - Pagina: %d", pid, nro_pagina);
+        }
         marco = solicitar_marco_a_memoria(pid, entradas, CANTIDAD_NIVELES);
         if (marco == -1) {
             log_error_seguro(cpu_logger, "Error al obtener marco para PID %d", pid);
             free(entradas);
             return -1;
         }
+        if(ENTRADAS_TLB!=0){
         agregar_a_tlb(pid, nro_pagina, marco);
+        }
         log_info_seguro(cpu_logger, "PID: %d - OBTENER MARCO - Página: %d - Marco: %d", pid, nro_pagina, marco);
     }
 
