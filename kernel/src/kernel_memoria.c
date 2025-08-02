@@ -58,7 +58,7 @@ void recibir_confirmacion_inicializacion(int socket_memoria, t_pcb* pcb) {
                 pthread_mutex_unlock(&mutex_estado_global);
             }
     	}
-        log_info_seguro(kernel_logger, "PID %d - Confirmación de Memoria: %s", pid, confirmacion == 1 ? "OK" : "RECHAZADO");
+        log_debug_seguro(kernel_logger, "PID %d - Confirmación de Memoria: %s", pid, confirmacion == 1 ? "OK" : "RECHAZADO");
 	}
 	else {
         log_error_seguro(kernel_logger, "No se encontró el PCB para PID %d.", pid);

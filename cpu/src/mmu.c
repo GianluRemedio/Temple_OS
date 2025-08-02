@@ -450,7 +450,7 @@ void actualizar_memoria_con_pagina_modificada(int pid, int pagina, char* conteni
     t_buffer* buffer_respuesta_escritura_de_cache_memoria=recibir_buffer(socket_memoria_fd);
     int respuesta_escritura_cache_a_memoria = extraer_int(buffer_respuesta_escritura_de_cache_memoria);
     if(respuesta_escritura_cache_a_memoria!=1){
-        log_info_seguro(cpu_logger,"No se pudo escribir el contenido de cache en memoria");
+        log_error_seguro(cpu_logger,"No se pudo escribir el contenido de cache en memoria");
     }
     else{
 

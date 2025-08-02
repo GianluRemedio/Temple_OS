@@ -45,7 +45,7 @@ void* atender_memoria_kernel(void* arg){
             desactivar_arg=true;
             break;
 		case DESCONEXION:
-			log_info_seguro(memoria_logger, "DESCONEXION DE KERNEL.");
+			log_debug_seguro(memoria_logger, "DESCONEXION DE KERNEL.");
 			salida = 0;
 		//  exit(EXIT_FAILURE);
 			break;
