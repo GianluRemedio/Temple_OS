@@ -13,7 +13,7 @@
 #include "planificadores.h"
 //includes para hacer lo de pulsar enter, porque quiero que el mensaje salga lindo
 #include <sys/select.h>  // Para select(), fd_set, timeval
-
+#include <signal.h>
 
 
 

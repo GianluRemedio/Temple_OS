@@ -61,22 +61,29 @@ void iniciar_config(){
     exit(EXIT_FAILURE);}
 
 }
-void iniciar_loggers(){
+void iniciar_loggers() {
     char* path_log = string_from_format("./%s.log", nombre_cpu);
-    cpu_logger = log_create(string_from_format(path_log, nombre_cpu), nombre_cpu, 1, log_level_from_string(LOG_LEVEL));
+    char* path_log_formateado = string_from_format(path_log, nombre_cpu);
+    cpu_logger = log_create(path_log_formateado, nombre_cpu, 1, log_level_from_string(LOG_LEVEL));
     free(path_log);
-    if (cpu_logger == NULL){
+    free(path_log_formateado); 
+
+    if (cpu_logger == NULL) {
         perror("No se pudo crear o encontrar el archivo. (log CPU)");
         exit(EXIT_FAILURE);
     }
-    char* path_debug_log = string_from_format("./%s.log", nombre_cpu);
-     cpu_debug_logger = log_create(string_from_format(path_debug_log, nombre_cpu), nombre_cpu, 1, LOG_LEVEL_INFO);
+
+    char* path_debug_log = string_from_format("./%s_debug.log", nombre_cpu);
+    char* path_debug_log_formateado = string_from_format(path_debug_log, nombre_cpu);
+    cpu_debug_logger = log_create(path_debug_log_formateado, nombre_cpu, 1, LOG_LEVEL_INFO);
     free(path_debug_log);
-     if (cpu_debug_logger == NULL){
+    free(path_debug_log_formateado);  
+
+    if (cpu_debug_logger == NULL) {
         perror("No se pudo crear o encontrar el archivo. (log debug CPU)");
         exit(EXIT_FAILURE);
     }
-    }
+}
 
 
 

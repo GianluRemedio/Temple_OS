@@ -3,15 +3,22 @@ pthread_mutex_t mutex_interrupcion = PTHREAD_MUTEX_INITIALIZER;
 pthread_mutex_t mutex_hablar_con_memoria = PTHREAD_MUTEX_INITIALIZER;
 t_interrupcion interrupcion_actual = { .hay_interrupcion = false, .socket = -1, .pid = -1 };
 
+void manejar_ctrl_c(int sig) {
+    printf("\nSe recibió Ctrl+C (SIGINT). Cerrando CPU...\n");
+    liberar_recursos();
+    exit(EXIT_SUCCESS);
+}
+
 int main(int argc, char* argv[]) {
+    
     if (argc < 2) {
         fprintf(stderr, "Uso: %s <nombre_cpu>\n", argv[0]);
         return EXIT_FAILURE;
     }
     nombre_cpu = argv[1];
     inicializar_cpu();
-
-
+    signal(SIGINT, manejar_ctrl_c);  
+    
     //UNIRSE A MEMORIA
     socket_memoria_fd = crear_conexion_cliente(IP_MEMORIA, PUERTO_MEMORIA);
     //UNIRSE A KERNEL DISPATCH
@@ -42,7 +49,7 @@ int main(int argc, char* argv[]) {
     pthread_join(hilo_kernel_interrupt, NULL);
 
     //Liberar recursos
-    liberar_recursos();
+    
 
     return 0;
 }

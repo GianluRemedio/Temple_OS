@@ -217,14 +217,37 @@ void loggear_cambio_estado(t_pcb* pcb, EstadoProceso estado_anterior, EstadoProc
              estado_a_string(estado_nuevo));
 }
 
-void destruir_pcb(t_pcb* pcb) {
-    if (pcb == NULL) return;
-    if (pcb->nombre_archivo_pseudocodigo != NULL) free(pcb->nombre_archivo_pseudocodigo);
 
-    if (pcb->temporizador_estado != NULL) temporal_destroy(pcb->temporizador_estado);
-    if (pcb->temporizador_rafaga != NULL) temporal_destroy(pcb->temporizador_rafaga);
+
+void destruir_pcb(t_pcb* pcb) {
+    if (!pcb) return;
+
+    // Liberar nombre del archivo
+    if (pcb->nombre_archivo_pseudocodigo) {
+        free(pcb->nombre_archivo_pseudocodigo);
+        pcb->nombre_archivo_pseudocodigo = NULL;
+    }
+
+    // Liberar temporizadores
+    if (pcb->temporizador_estado) {
+        temporal_destroy(pcb->temporizador_estado);
+        pcb->temporizador_estado = NULL;
+    }
+
+    if (pcb->temporizador_rafaga) {
+        temporal_destroy(pcb->temporizador_rafaga);
+        pcb->temporizador_rafaga = NULL;
+    }
+
+    // Destruir sincronización si fue inicializada
+    pthread_mutex_destroy(&pcb->mutex_pcb);
+    pthread_cond_destroy(&pcb->cond_estado);
+
+    // Liberar estructura principal
     free(pcb);
 }
+
+
 
 void ordenar_cola_segun_plp(t_list* lista) {
     if (strcmp(ALGORITMO_INGRESO_A_READY, "PMCP") == 0) {

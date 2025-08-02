@@ -1,6 +1,7 @@
 #ifndef CPU_GLOBAL_H_
 #define CPU_GLOBAL_H_
 #include <../../utils/includes/utils.h>
+#include <signal.h>
 
 typedef struct {
     bool hay_interrupcion;
