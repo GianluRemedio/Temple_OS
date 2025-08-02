@@ -6,13 +6,15 @@
 #include "memoria_cpu.h"
 #include "memoria_kernel.h"
 #include "gestionmemoria.h"
-
+#include <signal.h>
 t_log* memoria_logger;
 t_log* memoria_log_debug;
 t_config* memoria_config;
 t_list* lista_procesos_memoria;
 t_list* lista_procesos_memoria_suspendidos;
 t_list* lista_cpus;
+
+t_list* lista_hilos;
 t_pagina* tabla_paginas;
 
 int paginas_libres;
@@ -39,6 +41,7 @@ pthread_mutex_t mutex_lista_procesos;
 pthread_mutex_t mutex_lista_indices_swap;
 pthread_mutex_t mutex_lista_cpus;
 pthread_mutex_t mutex_swapfile;
+pthread_mutex_t mutex_lista_hilos;
 
 void* gestionar_conexiones(void* _);
 
