@@ -121,7 +121,7 @@ t_proceso_memoria* crear_proceso_memoria(int pid, int tamanio, char* nombre_arch
     pthread_mutex_lock(&mutex_lista_procesos);
     list_add(lista_procesos_memoria, nuevo_proceso);
     pthread_mutex_unlock(&mutex_lista_procesos);
-
+    log_info(memoria_logger,"## PID: %d - Proceso Creado - Tamanio: %d", pid, tamanio);
     return nuevo_proceso;
 }
 
