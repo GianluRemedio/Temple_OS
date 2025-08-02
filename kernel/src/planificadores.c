@@ -93,7 +93,7 @@ void* planificador_corto_plazo(void* _) {
                 pthread_mutex_lock(&mutex_exec);
                 if (!list_is_empty(cola_exec)) {
                     t_pcb* pcb_mas_lento = list_get_maximum(cola_exec, proceso_con_mayor_tiempo_restante);
-                    if (pcb_mas_lento && pcb->pid != pcb_mas_lento->pid && siguiente_rafaga(pcb) < tiempo_restante(pcb_mas_lento)) {
+                    if (pcb_mas_lento && !pcb_mas_lento->esperando_respuesta_desalojo && pcb->pid != pcb_mas_lento->pid && siguiente_rafaga(pcb) < tiempo_restante(pcb_mas_lento)) {
                         pthread_mutex_lock(&pcb_mas_lento->mutex_pcb);
                         bool en_syscall = pcb_mas_lento->en_syscall_bloqueante;
                         if (en_syscall) {
@@ -116,7 +116,7 @@ void* planificador_corto_plazo(void* _) {
                             pthread_mutex_unlock(&mutex_lista_cpu);
                             pthread_mutex_unlock(&mutex_ready);
 
-                            sem_wait(&sem_desalojo_completado);
+                            //sem_wait(&sem_desalojo_completado);
 
                             pthread_mutex_lock(&mutex_ready);
                             ordenar_cola_segun_pcp();
