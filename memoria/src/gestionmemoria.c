@@ -344,15 +344,28 @@ int swap_in(int pid) {
     return 1;
 }
 
+void destruir_cpu(void* ptr) {
+    t_cpu_conectada* cpu = (t_cpu_conectada*) ptr;
+    if(cpu->nombre_cpu!=NULL)
+    free(cpu->nombre_cpu);
+    free(cpu);
+}
 
-void liberar_recursos(){
+void liberar_recursos() {
+
     list_destroy_and_destroy_elements(lista_procesos_memoria, free);
-    list_destroy_and_destroy_elements(lista_cpus, free);
-   // list_destroy_and_destroy_elements(lista_indices_swap, free);
+    list_destroy_and_destroy_elements(lista_cpus, destruir_cpu);
+
+
+
     config_destroy(memoria_config);
     log_destroy(memoria_logger);
     log_destroy(memoria_log_debug);
+
+
     free(tabla_paginas);
+    free(memoria_usuario);
+
 
     pthread_mutex_destroy(&mutex_swapfile);
     pthread_mutex_destroy(&mutex_lista_cpus);

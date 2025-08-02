@@ -3,6 +3,7 @@
 void iniciar_memoria() {
     lista_procesos_memoria = list_create();
     lista_cpus = list_create();
+    lista_hilos=list_create();
     //lista_indices_swap = list_create();
     pthread_mutex_init(&mutex_tabla_paginas, NULL);
     pthread_mutex_init(&mutex_memoria_usuario, NULL);
@@ -11,7 +12,7 @@ void iniciar_memoria() {
     pthread_mutex_init(&mutex_swap_offset, NULL);
     pthread_mutex_init(&mutex_swapfile, NULL);
     pthread_mutex_init(&mutex_lista_cpus, NULL);
-
+    pthread_mutex_init(&mutex_lista_hilos, NULL);
     iniciar_config();
     iniciar_loggers();
     iniciar_paginas();

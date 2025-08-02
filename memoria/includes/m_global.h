@@ -74,6 +74,8 @@ extern t_config* memoria_config;
 extern t_list* lista_procesos_memoria;
 extern t_list* lista_procesos_memoria_suspendidos;
 extern t_list* lista_cpus;
+
+extern t_list* lista_hilos;
 extern t_pagina* tabla_paginas;
 
 extern int paginas_libres;
@@ -102,5 +104,6 @@ extern pthread_mutex_t mutex_lista_indices_swap;
 
 extern pthread_mutex_t mutex_swapfile;
 extern pthread_mutex_t mutex_lista_cpus;
+extern pthread_mutex_t mutex_lista_hilos;
 
 #endif

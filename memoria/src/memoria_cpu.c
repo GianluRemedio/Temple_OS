@@ -2,6 +2,7 @@
 
 void* atender_memoria_cpu(void* arg){
     t_cpu_conectada* datos_cpu = (t_cpu_conectada*) arg;
+    
     int fd_cpu = datos_cpu->fd_cpu;
     int cod_op = datos_cpu->cod_op_inicial;
 	bool salida = 1;
@@ -40,8 +41,9 @@ void* atender_memoria_cpu(void* arg){
 			log_warning(memoria_logger,"Operacion desconocida. No quieras meter la pata");
 			break;
 		}
-         cod_op = recibir_operacion(fd_cpu);//? me parece que esto no va
+         cod_op = recibir_operacion(fd_cpu);
 	}
+
 	return NULL;
 }
 
@@ -68,7 +70,7 @@ void recibir_nombre(int socket) {
         log_error_seguro(memoria_logger, " No se encontró la CPU correspondiente para FD: %d", socket);
     }
 
-    free(nombre_cpu);  //  Liberar el string después de copiarlo
+    free(nombre_cpu);
     liberar_buffer(buffer);
     enviar_variables_para_traduccion_de_direcciones(socket);
 }
@@ -95,7 +97,6 @@ void obtener_instruccion(int socket_cpu){
     int pid = extraer_int(buffer);
     int program_counter = extraer_int(buffer);
     //log_info_seguro(memoria_logger, "Recibido PID: %d, PC: %d", pid, program_counter);
-
     char* instruccion = obtener_instruccion_memoria(pid, program_counter);
     //log_info_seguro(memoria_logger, "Instrucción obtenida: %s", instruccion);
     t_buffer* buffer_respuesta = crear_buffer();
@@ -106,6 +107,7 @@ void obtener_instruccion(int socket_cpu){
     enviar_paquete(paquete, socket_cpu);
     //log_info_seguro(memoria_logger, "Instrucción enviada a la CPU FD=%d: %s", socket_cpu, instruccion);
     //log_info_seguro(memoria_logger,"codigo operacion de que envie instruccion:%d", FETCH_INSTRUCCION_RESPUESTA);
+    liberar_buffer(buffer);
     liberar_paquete(paquete);
 
     free(instruccion);
@@ -240,8 +242,8 @@ int escribir_memoria(int socket) {
     t_paquete* paquete_respuesta=crear_paquete_con_codigo_de_operacion(RESPUESTA_ESCRITURA, buffer_respuesta);
     enviar_paquete(paquete_respuesta, socket);
     log_debug_seguro(memoria_logger,"Confirmacion de escritura enviada");
-    //liberar_buffer(buffer);
-    //free(datos);
+    liberar_buffer(buffer);
+    free(datos);
     liberar_paquete(paquete_respuesta);
     return 1;
 }
