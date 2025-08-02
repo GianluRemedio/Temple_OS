@@ -82,7 +82,7 @@ void recibir_syscall_de_finalizar_proceso(int socket) {
     pcb->en_syscall_bloqueante = true;
     if (pcb->esperando_respuesta_desalojo) {
         pcb->esperando_respuesta_desalojo = false;
-        sem_post(&sem_desalojo_completado);
+        //sem_post(&sem_desalojo_completado);
     }
     pthread_mutex_unlock(&pcb->mutex_pcb);
 
@@ -156,7 +156,7 @@ void recibir_syscall_memory_dump(int socket) {
     pcb->en_syscall_bloqueante = true;
     if (pcb->esperando_respuesta_desalojo) {
         pcb->esperando_respuesta_desalojo = false;
-        sem_post(&sem_desalojo_completado);
+        //sem_post(&sem_desalojo_completado);
     }
     pthread_mutex_unlock(&pcb->mutex_pcb);
 

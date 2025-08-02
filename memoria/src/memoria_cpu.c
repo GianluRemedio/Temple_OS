@@ -2,7 +2,7 @@
 
 void* atender_memoria_cpu(void* arg){
     t_cpu_conectada* datos_cpu = (t_cpu_conectada*) arg;
-    
+
     int fd_cpu = datos_cpu->fd_cpu;
     int cod_op = datos_cpu->cod_op_inicial;
 	bool salida = 1;
@@ -279,6 +279,8 @@ void manejar_solicitud_marco(int socket) {
         }
 
         t_entrada_tabla* entrada = list_get(tabla_actual->entradas, idx);
+        sumar_acceso_tablas(proceso);
+
         if (!entrada || !entrada->presente || !entrada->referencia.siguiente_tabla) {
             enviar_marco(-1, socket);
             log_error_seguro(memoria_logger,"no existe entrada, no esta presente o no tiene referencia a siguiente tabla");
@@ -300,6 +302,9 @@ void manejar_solicitud_marco(int socket) {
     }
 
     t_entrada_tabla* entrada_final = list_get(tabla_actual->entradas, idx_final);
+
+    sumar_acceso_tablas(proceso);
+
     if (!entrada_final || !entrada_final->presente || !entrada_final->es_ultimo_nivel) {
         log_error_seguro(memoria_logger,"fallo en la entrada final");
         enviar_marco(-1, socket);
@@ -317,6 +322,7 @@ void manejar_solicitud_marco(int socket) {
 
 
 void enviar_marco(int marco, int socket) {
+    log_debug_seguro(memoria_logger,"mando marco");
     t_buffer* buffer = crear_buffer();
     agregar_int_a_buffer(buffer, marco);
     t_paquete* paquete = crear_paquete_con_codigo_de_operacion(RESPUESTA_MARCO, buffer);

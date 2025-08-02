@@ -59,7 +59,7 @@ void manejar_syscall_io(int pid, int program_counter, char* nombre_io, int tiemp
     pcb->en_syscall_bloqueante = true;
     if (pcb->esperando_respuesta_desalojo) {
         pcb->esperando_respuesta_desalojo = false;
-        sem_post(&sem_desalojo_completado);
+        //sem_post(&sem_desalojo_completado);
     }
     pcb->pc = program_counter;
     pthread_mutex_unlock(&pcb->mutex_pcb);

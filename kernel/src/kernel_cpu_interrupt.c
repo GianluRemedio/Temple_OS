@@ -74,7 +74,7 @@ void recibir_respuesta_de_interrupcion(int socket) {
         log_debug_seguro(kernel_logger, "PID %d está en syscall bloqueante, no se mueve a READY", pid);
         pthread_mutex_unlock(&mutex_exec);
         pthread_mutex_unlock(&mutex_ready);
-        sem_post(&sem_desalojo_completado);
+       // sem_post(&sem_desalojo_completado);
         liberar_buffer(buffer);
         return;
     }
@@ -98,6 +98,6 @@ void recibir_respuesta_de_interrupcion(int socket) {
     }
     pthread_mutex_unlock(&mutex_lista_cpu);
 
-    sem_post(&sem_desalojo_completado);
+    //sem_post(&sem_desalojo_completado);
     liberar_buffer(buffer);
 }

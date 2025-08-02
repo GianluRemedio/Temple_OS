@@ -2,31 +2,18 @@
 
 
 
-
 void liberar_io(t_io* io) {
-    if (!io) return;
+    if (io != NULL) {
+        if (io->nombre_io) free(io->nombre_io);
+        if (io->lista_procesos_esperando_io) list_destroy(io->lista_procesos_esperando_io);
+        if (io->lista_instancias_io) list_destroy(io->lista_instancias_io);
 
-    if (io->nombre_io) {
-        free(io->nombre_io);
-        io->nombre_io = NULL;
+        // Asegurarse de que el mutex esté desbloqueado antes de destruirlo
+        pthread_mutex_destroy(&io->mutex_io);
+
+        free(io);
     }
-
-    if (io->lista_procesos_esperando_io) {
-        list_destroy_and_destroy_elements(io->lista_procesos_esperando_io, (void (*)(void *))destruir_pcb);
-        io->lista_procesos_esperando_io = NULL;
-    }
-
-    if (io->lista_instancias_io) {
-        list_destroy_and_destroy_elements(io->lista_instancias_io, free);
-        io->lista_instancias_io = NULL;
-    }
-
-    pthread_mutex_destroy(&io->mutex_io);
-
-    free(io);
 }
-
-
 
 
 
@@ -36,22 +23,13 @@ t_io* crear_io(char* nombre) {
     if (!io) return NULL;
 
     io->nombre_io = strdup(nombre);
-    if (!io->nombre_io) {
-        free(io);
-        return NULL;
-    }
-
     io->lista_procesos_esperando_io = list_create();
-    if (!io->lista_procesos_esperando_io) {
-        free(io->nombre_io);
-        free(io);
-        return NULL;
-    }
-
     io->lista_instancias_io = list_create();
-    if (!io->lista_instancias_io) {
-        list_destroy(io->lista_procesos_esperando_io);
-        free(io->nombre_io);
+
+    if (!io->nombre_io || !io->lista_procesos_esperando_io || !io->lista_instancias_io) {
+        if (io->nombre_io) free(io->nombre_io);
+        if (io->lista_procesos_esperando_io) list_destroy(io->lista_procesos_esperando_io);
+        if (io->lista_instancias_io) list_destroy(io->lista_instancias_io);
         free(io);
         return NULL;
     }
@@ -81,14 +59,16 @@ void anadir_io(t_io* io) {
 
 
 
-
 void liberar_lista_io() {
     pthread_mutex_lock(&mutex_lista_io);
-    list_destroy_and_destroy_elements(lista_io, (void (*)(void *))liberar_io);
-    lista_io = NULL; // Evita accesos posteriores
+    for (int i = 0; i < list_size(lista_io); i++) {
+        t_io* io = list_get(lista_io, i);
+        liberar_io(io);
+    }
+    list_destroy(lista_io);
     pthread_mutex_unlock(&mutex_lista_io);
-}
 
+}
 
 t_instancia_io* buscar_instancia_desocupada(t_list* instancias){
     bool esta_desocupada(void* ptr) {
@@ -153,7 +133,6 @@ void recibir_nombre_io(int fd, char** nombre_io_atender) {
     t_buffer* buffer = recibir_buffer(fd);
     if (buffer == NULL) {
         log_error_seguro(kernel_logger, "Error al recibir buffer con nombre de IO.");
-        *nombre_io_atender = NULL;
         return;
     }
 
@@ -168,7 +147,6 @@ void recibir_nombre_io(int fd, char** nombre_io_atender) {
         io = crear_io(nombre_io);
         if (io == NULL) {
             log_error_seguro(kernel_logger, "No se pudo crear IO");
-            *nombre_io_atender = NULL;
             free(nombre_io);
             liberar_buffer(buffer);
             pthread_mutex_unlock(&mutex_lista_io);
@@ -185,7 +163,6 @@ void recibir_nombre_io(int fd, char** nombre_io_atender) {
         liberar_buffer(buffer);
         pthread_mutex_unlock(&io->mutex_io);
         pthread_mutex_unlock(&mutex_lista_io);
-        *nombre_io_atender = NULL;
         return;
     }
 
@@ -205,7 +182,7 @@ void recibir_nombre_io(int fd, char** nombre_io_atender) {
     pthread_mutex_unlock(&mutex_lista_io);
 
     log_debug_seguro(kernel_logger, "Instancia IO añadida a lista de instancias del IO %s", nombre_io);
-    *nombre_io_atender = strdup(nombre_io);
+    *nombre_io_atender = strdup(nombre_io);  // Este strdup debe liberarse en el hilo que lo recibe
     free(nombre_io);
     liberar_buffer(buffer);
 }
@@ -316,6 +293,9 @@ void manejar_desconexion_io(int socket, char* nombre_io_corresp) {
 
         list_destroy(procesos_a_finalizar);
         liberar_io(io);
+        //free(io->nombre_io);
+        //list_destroy(io->lista_procesos_esperando_io);
+        //list_destroy(io->lista_instancias_io);
     } else {
         pthread_mutex_unlock(&io->mutex_io);
         pthread_mutex_unlock(&mutex_lista_io);
