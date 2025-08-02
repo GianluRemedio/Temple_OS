@@ -163,6 +163,7 @@ void recibir_finalizacion_proceso(int socket_kernel) {
 
 void sumar_acceso_tablas(t_proceso_memoria* proceso) {
     proceso->accesos_tablas++;
+    log_debug_seguro(memoria_logger,"sume 1 acceso a tabla");
     usleep(RETARDO_MEMORIA * 1000);
 }
 void log_contenido_swap() {
@@ -219,10 +220,13 @@ int swap_out(int pid) {
     log_debug_seguro(memoria_logger, "swap_out: PID %d - Cantidad de páginas a escribir: %d", pid, proceso->paginas);
 
     pthread_mutex_lock(&mutex_memoria_usuario);
-    void escribir_paginas(t_tabla_paginas* tabla) {
+    void escribir_paginas(t_tabla_paginas* tabla, t_proceso_memoria* proceso) {
         for (int i = 0; i < list_size(tabla->entradas); i++) {
             t_entrada_tabla* entrada = list_get(tabla->entradas, i);
             if (!entrada) continue;
+
+            sumar_acceso_tablas(proceso);
+
             if (entrada->es_ultimo_nivel && entrada->presente) {
                 int marco = entrada->referencia.marco;
                 void* origen = (char*)memoria_usuario + marco * TAM_PAGINA;
@@ -236,16 +240,16 @@ int swap_out(int pid) {
 
 
             } else if (!entrada->es_ultimo_nivel && entrada->referencia.siguiente_tabla) {
-                escribir_paginas(entrada->referencia.siguiente_tabla);
+                escribir_paginas(entrada->referencia.siguiente_tabla, proceso);
             }
         }
     }
-    escribir_paginas(proceso->tabla_raiz);
+    escribir_paginas(proceso->tabla_raiz, proceso);
     pthread_mutex_unlock(&mutex_memoria_usuario);
 
     fclose(archivo_swap);
     pthread_mutex_unlock(&mutex_swapfile);
-
+    proceso->cant_swap_out++;
     log_info_seguro(memoria_logger, "swap_out: Proceso %d swappeado con éxito", pid);
     //log_contenido_swap();
 
@@ -288,10 +292,11 @@ int swap_in(int pid) {
             log_debug_seguro(memoria_logger, "swap_in: PID %d - Restaurando %d páginas desde swap", pid, cant_paginas);
 
             pthread_mutex_lock(&mutex_memoria_usuario);
-            void restaurar_paginas(t_tabla_paginas* tabla) {
+            void restaurar_paginas(t_tabla_paginas* tabla, t_proceso_memoria* proceso) {
                 for (int i = 0; i < list_size(tabla->entradas); i++) {
                     t_entrada_tabla* entrada = list_get(tabla->entradas, i);
                     if (!entrada) continue;
+                    sumar_acceso_tablas(proceso);
                     if (entrada->es_ultimo_nivel && entrada->presente) {
                         int marco = entrada->referencia.marco;
                         void* destino = (char*)memoria_usuario + marco * TAM_PAGINA;
@@ -305,11 +310,11 @@ int swap_in(int pid) {
 
 
                     } else if (!entrada->es_ultimo_nivel && entrada->referencia.siguiente_tabla) {
-                        restaurar_paginas(entrada->referencia.siguiente_tabla);
+                        restaurar_paginas(entrada->referencia.siguiente_tabla,proceso);
                     }
                 }
             }
-            restaurar_paginas(proceso->tabla_raiz);
+            restaurar_paginas(proceso->tabla_raiz, proceso);
             pthread_mutex_unlock(&mutex_memoria_usuario);
         } else {
             fwrite(&pid_leido, sizeof(int), 1, archivo_temp);
